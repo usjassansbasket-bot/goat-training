@@ -1,5 +1,5 @@
 // Éléments visuels de la semaine hybride : pastilles, barre d'équilibre, règles, frise glissable, roue.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { VStack } from '@astryxdesign/core/VStack';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Text } from '@astryxdesign/core/Text';
@@ -88,35 +88,57 @@ export function WeekStrip({ days, today, selected, onSelectDay, onOpen, onMove }
     const el = document.elementFromPoint(x, y)?.closest?.('[data-day]');
     return el && ref.current?.contains(el) ? el.dataset.day : null;
   };
+  // Glisser-déposer robuste sur mobile : appui long, puis on écoute toute la fenêtre
+  // (et on bloque le défilement natif) tant que la séance est tenue.
+  const dragRef = useRef(null);
+  dragRef.current = drag;
+  useEffect(() => {
+    if (!drag) return undefined;
+    const pos = (e) => (e.touches?.[0] || e.changedTouches?.[0] || e);
+    const onMoveWin = (e) => {
+      const p = pos(e);
+      if (e.cancelable) e.preventDefault();
+      const cur = dragRef.current;
+      if (!cur) return;
+      setDrag({ ...cur, x: p.clientX, y: p.clientY, over: dayAt(p.clientX, p.clientY) || cur.over });
+    };
+    const onEnd = () => {
+      const cur = dragRef.current;
+      if (cur && cur.over && cur.over !== cur.item.date) { onMove(cur.item, cur.over); navigator.vibrate?.(10); }
+      setTimeout(() => setDrag(null), 0);
+    };
+    window.addEventListener('pointermove', onMoveWin, { passive: false });
+    window.addEventListener('touchmove', onMoveWin, { passive: false });
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('touchend', onEnd);
+    window.addEventListener('touchcancel', onEnd);
+    return () => {
+      window.removeEventListener('pointermove', onMoveWin);
+      window.removeEventListener('touchmove', onMoveWin);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('touchend', onEnd);
+      window.removeEventListener('touchcancel', onEnd);
+    };
+  }, [drag !== null]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const down = (e, it) => {
     if (it.source !== 'programme' || it.isRace || !onMove) return;
-    start.current = { x: e.clientX, y: e.clientY, id: e.pointerId, target: e.currentTarget };
+    start.current = { x: e.clientX, y: e.clientY };
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      start.current?.target?.setPointerCapture?.(start.current.id);
+      if (!start.current) return;
       navigator.vibrate?.(15);
       setDrag({ item: it, x: start.current.x, y: start.current.y, over: it.date });
-    }, 260);
+    }, 320);
   };
   const move = (e) => {
-    if (!drag) {
-      if (start.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 8) { clearTimeout(timer.current); start.current = null; }
-      return;
-    }
-    e.preventDefault();
-    setDrag({ ...drag, x: e.clientX, y: e.clientY, over: dayAt(e.clientX, e.clientY) || drag.over });
+    if (drag || !start.current) return;
+    if (Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 10) { clearTimeout(timer.current); start.current = null; }
   };
-  const up = () => {
-    clearTimeout(timer.current);
-    start.current = null;
-    if (drag) {
-      if (drag.over && drag.over !== drag.item.date) onMove(drag.item, drag.over);
-      setTimeout(() => setDrag(null), 0);
-    }
-  };
+  const up = () => { clearTimeout(timer.current); start.current = null; };
 
   return (
-    <div ref={ref} data-noswipe="" onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+    <div ref={ref} data-noswipe="" onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()}
       style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 5, position: 'relative' }}>
       {days.map((d) => {
         const isToday = d.date === today;

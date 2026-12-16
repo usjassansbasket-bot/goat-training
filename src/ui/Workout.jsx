@@ -56,7 +56,7 @@ export function WorkoutRow({ w, onClick, hasDate = true }) {
   );
 }
 
-export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave, onRemove, isReadOnly = false }) {
+export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave, onRemove, isReadOnly = false, moveDays = null }) {
   const [edit, setEdit] = useState(null);
   useEffect(() => setEdit(null), [workout]);
   if (!workout) return null;
@@ -98,6 +98,24 @@ export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave
             <VStack gap={2}>
               {w.state !== 'faite' && w.subtype !== 'competition' && (
                 <Button label="Noter cette séance" variant="primary" onClick={() => { onLog(sessionFromWorkout(w)); onClose(); }} />
+              )}
+              {!isReadOnly && moveDays && w.state !== 'faite' && w.subtype !== 'competition' && (
+                <VStack gap={1}>
+                  <Text size="sm" weight="semibold">Déplacer à</Text>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
+                    {moveDays.map((d) => {
+                      const cur = d.date === w.date;
+                      return (
+                        <button key={d.date} type="button" disabled={cur} aria-label={`Déplacer au ${formatDay(d.date)}`}
+                          onClick={() => { navigator.vibrate?.(10); onSave({ ...w, date: d.date }); onClose(); }}
+                          style={{ font: 'inherit', fontSize: 12, fontWeight: 600, padding: '8px 0', borderRadius: 10, border: 'none', cursor: cur ? 'default' : 'pointer',
+                            background: cur ? 'var(--color-accent)' : 'var(--color-background-muted)', color: cur ? '#fff' : 'var(--color-text-primary)' }}>
+                          {d.label}<br /><span style={{ fontWeight: 400, opacity: 0.75 }}>{Number(d.date.slice(8))}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </VStack>
               )}
               {!isReadOnly && <HStack gap={2}>
                 <Button label="Modifier" onClick={() => setEdit({ ...w })} />

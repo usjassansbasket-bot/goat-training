@@ -185,7 +185,7 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
                 {view === 'frise' ? (
                   <VStack gap={2}>
                     <WeekStrip days={days} today={t} selected={day} onSelectDay={(d) => { setDay(d); setLevel('jour'); }} onOpen={openItem} onMove={prog ? move : null} />
-                    <Text type="supporting" color="secondary" justify="center">{prog ? 'Garde appuyé une séance puis glisse-la sur un autre jour. Pince pour zoomer.' : 'Touche un jour pour le détail. Pince pour zoomer.'}</Text>
+                    <Text type="supporting" color="secondary" justify="center">{prog ? 'Garde le doigt sur une séance et glisse-la, ou touche-la puis « Déplacer à ». Pince pour zoomer.' : 'Touche un jour pour le détail. Pince pour zoomer.'}</Text>
                   </VStack>
                 ) : (
                   <VStack gap={3}>
@@ -223,7 +223,8 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
         <WorkoutDialog workout={open} hasExplanations={features.conseils} onClose={() => setOpen(null)}
           onLog={(s) => (open.subtype === 'renfo' ? startRenfo(open) : setLog(s))}
           onSave={(w) => saveProgram(w.id ? updateWorkout(prog, w.id, w) : addWorkout(prog, w))}
-          onRemove={(w) => saveProgram(removeWorkout(prog, w.id))} isReadOnly={!prog} />
+          onRemove={(w) => saveProgram(removeWorkout(prog, w.id))} isReadOnly={!prog}
+          moveDays={days.map((d) => ({ date: d.date, label: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][d.dow] }))} />
       )}
       <SessionForm isOpen={Boolean(log)} initial={log} sessions={sessions} onClose={() => setLog(null)} sports={sports} />
       {live && <LiveSession {...live} onClose={() => setLive(null)} />}
