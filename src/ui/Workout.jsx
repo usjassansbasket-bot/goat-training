@@ -1,0 +1,104 @@
+// Séance prévue : ligne de liste, et fenêtre pour la noter, la modifier ou la retirer.
+import { useState, useEffect } from 'react';
+import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
+import { VStack } from '@astryxdesign/core/VStack';
+import { HStack } from '@astryxdesign/core/HStack';
+import { Text } from '@astryxdesign/core/Text';
+import { Button } from '@astryxdesign/core/Button';
+import { Selector } from '@astryxdesign/core/Selector';
+import { DateInput } from '@astryxdesign/core/DateInput';
+import { NumberInput } from '@astryxdesign/core/NumberInput';
+import { TextArea } from '@astryxdesign/core/TextArea';
+import { ListItem } from '@astryxdesign/core/List';
+import { Icon } from '@astryxdesign/core/Icon';
+import { Check, Circle, X, Flag, Dot } from 'lucide-react';
+import { WORKOUT_TYPES, PHASES } from '../lib/program.js';
+import { emptySession } from '../lib/sessions.js';
+import { formatDay, formatDuration } from '../lib/dates.js';
+
+export const STATE_LABELS = { faite: 'Faite', manquee: 'Pas faite', aujourdhui: 'Aujourd\'hui', a_venir: 'À venir' };
+
+const typeOptions = Object.entries(WORKOUT_TYPES).map(([value, label]) => ({ value, label }));
+
+export function workoutTitle(w) {
+  const t = WORKOUT_TYPES[w.subtype] || w.subtype;
+  return w.duration_min ? `${t} · ${formatDuration(w.duration_min)}` : t;
+}
+
+// Séance à noter, pré-remplie depuis le programme.
+export function sessionFromWorkout(w) {
+  return { ...emptySession('course', w.date), subtype: w.subtype, duration_min: w.duration_min || '', effort: w.effort || 5, note: w.details || '' };
+}
+
+function StateIcon({ state, subtype }) {
+  if (subtype === 'competition') return <Icon icon={Flag} size="sm" color="accent" />;
+  if (state === 'faite') return <Icon icon={Check} size="sm" color="success" />;
+  if (state === 'manquee') return <Icon icon={X} size="sm" color="secondary" />;
+  if (state === 'aujourdhui') return <Icon icon={Dot} size="md" color="accent" />;
+  return <Icon icon={Circle} size="sm" color="secondary" />;
+}
+
+export function WorkoutRow({ w, onClick, hasDate = true }) {
+  return (
+    <ListItem itemKey={w.id} onClick={onClick}
+      startContent={<StateIcon state={w.state} subtype={w.subtype} />}
+      label={workoutTitle(w)}
+      description={[hasDate && formatDay(w.date), w.details].filter(Boolean).join(' · ')}
+      endContent={w.state === 'aujourdhui' ? <Text size="sm" weight="semibold" color="accent">Aujourd'hui</Text> : null} />
+  );
+}
+
+export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave, onRemove, isReadOnly = false }) {
+  const [edit, setEdit] = useState(null);
+  useEffect(() => setEdit(null), [workout]);
+  if (!workout) return null;
+  const w = workout;
+  const isNew = !w.id;
+  const form = edit || (isNew ? w : null);
+  const set = (patch) => setEdit({ ...(form || w), ...patch });
+
+  return (
+    <Dialog isOpen onOpenChange={(o) => !o && onClose()} purpose="form" width="min(34rem, 100vw)" maxHeight="92dvh">
+      <DialogHeader onOpenChange={(o) => !o && onClose()} title={isNew ? 'Ajouter une séance' : form ? 'Modifier la séance' : workoutTitle(w)}
+        subtitle={!form ? `${formatDay(w.date)}${w.phase ? ` · ${PHASES[w.phase] || ''}` : ''}` : undefined} />
+      <VStack gap={4} padding={4}>
+        {form ? (
+          <>
+            <DateInput label="Date" value={form.date} onChange={(v) => v && set({ date: v })} />
+            <Selector label="Type" value={form.subtype} options={typeOptions} onChange={(v) => set({ subtype: v })} />
+            {form.subtype !== 'competition' && (
+              <NumberInput label="Durée (min)" value={form.duration_min ?? ''} min={5} max={600} step={5} onChange={(v) => set({ duration_min: v })} />
+            )}
+            <TextArea label="Consignes" value={form.details || ''} onChange={(v) => set({ details: v })} rows={3} />
+            <HStack gap={2} hAlign="end" wrap="wrap">
+              <Button label="Annuler" variant="ghost" onClick={() => (isNew ? onClose() : setEdit(null))} />
+              <Button label="Enregistrer" variant="primary" isDisabled={!form.date || (form.subtype !== 'competition' && !(Number(form.duration_min) > 0))}
+                onClick={() => { onSave({ ...form, duration_min: form.subtype === 'competition' ? form.duration_min || null : Number(form.duration_min) }); onClose(); }} />
+            </HStack>
+          </>
+        ) : (
+          <>
+            {w.state && <Text weight="semibold" color={w.state === 'faite' ? 'accent' : 'secondary'}>{STATE_LABELS[w.state]}</Text>}
+            <Text size="lg">{w.details}</Text>
+            {hasExplanations && w.why && (
+              <VStack gap={1} padding={3} style={{ background: 'var(--color-background-muted)', borderRadius: 'var(--radius-element)' }}>
+                <Text weight="semibold" size="sm">Pourquoi cette séance ?</Text>
+                <Text size="sm" color="secondary">{w.why}</Text>
+              </VStack>
+            )}
+            {w.subtype !== 'competition' && <Text type="supporting" color="secondary">{`Effort visé : ${w.effort}/10`}</Text>}
+            <VStack gap={2}>
+              {w.state !== 'faite' && w.subtype !== 'competition' && (
+                <Button label="Noter cette séance" variant="primary" onClick={() => { onLog(sessionFromWorkout(w)); onClose(); }} />
+              )}
+              {!isReadOnly && <HStack gap={2}>
+                <Button label="Modifier" onClick={() => setEdit({ ...w })} />
+                <Button label="Retirer du programme" variant="ghost" onClick={() => { onRemove(w); onClose(); }} />
+              </HStack>}
+            </VStack>
+          </>
+        )}
+      </VStack>
+    </Dialog>
+  );
+}

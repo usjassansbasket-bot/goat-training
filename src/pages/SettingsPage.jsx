@@ -14,7 +14,8 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import * as store from '../lib/store.js';
-import { Palette, Upload, Download, FlaskConical, ImageIcon } from 'lucide-react';
+import { Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal } from 'lucide-react';
+import { LEVELS, FEATURES, QUESTIONS, recommendedFeatures, formatPace } from '../lib/profile.js';
 import { Slider } from '@astryxdesign/core/Slider';
 import { normalizeWall, shrinkImage } from '../lib/wallpaper.js';
 import { Tile } from '../ui/Tile.jsx';
@@ -124,6 +125,53 @@ function WallpaperSettings({ prefs, setPrefs, image, setImage }) {
   );
 }
 
+const answerLabel = (id, v) => QUESTIONS.find((q) => q.id === id)?.options?.find((o) => o.value === v)?.label || '—';
+
+function ProfileTile({ profile, onOpenProfile }) {
+  if (!profile) {
+    return (
+      <Tile icon={UserRound} title="Mon profil">
+        <Text color="secondary">Quelques questions sur ta pratique, ton niveau et ton objectif, pour adapter les séances et l'appli.</Text>
+        <HStack><Button label="Configurer mon profil" variant="primary" onClick={onOpenProfile} /></HStack>
+      </Tile>
+    );
+  }
+  const a = profile.answers;
+  const rows = [
+    ['Objectif', answerLabel('objectif', a.objectif)],
+    ['Séances / semaine', a.frequence],
+    ['Expérience', answerLabel('experience', a.experience)],
+    profile.paces && ['VMA estimée', `${String(profile.paces.vma_kmh).replace('.', ',')} km/h`],
+    profile.paces && ['Footing', `${formatPace(profile.paces.facile[0]).replace('/km', '')}–${formatPace(profile.paces.facile[1])}`],
+  ].filter(Boolean);
+  return (
+    <Tile icon={UserRound} title={a.prenom || 'Mon profil'} aside={LEVELS[profile.level]?.label}>
+      <VStack gap={2}>
+        {rows.map(([k, v]) => (
+          <HStack key={k} hAlign="between" gap={3}><Text color="secondary">{k}</Text><Text weight="semibold" hasTabularNumbers style={{ textAlign: 'right' }}>{String(v)}</Text></HStack>
+        ))}
+      </VStack>
+      <HStack><Button label="Refaire le questionnaire" onClick={onOpenProfile} /></HStack>
+    </Tile>
+  );
+}
+
+function FeaturesTile({ profile, features, onToggle, setPrefs }) {
+  const rec = profile ? recommendedFeatures(profile.answers, profile.level) : null;
+  const isCustom = rec && FEATURES.some((f) => Boolean(features[f.id]) !== Boolean(rec[f.id]));
+  return (
+    <Tile icon={SlidersHorizontal} title="Fonctionnalités" aside={rec ? (isCustom ? 'Personnalisées' : 'Recommandées') : undefined}>
+      <Text color="secondary">Active seulement ce qui t'intéresse : les onglets et les cartes suivent.</Text>
+      <VStack gap={3}>
+        {FEATURES.map((f) => (
+          <Switch key={f.id} label={f.label} description={f.text} value={Boolean(features[f.id])} onChange={(v) => onToggle(f.id, v)} />
+        ))}
+      </VStack>
+      {isCustom && <HStack><Button label="Revenir aux réglages recommandés" variant="ghost" onClick={() => setPrefs({ features: rec })} /></HStack>}
+    </Tile>
+  );
+}
+
 const STATUS = { nouvelle: 'Nouvelle', deja_importee: 'Déjà importée', doublon_possible: 'Doublon possible' };
 
 function GarminImport({ sessions }) {
@@ -220,11 +268,13 @@ function Demo({ sessions }) {
   );
 }
 
-export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImage }) {
+export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImage, profile, features = {}, onToggleFeature, onOpenProfile }) {
   return (
     <VStack gap={5}>
       <Heading level={1}>Réglages</Heading>
       <StorageStatus />
+      <ProfileTile profile={profile} onOpenProfile={onOpenProfile} />
+      <FeaturesTile profile={profile} features={features} onToggle={onToggleFeature} setPrefs={setPrefs} />
       <Tile icon={Palette} title="Apparence">
         <AccentPicker value={prefs.accent} onChange={(v) => setPrefs({ accent: v })} />
         <VStack gap={1}>
@@ -238,7 +288,7 @@ export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImag
       </Tile>
       <WallpaperSettings prefs={prefs} setPrefs={setPrefs} image={wallImage} setImage={setWallImage} />
       <Demo sessions={sessions} />
-      <GarminImport sessions={sessions} />
+      {features.garmin !== false && <GarminImport sessions={sessions} />}
       <Tile icon={Download} title="Sauvegarde">
         <Text color="secondary">Vos données restent sur cet appareil. Exportez-les de temps en temps.</Text>
         <HStack><Button label="Exporter mes données (JSON)" onClick={exportData} /></HStack>

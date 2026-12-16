@@ -79,3 +79,11 @@ export function useWallpaperImage() {
   };
   return [image, setImage];
 }
+
+// Un enregistrement de la collection « settings » (profil, programme…).
+export function useSetting(id) {
+  const all = useCollection('settings');
+  const value = all ? all.find((s) => s.id === id) || null : undefined;
+  const save = (v) => (v ? store.save('settings', { ...v, id }) : store.remove('settings', id));
+  return [value, save, all !== null];
+}

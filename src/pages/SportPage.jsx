@@ -10,7 +10,9 @@ import { Card } from '@astryxdesign/core/Card';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { Plus, Activity, Flag, ListChecks } from 'lucide-react';
+import { Plus, Activity, Flag, ListChecks, CalendarCheck, UserRound } from 'lucide-react';
+import { programStatus } from '../lib/program.js';
+import { WorkoutRow, WorkoutDialog, sessionFromWorkout, workoutTitle } from '../ui/Workout.jsx';
 import { SPORTS, weekSummary, sortByDateDesc, emptySession, sportLabel, subtypeLabel } from '../lib/sessions.js';
 import { today, formatDay, formatDuration, diffDays } from '../lib/dates.js';
 import { sessionLoad, loadByDay, formRatio } from '../lib/load.js';
@@ -67,7 +69,34 @@ function FormHero({ sessions, t }) {
   );
 }
 
-export function SportPage({ sessions, goals = [] }) {
+function TodayCard({ program, sessions, t, onLog, onOpen, onOpenProgram }) {
+  const st = programStatus(program, sessions, t);
+  const w = st.today;
+  return (
+    <Tile icon={CalendarCheck} title={w ? 'Au programme aujourd\'hui' : 'Prochaines séances'} aside={st.adherence != null ? `Assiduité ${Math.round(st.adherence * 100)} %` : undefined}>
+      {w && (
+        <VStack gap={3}>
+          <VStack gap={1}>
+            <Text size="xl" weight="semibold">{workoutTitle(w)}</Text>
+            <Text color="secondary">{w.details}</Text>
+          </VStack>
+          {w.state === 'faite'
+            ? <Text weight="semibold" color="accent">Faite, bravo !</Text>
+            : w.subtype !== 'competition' && <HStack><Button label="Je l'ai faite : noter" variant="primary" onClick={() => onLog(sessionFromWorkout(w))} /></HStack>}
+        </VStack>
+      )}
+      {st.next.length > 0
+        ? <List hasDividers edge="flush">{st.next.map((x) => <WorkoutRow key={x.id} w={x} onClick={() => onOpen(x)} />)}</List>
+        : !w && <Text color="secondary">Le programme est terminé.</Text>}
+      <HStack><Button label="Voir tout le programme" variant="ghost" onClick={onOpenProgram} /></HStack>
+    </Tile>
+  );
+}
+
+const ALL_ON = { programme: true, forme: true, objectifs: true, conseils: true };
+
+export function SportPage({ sessions, goals = [], features = ALL_ON, profile, program, sports, onOpenProfile, onOpenProgram }) {
+  const [openWorkout, setOpenWorkout] = useState(null);
   const [editing, setEditing] = useState(null);
   const [filter, setFilter] = useState('tous');
   const [shown, setShown] = useState(PAGE);
@@ -84,13 +113,26 @@ export function SportPage({ sessions, goals = [] }) {
       <HStack hAlign="between" vAlign="center">
         <VStack gap={1}>
           <Text type="supporting" color="secondary">{formatDay(t)}</Text>
-          <Heading level={1}>Ta semaine</Heading>
+          <Heading level={1}>{profile?.answers?.prenom ? `Salut ${profile.answers.prenom}` : 'Ta semaine'}</Heading>
         </VStack>
         <Button label="Nouvelle séance" variant="primary" isIconOnly icon={<Icon icon={Plus} />} size="lg"
           onClick={() => setEditing(emptySession('course', t))} tooltip="Nouvelle séance" />
       </HStack>
 
-      <FormHero sessions={sessions} t={t} />
+      {!profile && (
+        <Card padding={4}>
+          <VStack gap={3}>
+            <HStack gap={3} vAlign="center"><Icon icon={UserRound} color="accent" /><Text>Configure ton profil pour un programme et une appli à ton niveau.</Text></HStack>
+            <HStack><Button label="Configurer mon profil" variant="primary" onClick={onOpenProfile} /></HStack>
+          </VStack>
+        </Card>
+      )}
+
+      {features.programme && program && (
+        <TodayCard program={program} sessions={sessions} t={t} onLog={setEditing} onOpen={setOpenWorkout} onOpenProgram={onOpenProgram} />
+      )}
+
+      {features.forme && <FormHero sessions={sessions} t={t} />}
 
       <Grid columns={3} gap={3}>
         <Card padding={4}><BigNumber label="Séances" value={week.count} size="2xl" /></Card>
@@ -103,7 +145,7 @@ export function SportPage({ sessions, goals = [] }) {
         <Text type="supporting" color="secondary">{day ? `Séances du ${formatDay(day)} ci-dessous.` : 'Touchez un jour pour filtrer les séances.'}</Text>
       </Tile>
 
-      {next && (
+      {features.objectifs && next && (
         <Tile icon={Flag} title="Prochain objectif" aside={`Priorité ${next.priority}`}>
           <HStack hAlign="between" vAlign="end">
             <VStack gap={1}>
@@ -122,7 +164,7 @@ export function SportPage({ sessions, goals = [] }) {
       <Tile icon={ListChecks} title="Séances" aside={day ? formatDay(day) : `${sessions.length} au total`}>
         <SegmentedControl value={filter} onChange={(v) => { setFilter(v); setShown(PAGE); }} layout="fill">
           <SegmentedControlItem value="tous" label="Tout" />
-          {Object.entries(SPORTS).map(([k, v]) => <SegmentedControlItem key={k} value={k} label={v.label} />)}
+          {Object.entries(SPORTS).filter(([k]) => !sports || sports.includes(k)).map(([k, v]) => <SegmentedControlItem key={k} value={k} label={v.label} />)}
         </SegmentedControl>
         {list.length === 0 ? (
           <EmptyState title="Aucune séance" description={day ? 'Rien ce jour-là.' : 'Notez votre première séance ou importez vos activités Garmin depuis les réglages.'} />
@@ -149,7 +191,11 @@ export function SportPage({ sessions, goals = [] }) {
         )}
       </Tile>
 
-      <SessionForm isOpen={Boolean(editing)} initial={editing} sessions={sessions} onClose={() => setEditing(null)} />
+      <SessionForm isOpen={Boolean(editing)} initial={editing} sessions={sessions} onClose={() => setEditing(null)} sports={sports} />
+      {openWorkout && (
+        <WorkoutDialog workout={openWorkout} hasExplanations={features.conseils} onClose={() => setOpenWorkout(null)} onLog={setEditing}
+          onSave={() => {}} onRemove={() => {}} isReadOnly />
+      )}
     </VStack>
   );
 }

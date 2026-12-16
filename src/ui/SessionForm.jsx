@@ -22,7 +22,7 @@ import { ExercisesEditor } from './ExercisesEditor.jsx';
 const err = (m) => (m ? { type: 'error', message: m } : undefined);
 const val = (v) => (v === '' || v == null ? null : Number(v));
 
-export function SessionForm({ initial, sessions, isOpen, onClose }) {
+export function SessionForm({ initial, sessions, isOpen, onClose, sports }) {
   const [s, setS] = useState(initial);
   const [errors, setErrors] = useState({});
   const [ignoreDup, setIgnoreDup] = useState(false);
@@ -65,11 +65,11 @@ export function SessionForm({ initial, sessions, isOpen, onClose }) {
         <DialogHeader onOpenChange={(o) => !o && onClose()} subtitle={s.source === 'garmin' ? 'Importée de Garmin' : undefined}
           title={isEdit ? 'Modifier la séance' : 'Nouvelle séance'} />
         <VStack gap={4} padding={4}>
-          <SegmentedControl value={s.sport} onChange={changeSport} layout="fill">
-            {Object.entries(SPORTS).map(([k, v]) => (
+          {(!sports || sports.length > 1 || !sports.includes(s.sport)) && <SegmentedControl value={s.sport} onChange={changeSport} layout="fill">
+            {Object.entries(SPORTS).filter(([k]) => !sports || sports.includes(k) || k === s.sport).map(([k, v]) => (
               <SegmentedControlItem key={k} value={k} label={v.label} />
             ))}
-          </SegmentedControl>
+          </SegmentedControl>}
           {s.sport !== 'muscu' && (
             <Selector label="Type de séance" value={s.subtype} status={err(errors.subtype)} onChange={(v) => set({ subtype: v })}
               options={Object.entries(SPORTS[s.sport].subtypes).map(([value, label]) => ({ value, label }))} />

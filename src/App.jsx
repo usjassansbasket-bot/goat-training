@@ -6,11 +6,16 @@ import { Layout, LayoutContent } from '@astryxdesign/core/Layout';
 import { VStack } from '@astryxdesign/core/VStack';
 import { Center } from '@astryxdesign/core/Center';
 import { Spinner } from '@astryxdesign/core/Spinner';
-import { Activity, CalendarDays, Flag, Dumbbell, Settings } from 'lucide-react';
+import { Activity, BarChart3, Flag, Dumbbell, Settings, ListChecks } from 'lucide-react';
 import { themes } from './astryx-themes.js';
 import * as store from './lib/store.js';
 import { STARTER_TEMPLATES } from './lib/exercises.js';
-import { useCollection, usePrefs, useWallpaperImage } from './ui/hooks.js';
+import { useCollection, usePrefs, useWallpaperImage, useSetting } from './ui/hooks.js';
+import { ProgramPage } from './pages/ProgramPage.jsx';
+import { Onboarding } from './pages/Onboarding.jsx';
+import { ALL_FEATURES, buildProfile, recommendedFeatures } from './lib/profile.js';
+import { buildAutoProgram } from './lib/program.js';
+import { today } from './lib/dates.js';
 import { Wallpaper } from './ui/Wallpaper.jsx';
 import { SportPage } from './pages/SportPage.jsx';
 import { PlanningPage } from './pages/PlanningPage.jsx';
@@ -20,23 +25,31 @@ import { SettingsPage } from './pages/SettingsPage.jsx';
 import { BottomNav } from './ui/BottomNav.jsx';
 import { useSwipeTabs } from './ui/useSwipeTabs.js';
 
-const TABS = [
-  { value: 'sport', label: 'Sport', icon: Activity },
-  { value: 'planning', label: 'Planning', icon: CalendarDays },
-  { value: 'objectifs', label: 'Objectifs', icon: Flag },
-  { value: 'muscu', label: 'Muscu', icon: Dumbbell },
+// feature : option qui fait apparaître l'onglet.
+const ALL_TABS = [
+  { value: 'sport', label: 'Accueil', icon: Activity },
+  { value: 'programme', label: 'Plan', icon: ListChecks, feature: 'programme' },
+  { value: 'planning', label: 'Stats', icon: BarChart3, feature: 'stats' },
+  { value: 'objectifs', label: 'Objectifs', icon: Flag, feature: 'objectifs' },
+  { value: 'muscu', label: 'Muscu', icon: Dumbbell, feature: 'muscu' },
   { value: 'reglages', label: 'Réglages', icon: Settings },
 ];
 
 function initialTab() {
   const h = window.location.hash.slice(1);
-  return TABS.some((t) => t.value === h) ? h : 'sport';
+  return ALL_TABS.some((t) => t.value === h) ? h : 'sport';
 }
 
 export function App() {
   const [tab, setTab] = useState(initialTab);
   const [prefs, setPrefs, prefsLoaded] = usePrefs();
   const [wallImage, setWallImage] = useWallpaperImage();
+  const [profile, saveProfile] = useSetting('profile');
+  const [program, saveProgram] = useSetting('program');
+  const [editingProfile, setEditingProfile] = useState(false);
+  const features = { ...ALL_FEATURES, ...(prefs.features || {}) };
+  const TABS = ALL_TABS.filter((x) => !x.feature || features[x.feature]);
+  const current = TABS.some((x) => x.value === tab) ? tab : 'sport';
   const sessions = useCollection('sessions');
   const goals = useCollection('goals');
   const templates = useCollection('templates');
@@ -70,16 +83,38 @@ export function App() {
     scroller.current?.scrollTo?.(0, 0);
   };
 
-  useSwipeTabs(scroller, pageRef, TABS, tab, go);
+  useSwipeTabs(scroller, pageRef, TABS, current, go);
 
-  const ready = sessions && goals && templates && prefsLoaded;
+  const ready = sessions && goals && templates && prefsLoaded && profile !== undefined && program !== undefined;
+  const showOnboarding = ready && (editingProfile || (!profile && !prefs.onboarding_skipped));
+
+  const finishOnboarding = async (answers, target) => {
+    const p = buildProfile(answers);
+    await saveProfile(p);
+    await setPrefs({ features: recommendedFeatures(answers, p.level), onboarding_skipped: true });
+    if (answers.mode === 'auto' && !program) await saveProgram(buildAutoProgram(p, target, today()));
+    setEditingProfile(false);
+    go(answers.mode === 'libre' ? 'sport' : 'programme');
+  };
+  const skipOnboarding = () => {
+    if (!editingProfile) setPrefs({ onboarding_skipped: true });
+    setEditingProfile(false);
+  };
+  const openProfile = () => { setEditingProfile(true); scroller.current?.scrollTo?.(0, 0); };
+  const toggleFeature = (id, on) => setPrefs({ features: { ...features, [id]: on } });
+  const sportsOn = ['course', features.basket && 'basket', features.muscu && 'muscu'].filter(Boolean);
+
   let page = null;
-  if (ready) {
-    if (tab === 'sport') page = <SportPage sessions={sessions} goals={goals} />;
-    else if (tab === 'planning') page = <PlanningPage sessions={sessions} goals={goals} />;
-    else if (tab === 'objectifs') page = <GoalsPage goals={goals} />;
-    else if (tab === 'muscu') page = <MuscuPage sessions={sessions} goals={goals} templates={templates} />;
-    else page = <SettingsPage prefs={prefs} setPrefs={setPrefs} sessions={sessions} wallImage={wallImage} setWallImage={setWallImage} />;
+  if (showOnboarding) {
+    page = <Onboarding initial={editingProfile ? profile?.answers : null} goals={goals} onFinish={finishOnboarding} onSkip={skipOnboarding} />;
+  } else if (ready) {
+    if (current === 'sport') page = <SportPage sessions={sessions} goals={goals} features={features} profile={profile} program={program} sports={sportsOn} onOpenProfile={openProfile} onOpenProgram={() => go('programme')} />;
+    else if (current === 'programme') page = <ProgramPage program={program} saveProgram={saveProgram} profile={profile} sessions={sessions} goals={goals} features={features} onOpenProfile={openProfile} />;
+    else if (current === 'planning') page = <PlanningPage sessions={sessions} goals={goals} />;
+    else if (current === 'objectifs') page = <GoalsPage goals={goals} />;
+    else if (current === 'muscu') page = <MuscuPage sessions={sessions} goals={goals} templates={templates} />;
+    else page = <SettingsPage prefs={prefs} setPrefs={setPrefs} sessions={sessions} wallImage={wallImage} setWallImage={setWallImage}
+      profile={profile} features={features} onToggleFeature={toggleFeature} onOpenProfile={openProfile} />;
   }
 
   return (
@@ -98,9 +133,7 @@ export function App() {
             </VStack>
           </LayoutContent>
         }
-        footer={
-          <BottomNav tabs={TABS} value={tab} onChange={go} />
-        }
+        footer={showOnboarding ? null : <BottomNav tabs={TABS} value={current} onChange={go} />}
       />
       </div>
     </Theme>
