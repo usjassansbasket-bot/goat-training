@@ -12,12 +12,13 @@ import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { Plus, Sparkles, Dumbbell } from 'lucide-react';
+import { Plus, Sparkles, Dumbbell, ArrowLeft } from 'lucide-react';
 import { Tile } from '../ui/Tile.jsx';
 import * as store from '../lib/store.js';
 import { suggestSession, pickTemplate } from '../lib/engine.js';
-import { PAIN_AREAS, GROUPS, repsLabel, isTimed } from '../lib/exercises.js';
+import { GROUPS, repsLabel, isTimed } from '../lib/exercises.js';
+import { BodyMap } from '../ui/BodyMap.jsx';
+import { LiveSession } from '../ui/LiveSession.jsx';
 import { emptySession } from '../lib/sessions.js';
 import { today, formatDay } from '../lib/dates.js';
 import { ExercisesEditor } from '../ui/ExercisesEditor.jsx';
@@ -62,9 +63,11 @@ function TemplateForm({ initial, onClose }) {
   );
 }
 
-export function MuscuPage({ sessions, goals, templates }) {
+export function MuscuPage({ sessions, goals, templates, prefs = {}, setPrefs, onBack }) {
   const t = today();
-  const [pains, setPains] = useState({});
+  const pains = prefs.pains?.date === t ? prefs.pains.zones : {};
+  const setPains = (z) => setPrefs?.({ pains: { date: t, zones: z } });
+  const [live, setLive] = useState(null);
   const [chosen, setChosen] = useState('auto');
   const [starting, setStarting] = useState(null);
   const [editingTpl, setEditingTpl] = useState(null);
@@ -88,6 +91,7 @@ export function MuscuPage({ sessions, goals, templates }) {
 
   return (
     <VStack gap={5}>
+      {onBack && <HStack><Button label="Retour" variant="ghost" icon={<Icon icon={ArrowLeft} />} onClick={onBack} /></HStack>}
       <VStack gap={1}>
         <Heading level={1}>Renforcement</Heading>
         <Text color="secondary">Des séances courtes, sans matériel ou presque, pour courir mieux et te blesser moins. 1 à 2 fois par semaine, plutôt les jours sans course.</Text>
@@ -98,19 +102,8 @@ export function MuscuPage({ sessions, goals, templates }) {
           <VStack gap={4}>
             <Selector label="Séance type" value={chosen} onChange={setChosen}
               options={[{ value: 'auto', label: `Automatique (${autoName})` }, ...sorted.map((x) => ({ value: x.id, label: x.name }))]} />
-            <Collapsible trigger="Douleurs aujourd'hui" defaultIsOpen={false}>
-              <VStack gap={3} paddingBlock={2}>
-                {Object.entries(PAIN_AREAS).map(([k, label]) => (
-                  <HStack key={k} gap={2} hAlign="between" vAlign="center">
-                    <Text>{label}</Text>
-                    <SegmentedControl value={pains[k] || 'non'} onChange={(v) => setPains((p) => { const n = { ...p }; if (v === 'non') delete n[k]; else n[k] = v; return n; })}>
-                      <SegmentedControlItem value="non" label="Non" />
-                      <SegmentedControlItem value="legere" label="Gêne" />
-                      <SegmentedControlItem value="forte" label="Forte" />
-                    </SegmentedControl>
-                  </HStack>
-                ))}
-              </VStack>
+            <Collapsible trigger={Object.keys(pains).length ? `Douleurs aujourd'hui (${Object.keys(pains).length})` : "Douleurs aujourd'hui"} defaultIsOpen={Object.keys(pains).length > 0}>
+              <VStack paddingBlock={2}><BodyMap value={pains} onChange={setPains} /></VStack>
             </Collapsible>
             <VStack gap={1}>
               {proposal.reasons.map((r, i) => (
@@ -131,7 +124,11 @@ export function MuscuPage({ sessions, goals, templates }) {
                   } />
               ))}
             </List>
-            <Button label="Commencer cette séance" variant="primary" onClick={start} isDisabled={!proposal.exercises.length} />
+            <HStack gap={2} wrap="wrap">
+              <Button label="Démarrer en direct" variant="primary" isDisabled={!proposal.exercises.length}
+                onClick={() => setLive({ name: proposal.template.name, exercises: proposal.exercises, templateId: proposal.template.id })} />
+              <Button label="Noter sans chrono" onClick={start} isDisabled={!proposal.exercises.length} />
+            </HStack>
           </VStack>
         </Tile>
       ) : (
@@ -152,6 +149,7 @@ export function MuscuPage({ sessions, goals, templates }) {
       </Tile>
 
       <SessionForm isOpen={Boolean(starting)} initial={starting} sessions={sessions} onClose={() => setStarting(null)} />
+      {live && <LiveSession {...live} onClose={() => setLive(null)} />}
       {editingTpl && <TemplateForm initial={editingTpl} onClose={() => setEditingTpl(null)} />}
     </VStack>
   );

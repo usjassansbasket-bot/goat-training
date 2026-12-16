@@ -16,7 +16,7 @@ import { SelectableCardGroup } from '@astryxdesign/core/SelectableCardGroup';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { ArrowLeft, Sparkles } from 'lucide-react';
 import {
-  QUESTIONS, EMPTY_ANSWERS, DAYS, isAnswered, hasOther, computeLevel, LEVELS, vdotFromAnswers, computePaces,
+  visibleQuestions, EMPTY_ANSWERS, DAYS, isAnswered, hasOther, computeLevel, LEVELS, vdotFromAnswers, computePaces,
   formatPace, formatTime, RACE_LABELS, recommendedFeatures, FEATURES, defaultTarget,
 } from '../lib/profile.js';
 import { TARGETS } from '../lib/program.js';
@@ -46,6 +46,56 @@ function Days({ value, onChange }) {
         </SelectableCard>
       ))}
     </SelectableCardGroup>
+  );
+}
+
+function DayChips({ label, value = [], onChange, isSingle }) {
+  return (
+    <VStack gap={2}>
+      <Text weight="semibold">{label}</Text>
+      <HStack gap={1.5} wrap="wrap">
+        {DAYS.map((d, i) => {
+          const on = isSingle ? value === i : value.includes(i);
+          return (
+            <button key={d} type="button" aria-pressed={on} onClick={() => onChange(isSingle ? (on ? null : i) : on ? value.filter((x) => x !== i) : [...value, i].sort((a, b) => a - b))}
+              style={{ minWidth: 44, minHeight: 44, padding: '0 10px', borderRadius: 12, font: 'inherit', fontWeight: 600, cursor: 'pointer',
+                border: on ? '2px solid var(--color-accent)' : '1px solid var(--color-border)', background: on ? 'color-mix(in srgb, var(--color-accent) 18%, transparent)' : 'transparent', color: 'var(--color-text-primary)' }}>
+              {d}
+            </button>
+          );
+        })}
+      </HStack>
+    </VStack>
+  );
+}
+
+// Créneaux fixes des autres sports (basket : entraînements + match ; autre sport : jours et durée).
+function Fixes({ answers, value = {}, onChange }) {
+  const sports = answers.sports || [];
+  const set = (sport, patch) => onChange({ ...value, [sport]: { ...(value[sport] || {}), ...patch } });
+  const other = String(answers.autres?.sports || '').trim() || 'Autre sport';
+  return (
+    <VStack gap={5}>
+      {sports.includes('basket') && (
+        <Card padding={4}>
+          <VStack gap={4}>
+            <Text weight="semibold" size="lg">Basket</Text>
+            <DayChips label="Entraînements" value={value.basket?.train || []} onChange={(v) => set('basket', { train: v })} />
+            <DayChips label="Jour de match (facultatif)" isSingle value={value.basket?.match ?? null} onChange={(v) => set('basket', { match: v })} />
+          </VStack>
+        </Card>
+      )}
+      {sports.includes('autre') && (
+        <Card padding={4}>
+          <VStack gap={4}>
+            <Text weight="semibold" size="lg">{other}</Text>
+            <DayChips label="Jours" value={value.autre?.train || []} onChange={(v) => set('autre', { train: v })} />
+            <Selector label="Durée habituelle" value={String(value.autre?.duration || 60)} onChange={(v) => set('autre', { duration: Number(v) })}
+              options={[30, 45, 60, 90, 120].map((m) => ({ value: String(m), label: m < 60 ? `${m} min` : m === 60 ? '1 h' : m === 90 ? '1 h 30' : '2 h' }))} />
+          </VStack>
+        </Card>
+      )}
+    </VStack>
   );
 }
 
@@ -132,7 +182,7 @@ function Summary({ answers, target, setTarget, goals }) {
         <VStack gap={2}>
           <Text weight="semibold">Ce qu'on active pour toi</Text>
           {FEATURES.filter((f) => rec[f.id]).map((f) => <Text key={f.id} color="secondary">{`✓ ${f.label}`}</Text>)}
-          <Text type="supporting" color="secondary">Tout se change ensuite dans Réglages → Fonctionnalités.</Text>
+          <Text type="supporting" color="secondary">Tout se change ensuite dans Moi → Fonctionnalités.</Text>
         </VStack>
       </Card>
     </VStack>
@@ -144,9 +194,10 @@ export function Onboarding({ initial, goals = [], onFinish, onSkip }) {
   const [step, setStep] = useState(0);
   const firstRace = goals.filter((g) => g.date >= new Date().toISOString().slice(0, 10) && g.priority !== 'C').sort((a, b) => a.date.localeCompare(b.date))[0];
   const [target, setTarget] = useState(null);
-  const total = QUESTIONS.length;
-  const isSummary = step === total;
-  const q = QUESTIONS[step];
+  const QS = visibleQuestions(answers);
+  const total = QS.length;
+  const isSummary = step >= total;
+  const q = QS[step];
   const set = (v) => setAnswers({ ...answers, [q.id]: v });
   const tgt = target || { type: defaultTarget(answers), ...(firstRace ? { goal_id: firstRace.id, date: firstRace.date, name: firstRace.name } : {}) };
 
@@ -179,6 +230,7 @@ export function Onboarding({ initial, goals = [], onFinish, onSkip }) {
           {q.type === 'multi' && <Options q={q} type="multiple" value={answers[q.id] || []} onChange={set} />}
           {q.type === 'days' && <Days value={answers.jours || []} onChange={set} />}
           {q.type === 'reference' && <Reference value={answers.reference} onChange={set} />}
+          {q.type === 'fixes' && <Fixes answers={answers} value={answers.fixes} onChange={set} />}
           {hasOther(q, answers) && (
             <TextInput label="Précise" placeholder="Dis-nous en quelques mots" value={answers.autres?.[q.id] || ''}
               onChange={(v) => setAnswers({ ...answers, autres: { ...(answers.autres || {}), [q.id]: v } })} />

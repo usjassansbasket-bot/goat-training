@@ -4,6 +4,7 @@ export const SPORTS = {
   course: { label: 'Course', subtypes: { footing: 'Footing', fractionne: 'Fractionné', seuil: 'Seuil', sortie_longue: 'Sortie longue', cotes: 'Côtes', competition: 'Course' } },
   basket: { label: 'Basket', subtypes: { entrainement: 'Entraînement', match: 'Match' } },
   muscu: { label: 'Renfo', subtypes: { seance: 'Renforcement' } },
+  autre: { label: 'Autre sport', subtypes: { seance: 'Séance' } },
 };
 
 export function sportLabel(s) {

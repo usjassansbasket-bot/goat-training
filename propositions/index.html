@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MonSport : propositions</title>
+<meta name="claude:search" content="Propositions de refonte pour une appli d'entraînement de course à pied : simplifier les écrans, rendre lisible l'entraînement hybride (course, renfo, basket), navigations originales et fonctionnalités marquantes. Maquettes de téléphone interactives, roue de la semaine, cartes façon stories, plan par lots.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5f8,#0d0f14);--card:light-dark(#fff,#181b22);--card2:light-dark(#eceef3,#222631);
+--ink:light-dark(#11131a,#f3f4f7);--mute:light-dark(#5b6170,#9aa1b2);--line:light-dark(#dfe2ea,#2a2f3b);
+--acc:#3d7bff;--run:#3d7bff;--renfo:#a86bff;--bask:#ff8a3d;--ok:#2fbf71;--phone:#0d0f14;--pink:#ff5d8f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0 0 .4em;font-weight:800}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(26px,4vw,36px)}h3{font-size:19px;font-weight:700}
+p{margin:0 0 .8em;max-width:68ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:56px 0;border-top:1px solid var(--line)}
+.scroll{overflow-x:auto;display:flex;gap:8px;padding:12px 20px;white-space:nowrap;scrollbar-width:none}
+.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:9px 14px;border-radius:99px;background:var(--card2);font-weight:600;font-size:14px}
+nav.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+@media(max-width:900px){nav.top{position:static}}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center;padding-block:48px 56px}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.lead{font-size:19px;color:var(--mute)}
+.todo{display:grid;gap:10px;margin-top:22px}
+.todo div{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.todo b{display:block}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:7px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px}
+.card p{color:var(--mute);font-size:15.5px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;margin-bottom:10px}
+.t1{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.t2{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+.t3{background:color-mix(in srgb,var(--pink) 18%,transparent);color:var(--pink)}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:center}
+@media(max-width:820px){.duo{grid-template-columns:minmax(0,1fr)}}
+/* téléphone */
+.phone{width:min(100%,300px);margin:0 auto;aspect-ratio:9/18.5;background:var(--phone);border-radius:42px;border:8px solid #22262f;color:#f3f4f7;position:relative;overflow:hidden;box-shadow:0 30px 60px -30px #0009}
+.scr{position:absolute;inset:0;padding:30px 16px 16px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+.scr h4{margin:0;font-size:22px;font-weight:800}
+.sm{font-size:13px;color:#9aa1b2}
+.tile{background:#1b1f29;border-radius:18px;padding:12px}
+.navbar{margin-top:auto;display:flex;justify-content:space-around;background:#1b1f29;border-radius:24px;padding:8px}
+.navbar span{font-size:13px;color:#9aa1b2;padding:6px 10px;border-radius:14px}
+.navbar span.on{background:var(--acc);color:#fff;font-weight:700}
+.btn{display:inline-block;background:var(--acc);color:#fff;border:0;border-radius:14px;padding:10px 14px;font:700 14px Figtree,sans-serif;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+/* avant/après */
+.ba{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+@media(max-width:640px){.ba{grid-template-columns:minmax(0,1fr)}}
+.lbl{text-align:center;font-weight:700;margin-top:12px}
+.dense .tile{padding:8px;font-size:13px}
+/* semaine hybride */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0}
+.day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center;font-size:13px;display:flex;flex-direction:column;gap:5px;min-height:150px}
+.day b{font-size:13px}
+.blk{border-radius:8px;padding:5px 2px;color:#fff;font-weight:700;font-size:13px;line-height:1.15}
+.run{background:var(--run)}.renfo{background:var(--renfo)}.bask{background:var(--bask)}.rest{background:var(--card2);color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.bar{display:flex;height:22px;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.bar div{height:100%}
+.rule{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.rule:first-child{border-top:0}
+/* stories */
+.prog{display:flex;gap:4px}.prog i{flex:1;height:3px;border-radius:2px;background:#ffffff40}.prog i.on{background:#fff}
+.story{flex:1;border-radius:22px;padding:18px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;cursor:pointer;transition:background .4s}
+.story .big{font-size:40px;font-weight:800;line-height:1}
+/* roue */
+svg text{font-family:Figtree,sans-serif}
+.wheelbox{display:grid;gap:12px;justify-items:center}
+#wheelInfo{min-height:96px;width:100%}
+/* jauge */
+.gauge{position:relative;width:180px;height:180px;margin:6px auto}
+.lot{display:grid;gap:14px}
+.lot .card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
+.num{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips span{font-size:13px;background:var(--card2);padding:4px 10px;border-radius:99px}
+.heat{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px}
+.heat i{aspect-ratio:1;border-radius:3px;background:var(--card2)}
+footer{padding:40px 0 60px;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap hero">
+  <div>
+    <h1>Une appli plus simple à lire, un hybride clair et quelques effets « wow »</h1>
+    <p class="lead">Aujourd'hui MonSport a 6 onglets et un accueil chargé : la course, le renfo et le basket vivent chacun dans leur coin. Voici ce que je propose, en trois lots, pour que l'on comprenne l'appli en 5 secondes.</p>
+    <div class="todo">
+      <div><span class="dot" style="background:var(--ok)"></span><span><b>Lot 1 · Clarté</b>4 espaces au lieu de 6, un seul message par carte, l'accueil qui dit quoi faire aujourd'hui.</span></div>
+      <div><span class="dot" style="background:var(--acc)"></span><span><b>Lot 2 · Hybride lisible</b>Une seule semaine qui mélange course, renfo et basket, avec un code couleur et l'équilibre de la charge.</span></div>
+      <div><span class="dot" style="background:var(--pink)"></span><span><b>Lot 3 · Effets wow</b>Roue de la semaine, accueil façon stories, mode séance en direct, carte de partage avec ta photo.</span></div>
+    </div>
+    <p class="sm" style="margin-top:14px;color:var(--mute)">Les maquettes ci-dessous sont cliquables. Les chiffres sont des exemples.</p>
+  </div>
+  <div class="phone" aria-label="Maquette du nouvel accueil">
+    <div class="scr">
+      <div class="sm">Mercredi 16 décembre</div>
+      <h4>Salut Alex</h4>
+      <div class="tile" style="background:linear-gradient(160deg,#3d7bff,#2a55c9);padding:16px">
+        <div style="font-size:13px;opacity:.85">À faire aujourd'hui</div>
+        <div style="font-size:24px;font-weight:800;line-height:1.1;margin:4px 0">Fractionné<br>8 × 400 m</div>
+        <div style="font-size:13px;opacity:.9">45 min · allure 4:05/km</div>
+        <div style="margin-top:10px;display:flex;gap:6px"><span style="background:#fff;color:#2a55c9;border-radius:10px;padding:6px 10px;font-weight:700">C'est fait</span><span style="background:#ffffff30;border-radius:10px;padding:6px 10px">Détails</span></div>
+      </div>
+      <div class="tile">
+        <div class="sm">Ma semaine</div>
+        <div style="display:flex;gap:4px;margin-top:6px">
+          <i style="flex:1;height:30px;border-radius:6px;background:var(--run)"></i><i style="flex:1;height:30px;border-radius:6px;background:var(--renfo)"></i><i style="flex:1;height:30px;border-radius:6px;background:var(--run);outline:2px solid #fff"></i><i style="flex:1;height:30px;border-radius:6px;background:var(--bask)"></i><i style="flex:1;height:30px;border-radius:6px;background:#2a2f3b"></i><i style="flex:1;height:30px;border-radius:6px;background:var(--renfo)"></i><i style="flex:1;height:30px;border-radius:6px;background:var(--run)"></i>
+        </div>
+      </div>
+      <div class="tile" style="display:flex;justify-content:space-between;align-items:center"><span><span class="sm">Forme</span><br><b style="font-size:17px">En progression</b></span><span style="font-size:26px;font-weight:800;color:var(--ok)">1,1</span></div>
+      <div class="navbar"><span class="on">Aujourd'hui</span><span>Semaine</span><span>Progrès</span><span>Moi</span></div>
+    </div>
+  </div>
+</div>
+
+<nav class="top"><div class="scroll wrap" style="padding-inline:20px">
+  <a href="#clarte">1 · Clarté</a><a href="#hybride">2 · Hybride</a><a href="#navigation">3 · Navigations</a><a href="#wow">4 · Effets wow</a><a href="#ordre">Par où commencer</a>
+</div></nav>
+
+<section id="clarte"><div class="wrap">
+  <h2>Clarté : 4 espaces au lieu de 6 onglets</h2>
+  <p class="lead">Plan, Stats, Objectifs et Renfo se recoupent. On les regroupe par question que l'on se pose : quoi faire aujourd'hui ? comment se passe ma semaine ? est-ce que je progresse ? mes réglages.</p>
+  <div class="grid" style="margin-top:24px">
+    <div class="card"><span class="tag t1">Aujourd'hui</span><h3>Une seule chose à faire</h3><p>La séance du jour en grand, un bouton « C'est fait », la semaine en mini-barre et l'état de forme en un mot. Le reste est en dessous ou ailleurs.</p></div>
+    <div class="card"><span class="tag t1">Semaine</span><h3>Le plan, tous sports confondus</h3><p>Remplace Plan + Renfo : course, renfo et basket sur la même frise. On touche un jour pour voir, noter ou déplacer une séance.</p></div>
+    <div class="card"><span class="tag t1">Progrès</span><h3>Stats et objectifs ensemble</h3><p>Le compte à rebours de la prochaine course, la forme, les volumes et les records. Les graphiques détaillés s'ouvrent à la demande.</p></div>
+    <div class="card"><span class="tag t1">Moi</span><h3>Profil, réglages, apprendre</h3><p>Le profil d'athlète en tête, puis les options, l'apparence, le fond d'écran, les ressources et le lexique.</p></div>
+  </div>
+  <h3 style="margin-top:40px">Trois règles d'écriture pour toutes les pages</h3>
+  <div class="grid" style="margin-top:12px">
+    <div class="card"><h3>Une carte = un message</h3><p>Un titre qui dit la conclusion (« Tu es en progression »), un chiffre, une action. Pas trois listes dans la même carte.</p></div>
+    <div class="card"><h3>Le détail se déplie</h3><p>Les explications, allures et consignes restent cachées derrière « Pourquoi ? » ou « Détails ». Le niveau débutant les ouvre par défaut, pas les confirmés.</p></div>
+    <div class="card"><h3>Moins de texte gris</h3><p>Des pictos et des couleurs par sport au lieu de phrases. Un sous-titre seulement s'il change la décision.</p></div>
+  </div>
+  <div class="ba" style="margin-top:36px">
+    <div>
+      <div class="phone dense"><div class="scr">
+        <h4>Accueil</h4>
+        <div class="tile"><b>Profil</b><div class="sm">Niveau, allures, VMA, 3 lignes…</div></div>
+        <div class="tile"><b>Séance du jour</b><div class="sm">Consignes longues, 3 prochaines séances…</div></div>
+        <div class="tile"><b>Forme</b><div class="sm">Ratio, charge 7 j, charge 28 j…</div></div>
+        <div class="tile"><b>Prochain objectif</b><div class="sm">Date, priorité, distance…</div></div>
+        <div class="tile"><b>Filtres</b><div class="sm">Course · Basket · Renfo</div></div>
+        <div class="tile"><b>Dernières séances</b><div class="sm">12 lignes…</div></div>
+        <div class="navbar"><span class="on">Accueil</span><span>Plan</span><span>Stats</span><span>Obj.</span><span>Renfo</span><span>Régl.</span></div>
+      </div></div>
+      <div class="lbl">Aujourd'hui : 6 blocs, 6 onglets</div>
+    </div>
+    <div>
+      <div class="phone"><div class="scr">
+        <h4>Aujourd'hui</h4>
+        <div class="tile" style="background:var(--renfo);padding:16px"><div style="opacity:.85">À faire</div><div style="font-size:22px;font-weight:800">Renfo · Hanches et gainage</div><div>25 min · 6 exercices</div><div style="margin-top:10px"><span style="background:#fff;color:#6b3fc4;border-radius:10px;padding:6px 10px;font-weight:700">Démarrer</span></div></div>
+        <div class="tile"><div class="sm">Demain</div><b>Footing 50 min</b></div>
+        <div class="tile"><div class="sm">Trail des Monts</div><b>J-59 · objectif 4 h 30</b></div>
+        <div class="navbar"><span class="on">Aujourd'hui</span><span>Semaine</span><span>Progrès</span><span>Moi</span></div>
+      </div></div>
+      <div class="lbl">Proposé : 3 blocs, 4 espaces</div>
+    </div>
+  </div>
+</div></section>
+
+<section id="hybride"><div class="wrap">
+  <h2>Hybride : une seule semaine, trois couleurs</h2>
+  <p class="lead">Le problème : la course est dans Plan, le renfo dans son onglet et le basket nulle part. Un athlète hybride doit voir d'un coup d'œil comment tout s'emboîte, et pourquoi.</p>
+  <div class="legend" style="margin-top:18px"><span><i style="background:var(--run)"></i>Course</span><span><i style="background:var(--renfo)"></i>Renfo</span><span><i style="background:var(--bask)"></i>Basket</span><span><i style="background:var(--card2)"></i>Repos</span></div>
+  <div class="week" id="week"></div>
+  <div class="duo" style="margin-top:28px;align-items:start">
+    <div class="card">
+      <h3>L'équilibre de la semaine</h3>
+      <p>Une barre unique montre la charge (minutes × effort) par sport. On voit tout de suite si le basket prend le dessus.</p>
+      <div class="bar" id="mix"></div>
+      <div class="legend" id="mixLegend"></div>
+      <h3 style="margin-top:22px">Ce que tu choisis au profil</h3>
+      <p>« Mes sports fixes » : les jours de basket (entraînement mardi, match samedi) sont posés d'abord, puis le programme de course et de renfo se construit autour.</p>
+    </div>
+    <div class="card">
+      <h3>Les règles affichées, pas cachées</h3>
+      <p>Quand le programme déplace ou allège une séance à cause d'un autre sport, il le dit en une ligne.</p>
+      <div id="rules"></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="navigation"><div class="wrap">
+  <h2>Des navigations originales</h2>
+  <p class="lead">Deux idées testables tout de suite : la roue de la semaine pour l'onglet Semaine, et l'accueil en cartes à faire défiler comme des stories.</p>
+  <div class="duo" style="margin-top:28px">
+    <div class="wheelbox">
+      <svg id="wheel" viewBox="0 0 300 300" width="300" height="300" role="group" aria-label="Roue de la semaine : choisis un jour"></svg>
+      <div class="card" id="wheelInfo"></div>
+    </div>
+    <div>
+      <h3>La roue de la semaine</h3>
+      <p>Les 7 jours forment un anneau coloré par sport. On tourne avec le pouce (ou on touche un jour) et le centre affiche la séance. La taille de chaque arc suit la durée : une semaine chargée se voit.</p>
+      <p>Touche un jour sur la roue.</p>
+    </div>
+  </div>
+  <div class="duo" style="margin-top:48px">
+    <div>
+      <h3>L'accueil en stories</h3>
+      <p>Au lieu d'une longue page, 4 cartes plein écran : la séance du jour, ta forme, ta prochaine course, ton record du mois. On touche pour passer à la suivante, la barre du haut montre où on en est.</p>
+      <p>Autres idées de navigation :</p>
+      <div class="chips"><span>Bouton + en éventail : course, renfo, basket, douleur</span><span>Zoom saison → semaine → jour en pinçant</span><span>Glisser une séance pour la déplacer</span></div>
+    </div>
+    <div class="phone"><div class="scr" style="padding-top:22px">
+      <div class="prog" id="prog"></div>
+      <div class="story" id="story" role="button" tabindex="0" aria-label="Carte suivante"></div>
+      <div class="sm" style="text-align:center">Touche la carte</div>
+    </div></div>
+  </div>
+</div></section>
+
+<section id="wow"><div class="wrap">
+  <h2>Les effets wow</h2>
+  <p class="lead">Des fonctions que l'on montre à ses potes. Toutes marchent hors ligne, avec les données déjà dans l'appli.</p>
+  <div class="grid" style="margin-top:24px">
+    <div class="card">
+      <span class="tag t3">Jauge de forme</span><h3>La batterie du jour</h3>
+      <div class="gauge"><svg viewBox="0 0 180 180" width="180" height="180" aria-label="Jauge de forme à 72 %"><circle cx="90" cy="90" r="72" fill="none" stroke="var(--card2)" stroke-width="16"/><circle id="gArc" cx="90" cy="90" r="72" fill="none" stroke="var(--ok)" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 999" transform="rotate(-90 90 90)" style="transition:stroke-dasharray 1.2s"/><text x="90" y="92" text-anchor="middle" font-size="38" font-weight="800" fill="currentColor">72 %</text><text x="90" y="116" text-anchor="middle" font-size="13" fill="var(--mute)">prêt pour du dur</text></svg></div>
+      <p>Calculée avec la charge des 7 derniers jours de tous les sports. Elle se remplit en animation à l'ouverture.</p>
+    </div>
+    <div class="card">
+      <span class="tag t3">Séance en direct</span><h3>Le renfo guidé, chrono en main</h3>
+      <div class="tile" style="background:var(--renfo);color:#fff;text-align:center;padding:18px;border-radius:18px">
+        <div style="font-size:14px;opacity:.85">Exercice 3 / 6 · série 2</div>
+        <div style="font-size:20px;font-weight:800">Gainage planche</div>
+        <div id="timer" style="font-size:52px;font-weight:800;line-height:1.1">0:40</div>
+        <button class="btn" id="tBtn" style="background:#fff;color:#6b3fc4">Lancer</button>
+      </div>
+      <p style="margin-top:10px">Plein écran, un exercice à la fois, compte à rebours pour les exercices en secondes, bip et vibration en fin de série. La séance se note toute seule à la fin.</p>
+    </div>
+    <div class="card">
+      <span class="tag t3">Carte de partage</span><h3>Ta semaine sur ta photo</h3>
+      <div style="aspect-ratio:4/5;border-radius:18px;background:linear-gradient(180deg,#0000 30%,#000c),linear-gradient(135deg,#3d7bff,#a86bff 60%,#ff8a3d);display:flex;flex-direction:column;justify-content:flex-end;padding:18px;color:#fff">
+        <div style="font-size:13px;opacity:.85">Semaine 7 · Prépa Trail des Monts</div>
+        <div style="font-size:34px;font-weight:800;line-height:1">42 km · 5 séances</div>
+        <div style="display:flex;gap:4px;margin-top:10px"><i style="flex:3;height:6px;border-radius:3px;background:#fff"></i><i style="flex:1;height:6px;border-radius:3px;background:#ffffffaa"></i><i style="flex:1.4;height:6px;border-radius:3px;background:#ffffff66"></i></div>
+      </div>
+      <p style="margin-top:10px">Une image au format story générée avec ton fond d'écran (photo d'athlète), tes chiffres et le mélange course, renfo, basket. Un bouton pour l'enregistrer ou la partager.</p>
+    </div>
+    <div class="card">
+      <span class="tag t3">Carte du corps</span><h3>Touche là où ça fait mal</h3>
+      <svg viewBox="0 0 160 200" width="100%" height="200" id="body" aria-label="Silhouette : touche une zone"></svg>
+      <p id="bodyTxt">Une silhouette remplace la liste de douleurs : le renfo et le programme s'adaptent à la zone touchée.</p>
+    </div>
+    <div class="card">
+      <span class="tag t3">Calendrier de l'année</span><h3>Le mur de tes séances</h3>
+      <div class="heat" id="heat"></div>
+      <p style="margin-top:12px">Chaque case est un jour, colorée par sport. Les séries de semaines complètes sont récompensées par une petite animation de ligne d'arrivée.</p>
+    </div>
+    <div class="card">
+      <span class="tag t3">Et si…</span><h3>Le simulateur de chrono</h3>
+      <label for="vma" style="font-weight:600">VMA : <span id="vmaV">15</span> km/h</label>
+      <input id="vma" type="range" min="10" max="22" step="0.5" value="15" style="width:100%;accent-color:var(--acc);height:44px">
+      <div id="pred" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"></div>
+      <p style="margin-top:10px">On fait glisser sa VMA pour voir ses chronos possibles et l'allure à tenir. Pratique pour se fixer un objectif réaliste.</p>
+    </div>
+  </div>
+  <p class="sm" style="margin-top:20px;color:var(--mute)">Plus tard, quand l'appli sera sur l'App Store (Capacitor) : widget d'écran d'accueil « séance du jour », vibrations, rappels, météo du jour pour ajuster l'allure.</p>
+</div></section>
+
+<section id="ordre"><div class="wrap">
+  <h2>Par où commencer</h2>
+  <p class="lead">Je conseille de faire les lots dans l'ordre : la clarté d'abord, car les effets wow se posent mieux sur une structure simple.</p>
+  <div class="lot" style="margin-top:20px">
+    <div class="card"><div class="num" style="background:var(--ok)">1</div><div><h3>Clarté</h3><p>4 espaces, nouvel accueil « Aujourd'hui », cartes à un message, détails repliables selon le niveau.</p><div class="chips"><span>Aujourd'hui</span><span>Semaine</span><span>Progrès</span><span>Moi</span></div></div></div>
+    <div class="card"><div class="num" style="background:var(--acc)">2</div><div><h3>Hybride lisible</h3><p>Semaine unique en couleurs, sports fixes au profil (jours de basket), barre d'équilibre de charge, règles expliquées en une ligne.</p><div class="chips"><span>Frise 3 couleurs</span><span>Sports fixes</span><span>Équilibre</span><span>Règles</span></div></div></div>
+    <div class="card"><div class="num" style="background:var(--pink)">3</div><div><h3>Effets wow</h3><p>À choisir : roue de la semaine, accueil en stories, séance de renfo en direct, jauge de forme, carte de partage, carte du corps, mur de l'année, simulateur.</p><div class="chips"><span>Mes favoris : séance en direct, carte de partage, roue</span></div></div></div>
+  </div>
+</div></section>
+<footer><div class="wrap">Propositions pour MonSport · maquettes indicatives, données d'exemple.</div></footer>
+
+<script>
+{
+const C={run:'var(--run)',renfo:'var(--renfo)',bask:'var(--bask)',rest:'var(--card2)'};
+const days=[
+ {d:'Lun',s:[['run','Footing',45,3]]},
+ {d:'Mar',s:[['bask','Entraînement',90,6]]},
+ {d:'Mer',s:[['run','Fractionné',45,8]]},
+ {d:'Jeu',s:[['renfo','Hanches',25,4]]},
+ {d:'Ven',s:[]},
+ {d:'Sam',s:[['bask','Match',80,8],['renfo','Pieds',20,3]]},
+ {d:'Dim',s:[['run','Sortie longue',80,5]]}];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+document.getElementById('week').innerHTML=days.map(x=>`<div class="day"><b>${x.d}</b>${x.s.length?x.s.map(s=>`<div class="blk ${s[0]}">${esc(s[1])}<br>${s[2]} min</div>`).join(''):'<div class="blk rest">Repos</div>'}</div>`).join('');
+const load={run:0,renfo:0,bask:0};days.forEach(x=>x.s.forEach(s=>load[s[0]]+=s[2]*s[3]));
+const tot=load.run+load.renfo+load.bask,names={run:'Course',renfo:'Renfo',bask:'Basket'};
+document.getElementById('mix').innerHTML=Object.keys(load).map(k=>`<div style="width:${load[k]/tot*100}%;background:${C[k]}"></div>`).join('');
+document.getElementById('mixLegend').innerHTML=Object.keys(load).map(k=>`<span><i style="background:${C[k]}"></i>${names[k]} ${Math.round(load[k]/tot*100)} %</span>`).join('');
+const rules=[['bask','Match samedi : la sortie longue passe au dimanche, en endurance.'],['run','Basket mardi : le fractionné est placé mercredi, pas le lendemain du match.'],['renfo','Renfo pieds le samedi : version courte, 20 min, après le match.'],['rest','Vendredi sans rien : veille de match, on garde les jambes fraîches.']];
+document.getElementById('rules').innerHTML=rules.map(r=>`<div class="rule"><span class="dot" style="background:${C[r[0]]};margin-top:6px"></span><span>${esc(r[1])}</span></div>`).join('');
+
+// roue
+const svg=document.getElementById('wheel'),info=document.getElementById('wheelInfo'),NS='http://www.w3.org/2000/svg';
+const pol=(r,a)=>[150+r*Math.cos(a),150+r*Math.sin(a)];
+const arc=(r1,r2,a1,a2)=>{const[p,q]=[pol(r2,a1),pol(r2,a2)],[s,t]=[pol(r1,a2),pol(r1,a1)],l=a2-a1>Math.PI?1:0;return`M${p}A${r2},${r2} 0 ${l} 1 ${q}L${s}A${r1},${r1} 0 ${l} 0 ${t}Z`};
+let sel=2;
+function drawWheel(){
+ svg.innerHTML='';const step=Math.PI*2/7;
+ days.forEach((x,i)=>{
+  const a1=-Math.PI/2+i*step+0.03,a2=a1+step-0.06;
+  const mins=x.s.reduce((m,s)=>m+s[2],0),r2=96+Math.min(44,mins/3);
+  const g=document.createElementNS(NS,'g');g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',x.d);g.style.cursor='pointer';
+  let r=74;
+  const parts=x.s.length?x.s:[['rest','',30,0]];
+  const span=(r2-74)/parts.length;
+  parts.forEach(s=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',arc(r,r+span-2,a1,a2));p.setAttribute('fill',C[s[0]]);p.setAttribute('opacity',i===sel?1:.55);g.appendChild(p);r+=span});
+  const [tx,ty]=pol(60,(a1+a2)/2);const t=document.createElementNS(NS,'text');t.setAttribute('x',tx);t.setAttribute('y',ty+4);t.setAttribute('text-anchor','middle');t.setAttribute('font-size','13');t.setAttribute('font-weight',i===sel?800:500);t.setAttribute('fill','currentColor');t.textContent=x.d;g.appendChild(t);
+  const pick=()=>{sel=i;drawWheel()};g.addEventListener('click',pick);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}});
+  svg.appendChild(g);
+ });
+ const c=document.createElementNS(NS,'text');c.setAttribute('x',150);c.setAttribute('y',156);c.setAttribute('text-anchor','middle');c.setAttribute('font-size','20');c.setAttribute('font-weight','800');c.setAttribute('fill','currentColor');c.textContent=days[sel].d;svg.appendChild(c);
+ const x=days[sel];
+ info.innerHTML=`<h3>${esc(x.d)}</h3>`+(x.s.length?x.s.map(s=>`<div class="rule"><span class="dot" style="background:${C[s[0]]};margin-top:6px"></span><span><b>${esc(s[1])}</b> · ${s[2]} min · effort ${s[3]}/10</span></div>`).join(''):'<p>Repos : on récupère.</p>');
+}
+drawWheel();
+svg.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){sel=(sel+1)%7;drawWheel()}if(e.key==='ArrowLeft'){sel=(sel+6)%7;drawWheel()}});
+
+// stories
+const stories=[
+ {bg:'linear-gradient(160deg,#3d7bff,#1f3f9e)',k:'Aujourd\'hui',big:'Fractionné',t:'8 × 400 m à 4:05/km · 45 min'},
+ {bg:'linear-gradient(160deg,#2fbf71,#126b3d)',k:'Ta forme',big:'72 %',t:'Prêt pour une séance dure'},
+ {bg:'linear-gradient(160deg,#ff8a3d,#b14a10)',k:'Trail des Monts',big:'J-59',t:'Chrono visé : 4 h 30'},
+ {bg:'linear-gradient(160deg,#a86bff,#5a2ea8)',k:'Record du mois',big:'10 km en 44:12',t:'−48 s par rapport à novembre'}];
+let si=0;const st=document.getElementById('story'),pr=document.getElementById('prog');
+function drawStory(){const s=stories[si];st.style.background=s.bg;st.innerHTML=`<div style="font-size:14px;opacity:.85">${esc(s.k)}</div><div class="big">${esc(s.big)}</div><div>${esc(s.t)}</div>`;pr.innerHTML=stories.map((_,i)=>`<i class="${i<=si?'on':''}"></i>`).join('')}
+const nextStory=()=>{si=(si+1)%stories.length;drawStory()};
+st.addEventListener('click',nextStory);st.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '||e.key==='ArrowRight'){e.preventDefault();nextStory()}});
+drawStory();
+
+// jauge
+const gArc=document.getElementById('gArc'),L=2*Math.PI*72;
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){gArc.setAttribute('stroke-dasharray',`${L*.72} ${L}`);io.disconnect()}}));io.observe(gArc);
+
+// minuteur
+let left=40,tid=null;const tm=document.getElementById('timer'),tb=document.getElementById('tBtn');
+const show=()=>tm.textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
+tb.addEventListener('click',()=>{if(tid){clearInterval(tid);tid=null;tb.textContent='Reprendre';return}if(left<=0)left=40;tb.textContent='Pause';tid=setInterval(()=>{left--;show();if(left<=0){clearInterval(tid);tid=null;tm.textContent='Bravo !';tb.textContent='Recommencer'}},1000)});
+
+// corps
+const zones=[['Genou',62,138,'genou'],['Genou',98,138,'genou'],['Cheville',62,184,'cheville'],['Cheville',98,184,'cheville'],['Hanche',80,92,'hanche'],['Bas du dos',80,74,'dos'],['Épaule',52,40,'epaule'],['Épaule',108,40,'epaule']];
+const msg={genou:'Genou : on retire les sautillements et la chaise, on garde pont fessier et gainage.',cheville:'Cheville : mollets remplacés par du travail de hanches, footings sur terrain plat.',hanche:'Hanche : coquillage et marche latérale en douceur, pas de fentes.',dos:'Bas du dos : pas de soulevé de terre, bird dog et gainage court.',epaule:'Épaule : gainage latéral retiré, le reste ne change pas.'};
+const body=document.getElementById('body');
+body.innerHTML=`<g fill="var(--card2)"><circle cx="80" cy="16" r="13"/><rect x="58" y="32" width="44" height="64" rx="16"/><rect x="40" y="34" width="14" height="56" rx="7"/><rect x="106" y="34" width="14" height="56" rx="7"/><rect x="58" y="92" width="19" height="98" rx="9"/><rect x="83" y="92" width="19" height="98" rx="9"/></g>`+zones.map((z,i)=>`<circle data-i="${i}" cx="${z[1]}" cy="${z[2]}" r="9" fill="var(--pink)" opacity=".35" tabindex="0" role="button" aria-label="${z[0]}" style="cursor:pointer"/>`).join('');
+const pickZone=el=>{body.querySelectorAll('circle[data-i]').forEach(c=>c.setAttribute('opacity','.35'));el.setAttribute('opacity','1');document.getElementById('bodyTxt').textContent=msg[zones[+el.dataset.i][3]]};
+body.addEventListener('click',e=>{const el=e.target.closest('circle[data-i]');if(el)pickZone(el)});
+body.addEventListener('keydown',e=>{const el=e.target.closest('circle[data-i]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickZone(el)}});
+
+// mur
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+document.getElementById('heat').innerHTML=Array.from({length:140},()=>{const r=rnd();const c=r<.35?'':r<.7?C.run:r<.85?C.renfo:C.bask;return`<i${c?` style="background:${c}"`:''}></i>`}).join('');
+
+// simulateur (VDOT simplifié)
+const vo2=v=>-4.6+0.182258*v+0.000104*v*v,frac=t=>0.8+0.1894393*Math.exp(-0.012778*t)+0.2989558*Math.exp(-0.1932605*t);
+function predict(vdot,km){let lo=5,hi=600;for(let k=0;k<50;k++){const t=(lo+hi)/2,v=km*1000/t;(vo2(v)/frac(t)>vdot)?lo=t:hi=t}return(lo+hi)/2}
+const fmt=m=>{const s=Math.round(m*60),h=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60;return h?`${h} h ${String(mm).padStart(2,'0')}`:`${mm}:${String(ss).padStart(2,'0')}`};
+const pace=(m,km)=>{const s=Math.round(m*60/km);return`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}/km`};
+const vma=document.getElementById('vma');
+function sim(){const v=+vma.value;document.getElementById('vmaV').textContent=String(v).replace('.',',');const vdot=vo2(v*1000/60);document.getElementById('pred').innerHTML=[['5 km',5],['10 km',10],['Semi',21.0975],['Marathon',42.195]].map(([n,k])=>{const t=predict(vdot,k);return`<div class="tile" style="background:var(--card2);color:var(--ink)"><div style="font-size:13px;color:var(--mute)">${n}</div><b style="font-size:18px">${fmt(t)}</b><div style="font-size:13px;color:var(--mute)">${pace(t,k)}</div></div>`}).join('')}
+vma.addEventListener('input',sim);sim();
+}
+</script>
+</body>
+</html>

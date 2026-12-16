@@ -6,7 +6,7 @@ import { Layout, LayoutContent } from '@astryxdesign/core/Layout';
 import { VStack } from '@astryxdesign/core/VStack';
 import { Center } from '@astryxdesign/core/Center';
 import { Spinner } from '@astryxdesign/core/Spinner';
-import { Activity, BarChart3, Flag, Dumbbell, Settings, ListChecks } from 'lucide-react';
+import { Sun, CalendarDays, TrendingUp, UserRound } from 'lucide-react';
 import { themes } from './astryx-themes.js';
 import * as store from './lib/store.js';
 import { STARTER_TEMPLATES, LEGACY_STARTERS } from './lib/exercises.js';
@@ -18,30 +18,31 @@ import { ALL_FEATURES, buildProfile, recommendedFeatures } from './lib/profile.j
 import { buildAutoProgram } from './lib/program.js';
 import { today } from './lib/dates.js';
 import { Wallpaper } from './ui/Wallpaper.jsx';
-import { SportPage } from './pages/SportPage.jsx';
-import { PlanningPage } from './pages/PlanningPage.jsx';
-import { GoalsPage } from './pages/GoalsPage.jsx';
+import { TodayPage } from './pages/TodayPage.jsx';
+import { WeekPage } from './pages/WeekPage.jsx';
+import { ProgressPage } from './pages/ProgressPage.jsx';
 import { MuscuPage } from './pages/MuscuPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
 import { BottomNav } from './ui/BottomNav.jsx';
 import { useSwipeTabs } from './ui/useSwipeTabs.js';
 
-// feature : option qui fait apparaître l'onglet.
-const ALL_TABS = [
-  { value: 'sport', label: 'Accueil', icon: Activity },
-  { value: 'programme', label: 'Plan', icon: ListChecks, feature: 'programme' },
-  { value: 'planning', label: 'Stats', icon: BarChart3, feature: 'stats' },
-  { value: 'objectifs', label: 'Objectifs', icon: Flag, feature: 'objectifs' },
-  { value: 'muscu', label: 'Renfo', icon: Dumbbell, feature: 'muscu' },
-  { value: 'reglages', label: 'Réglages', icon: Settings },
+// 4 espaces : quoi faire aujourd'hui, ma semaine, est-ce que je progresse, moi.
+const TABS = [
+  { value: 'aujourdhui', label: 'Aujourd\'hui', icon: Sun },
+  { value: 'semaine', label: 'Semaine', icon: CalendarDays },
+  { value: 'progres', label: 'Progrès', icon: TrendingUp },
+  { value: 'moi', label: 'Moi', icon: UserRound },
 ];
 
-// Pages hors barre d'onglets.
-const EXTRA_PAGES = ['apprendre'];
+// Pages hors barre d'onglets, et l'option qui les rend accessibles.
+const EXTRA_PAGES = { programme: 'programme', renfo: 'muscu', apprendre: 'ressources' };
+// Anciennes adresses (#sport, #planning…) toujours valables.
+const LEGACY = { sport: 'aujourdhui', planning: 'progres', objectifs: 'progres', reglages: 'moi', muscu: 'renfo' };
 
 function initialTab() {
-  const h = window.location.hash.slice(1);
-  return ALL_TABS.some((t) => t.value === h) || EXTRA_PAGES.includes(h) ? h : 'sport';
+  const raw = window.location.hash.slice(1);
+  const h = LEGACY[raw] || raw;
+  return TABS.some((t) => t.value === h) || EXTRA_PAGES[h] ? h : 'aujourdhui';
 }
 
 export function App() {
@@ -52,10 +53,10 @@ export function App() {
   const [program, saveProgram] = useSetting('program');
   const [editingProfile, setEditingProfile] = useState(false);
   const features = { ...ALL_FEATURES, ...(prefs.features || {}) };
-  const TABS = ALL_TABS.filter((x) => !x.feature || features[x.feature]);
   const [mine, saveMine] = useSetting('my_resources');
-  const [backTo, setBackTo] = useState('sport');
-  const current = TABS.some((x) => x.value === tab) || (EXTRA_PAGES.includes(tab) && features.ressources) ? tab : 'sport';
+  const [backTo, setBackTo] = useState('aujourdhui');
+  const [section, setSection] = useState(window.location.hash === '#objectifs' ? 'objectifs' : null);
+  const current = TABS.some((x) => x.value === tab) || (EXTRA_PAGES[tab] && features[EXTRA_PAGES[tab]]) ? tab : 'aujourdhui';
   const sessions = useCollection('sessions');
   const goals = useCollection('goals');
   const templates = useCollection('templates');
@@ -88,7 +89,9 @@ export function App() {
     })();
   }, [prefsLoaded, templates, prefs.seeded_templates]);
 
-  const go = (v) => {
+  const go = (v, sub) => {
+    if (EXTRA_PAGES[v] && !EXTRA_PAGES[current]) setBackTo(current);
+    if (v === 'progres') setSection(sub || null);
     setTab(v);
     history.replaceState(null, '', `#${v}`);
     scroller.current?.scrollTo?.(0, 0);
@@ -105,28 +108,32 @@ export function App() {
     await setPrefs({ features: recommendedFeatures(answers, p.level), onboarding_skipped: true });
     if (answers.mode === 'auto' && !program) await saveProgram(buildAutoProgram(p, target, today()));
     setEditingProfile(false);
-    go(answers.mode === 'libre' ? 'sport' : 'programme');
+    go(answers.mode === 'libre' ? 'aujourdhui' : 'semaine');
   };
   const skipOnboarding = () => {
     if (!editingProfile) setPrefs({ onboarding_skipped: true });
     setEditingProfile(false);
   };
-  const openLearn = () => { setBackTo(current); go('apprendre'); };
+  const openLearn = () => go('apprendre');
   const openProfile = () => { setEditingProfile(true); scroller.current?.scrollTo?.(0, 0); };
   const toggleFeature = (id, on) => setPrefs({ features: { ...features, [id]: on } });
   // Sports notés depuis l'accueil ; le renfo se note depuis son onglet ou le programme, mais reste filtrable.
-  const sportsOn = ['course', features.basket && 'basket', features.muscu && 'muscu'].filter(Boolean);
+  const sportsOn = ['course', features.basket && 'basket', features.autre && 'autre', features.muscu && 'muscu'].filter(Boolean);
+  const back = () => go(backTo && backTo !== current ? backTo : 'aujourdhui');
 
   let page = null;
   if (showOnboarding) {
     page = <Onboarding initial={editingProfile ? profile?.answers : null} goals={goals} onFinish={finishOnboarding} onSkip={skipOnboarding} />;
   } else if (ready) {
-    if (current === 'sport') page = <SportPage sessions={sessions} goals={goals} features={features} profile={profile} program={program} sports={sportsOn} onOpenProfile={openProfile} onOpenProgram={() => go('programme')} />;
-    else if (current === 'programme') page = <ProgramPage program={program} saveProgram={saveProgram} profile={profile} sessions={sessions} goals={goals} features={features} onOpenProfile={openProfile} onOpenLearn={features.ressources ? openLearn : null} />;
-    else if (current === 'apprendre') page = <LearnPage profile={profile} mine={mine} saveMine={saveMine} onBack={() => go(backTo === 'apprendre' ? 'sport' : backTo)} />;
-    else if (current === 'planning') page = <PlanningPage sessions={sessions} goals={goals} />;
-    else if (current === 'objectifs') page = <GoalsPage goals={goals} />;
-    else if (current === 'muscu') page = <MuscuPage sessions={sessions} goals={goals} templates={templates} />;
+    if (current === 'aujourdhui') page = <TodayPage sessions={sessions} goals={goals} features={features} profile={profile} program={program} templates={templates}
+      sports={sportsOn} prefs={prefs} setPrefs={setPrefs} onOpenProfile={openProfile} go={go} />;
+    else if (current === 'semaine') page = <WeekPage program={program} saveProgram={saveProgram} profile={profile} sessions={sessions} templates={templates}
+      features={features} sports={sportsOn} wallImage={wallImage} go={go} />;
+    else if (current === 'progres') page = <ProgressPage key={section || 'p'} sessions={sessions} goals={goals} features={features} profile={profile} sports={sportsOn} section={section} />;
+    else if (current === 'programme') page = <ProgramPage program={program} saveProgram={saveProgram} profile={profile} sessions={sessions} goals={goals} features={features}
+      onOpenProfile={openProfile} onOpenLearn={features.ressources ? openLearn : null} onBack={() => go('semaine')} onOpenWeek={() => go('semaine')} />;
+    else if (current === 'renfo') page = <MuscuPage sessions={sessions} goals={goals} templates={templates} prefs={prefs} setPrefs={setPrefs} onBack={back} />;
+    else if (current === 'apprendre') page = <LearnPage profile={profile} mine={mine} saveMine={saveMine} onBack={back} />;
     else page = <SettingsPage prefs={prefs} setPrefs={setPrefs} sessions={sessions} wallImage={wallImage} setWallImage={setWallImage}
       profile={profile} features={features} onToggleFeature={toggleFeature} onOpenProfile={openProfile} onOpenLearn={features.ressources ? openLearn : null} />;
   }
@@ -147,7 +154,7 @@ export function App() {
             </VStack>
           </LayoutContent>
         }
-        footer={showOnboarding ? null : <BottomNav tabs={TABS} value={current} onChange={go} />}
+        footer={showOnboarding ? null : <BottomNav tabs={TABS} value={{ programme: 'semaine', renfo: 'semaine', apprendre: 'moi' }[current] || current} onChange={go} />}
       />
       </div>
     </Theme>

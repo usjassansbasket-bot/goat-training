@@ -19,6 +19,7 @@ import { Switch } from '@astryxdesign/core/Switch';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { ChevronLeft, ChevronRight, Sparkles, Wrench, Gauge as GaugeIcon, Plus, CalendarRange, GraduationCap } from 'lucide-react';
 import { Tile, BigNumber } from '../ui/Tile.jsx';
+import { Rules } from '../ui/Hybrid.jsx';
 import { WorkoutRow, WorkoutDialog } from '../ui/Workout.jsx';
 import { SessionForm } from '../ui/SessionForm.jsx';
 import {
@@ -184,7 +185,7 @@ function LearnCard({ onOpenLearn, isBuilding }) {
   );
 }
 
-export function ProgramPage({ program, saveProgram, profile, sessions, goals, features, onOpenProfile, onOpenLearn }) {
+export function ProgramPage({ program, saveProgram, profile, sessions, goals, features, onOpenProfile, onOpenLearn, onBack, onOpenWeek }) {
   const t = today();
   const [dialog, setDialog] = useState(null); // 'propose' | 'build'
   const [open, setOpen] = useState(null);
@@ -212,6 +213,7 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
   if (!program) {
     return (
       <VStack gap={4}>
+        <HStack><Button label="Semaine" variant="ghost" icon={<Icon icon={ChevronLeft} />} onClick={onBack} /></HStack>
         <Heading level={1}>Programme</Heading>
         <Card padding={5}>
           <VStack gap={3}>
@@ -244,6 +246,7 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
 
   return (
     <VStack gap={4}>
+      <HStack><Button label="Semaine" variant="ghost" icon={<Icon icon={ChevronLeft} />} onClick={onBack} /></HStack>
       <HStack hAlign="between" vAlign="center">
         <VStack gap={1}>
           <Text type="supporting" color="secondary">{program.kind === 'auto' ? 'Programme proposé' : 'Mon programme'}</Text>
@@ -263,24 +266,12 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
         </VStack>
       </Card>
 
-      <Tile icon={CalendarRange} title={`Semaine ${wk + 1} / ${program.weeks}`} aside={phase ? PHASES[phase] : undefined}>
-        <HStack hAlign="between" vAlign="center">
-          <Button label="Semaine précédente" isIconOnly variant="ghost" icon={<Icon icon={ChevronLeft} />} isDisabled={wk <= 0} onClick={() => setWeek(wk - 1)} />
-          <VStack gap={0} hAlign="center">
-            <Text weight="semibold">{`${formatDay(monday)} → ${formatDay(addDays(monday, 6))}`}</Text>
-            <Text type="supporting" color="secondary">{`${items.length} séances · ${formatDuration(vol)}`}</Text>
-          </VStack>
-          <Button label="Semaine suivante" isIconOnly variant="ghost" icon={<Icon icon={ChevronRight} />} isDisabled={wk >= program.weeks - 1} onClick={() => setWeek(wk + 1)} />
-        </HStack>
-        {items.length
-          ? <List hasDividers edge="flush">{items.map((w) => <WorkoutRow key={w.id} w={w} onClick={() => setOpen(w)} />)}</List>
-          : <Text color="secondary">Semaine de repos.</Text>}
-        <HStack hAlign="between">
-          <Button label="Ajouter une séance" variant="ghost" icon={<Icon icon={Plus} />}
-            onClick={() => setOpen({ date: t >= monday && t < addDays(monday, 7) ? t : monday, subtype: 'footing', duration_min: 40, details: '' })} />
-          {wk !== currentWeek && <Button label="Cette semaine" variant="ghost" onClick={() => setWeek(null)} />}
-        </HStack>
-      </Tile>
+      {program.rules?.length > 0 && (
+        <Tile icon={CalendarRange} title="Construit autour de tes autres sports">
+          <Rules rules={program.rules} />
+        </Tile>
+      )}
+      <HStack><Button label="Voir ma semaine" variant="primary" onClick={onOpenWeek} /></HStack>
 
       {features.allures && profile?.paces && <Paces paces={profile.paces} />}
       <LearnCard onOpenLearn={onOpenLearn} isBuilding={program.kind === 'perso'} />

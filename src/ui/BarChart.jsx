@@ -9,6 +9,7 @@ export const SPORT_COLORS = {
   course: 'var(--color-data-categorical-blue)',
   basket: 'var(--color-data-categorical-orange)',
   muscu: 'var(--color-data-categorical-purple)',
+  autre: 'var(--color-data-categorical-teal)',
 };
 
 const W = 340;

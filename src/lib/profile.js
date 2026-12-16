@@ -19,6 +19,8 @@ export const QUESTIONS = [
     { value: 'basket', label: 'Basket' },
     { value: 'autre', label: 'Autre', isOther: true },
   ] },
+  { id: 'fixes', type: 'fixes', title: 'Tes créneaux fixes', help: 'Les jours où tu pratiques tes autres sports. Ton programme de course se construit autour.', isOptional: true,
+    when: (a) => (a.sports || []).some((s) => s === 'basket' || s === 'autre') },
   { id: 'experience', type: 'single', title: 'Depuis quand cours-tu ?', options: [
     { value: 'debut', label: 'Je commence ou je reprends', hint: 'Moins de 6 mois de pratique régulière' },
     { value: 'un_an', label: 'Entre 6 mois et 2 ans' },
@@ -78,10 +80,13 @@ export const QUESTIONS = [
   ] },
 ];
 
+// Questions à poser selon les réponses déjà données.
+export const visibleQuestions = (a) => QUESTIONS.filter((q) => !q.when || q.when(a));
+
 export const EMPTY_ANSWERS = {
   prenom: '', sexe: null, sports: ['course'], experience: null, volume: null, longue: null, frequence: '3',
   jours: [1, 3, 6], connaissances: null, reference: { kind: 'aucune', distance: '10k', time: '', vma: '' },
-  materiel: [], objectif: null, blessures: [], renfo: null, mode: null, autres: {},
+  materiel: [], objectif: null, blessures: [], renfo: null, mode: null, autres: {}, fixes: {},
 };
 
 // La question propose-t-elle « Autre » et est-il choisi ?
@@ -216,14 +221,15 @@ export function formatTime(sec) {
 // ---------- Options de l'appli ----------
 
 export const FEATURES = [
-  { id: 'programme', label: 'Programme d\'entraînement', text: 'Séances planifiées semaine après semaine, onglet Programme.' },
+  { id: 'programme', label: 'Programme d\'entraînement', text: 'Séances planifiées semaine après semaine, dans l\'espace Semaine.' },
   { id: 'allures', label: 'Allures et VMA', text: 'Allures cibles en min/km dans les séances.' },
   { id: 'conseils', label: 'Explications', text: 'Le pourquoi de chaque séance, en mots simples.' },
   { id: 'forme', label: 'Indicateur de forme', text: 'La jauge charge récente / habitude sur l\'accueil.' },
   { id: 'stats', label: 'Statistiques de charge', text: 'Onglet Stats : charge par jour, semaine, mois et par course.' },
   { id: 'objectifs', label: 'Objectifs de course', text: 'Tes courses à venir et le compte à rebours.' },
-  { id: 'muscu', label: 'Renforcement', text: 'Séances courtes de renfo pour accompagner ta course : onglet Renfo et dans ton programme.' },
+  { id: 'muscu', label: 'Renforcement', text: 'Séances courtes de renfo guidées, chrono en main, placées dans ta semaine.' },
   { id: 'basket', label: 'Basket', text: 'Noter des entraînements et matchs de basket.' },
+  { id: 'autre', label: 'Autre sport', text: 'Noter un autre sport (vélo, natation, foot…) et ses créneaux fixes.' },
   { id: 'garmin', label: 'Import Garmin', text: 'Importer tes activités depuis un export Garmin Connect.' },
   { id: 'ressources', label: 'Apprendre', text: 'Vidéos, PDF et articles choisis, guide de l\'appli et lexique.' },
 ];
@@ -243,6 +249,7 @@ export function recommendedFeatures(a, level = computeLevel(a)) {
     objectifs: a.objectif !== 'forme' || r >= 2,
     muscu: a.renfo === 'oui' || sports.includes('muscu'),
     basket: sports.includes('basket'),
+    autre: sports.includes('autre'),
     garmin: (a.materiel || []).includes('garmin'),
     ressources: true,
   };

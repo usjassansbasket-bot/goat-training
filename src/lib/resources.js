@@ -120,6 +120,11 @@ export function cleanUrl(str) {
 
 // Le guide de l'appli : comment chaque partie marche, en mots simples.
 export const APP_GUIDE = [
+  { title: 'Les 4 espaces', text: 'Aujourd\'hui : la séance du jour en cartes (touche à droite pour avancer). Semaine : tous tes sports sur une frise ou une roue. Progrès : forme, courses, année, charge et historique. Moi : profil, options, apparence.' },
+  { title: 'Le bouton +', text: 'Sur Aujourd\'hui, il s\'ouvre en éventail : noter une course, lancer un renfo guidé, noter un basket ou un autre sport, ou signaler une douleur sur la silhouette.' },
+  { title: 'La semaine hybride', text: 'Course en bleu, renfo en violet, basket en orange, autre sport en turquoise. Tes créneaux fixes (cadenas) passent d\'abord ; le programme de course se construit autour et explique ses choix en une ligne. La barre d\'équilibre montre la part de chaque sport dans ta charge.' },
+  { title: 'Déplacer et zoomer', text: 'Dans Semaine, garde appuyée une séance du programme puis glisse-la sur un autre jour. Pince l\'écran pour passer de la saison à la semaine puis au jour.' },
+  { title: 'Le renfo en direct', text: 'Un exercice à la fois, chrono pour le gainage et l\'équilibre, 30 s de repos entre les séries, bip et vibration. À la fin, tu donnes ton effort et la séance est notée.' },
   { title: 'La charge d\'une séance', text: 'Charge = durée en minutes × effort ressenti (de 1 à 10). Un footing de 40 min à 3/10 vaut 120 ; un fractionné de 50 min à 8/10 vaut 400. C\'est ce chiffre qu\'on additionne dans les graphiques.' },
   { title: 'La jauge de forme', text: 'Elle compare ta charge des 7 derniers jours à ta moyenne par semaine sur les 4 semaines d\'avant. Sous 80 % : semaine allégée. Entre 80 et 130 % : équilibrée. Au-dessus : forte hausse, attention à la fatigue.' },
   { title: 'Ton niveau et tes allures', text: 'Le niveau vient de tes réponses (ancienneté, kilomètres, sortie longue, vocabulaire). Les allures viennent d\'un chrono ou de ta VMA, avec le modèle de Jack Daniels (VDOT) : footing, seuil, allure 10 km, VMA…' },
@@ -127,8 +132,8 @@ export const APP_GUIDE = [
   { title: 'Construire ton programme', text: 'Tu choisis le type et la durée de chaque jour de ta semaine type, puis une progression (+5 % ou +10 % par semaine). L\'appli répète la semaine jusqu\'à ta course. Chaque séance se modifie ensuite à la main.' },
   { title: 'Séance faite ou pas faite', text: 'Quand tu notes une séance de course le même jour qu\'une séance prévue, elle est cochée. L\'assiduité, c\'est la part des séances prévues jusqu\'à aujourd\'hui que tu as faites.' },
   { title: 'Les objectifs A, B et C', text: 'A : la course de la saison. B : une course importante. C : une course pour le plaisir ou de préparation. Les objectifs A et B proches allègent les séances de renfo proposées.' },
-  { title: 'Le renforcement', text: 'L\'appli n\'est pas un programme de musculation : l\'onglet Renfo propose des séances courtes (pieds, hanches, gainage) pour accompagner ta course, à tour de rôle. Une douleur forte remplace l\'exercice, une gêne allège la séance. Si tu actives le renfo dans ton profil, ton programme en place 1 à 2 par semaine, les jours sans course.' },
-  { title: 'Les options', text: 'Dans Réglages → Fonctionnalités, active seulement ce qui t\'intéresse. Les onglets et les cartes de l\'accueil suivent. « Revenir aux réglages recommandés » remet les choix calculés d\'après ton profil.' },
+  { title: 'Le renforcement', text: 'L\'appli n\'est pas un programme de musculation : la page Renfo (depuis Semaine) propose des séances courtes (pieds, hanches, gainage) pour accompagner ta course, à tour de rôle. Une douleur forte remplace l\'exercice, une gêne allège la séance. Si tu actives le renfo dans ton profil, ton programme en place 1 à 2 par semaine, les jours sans course.' },
+  { title: 'Les options', text: 'Dans Moi → Fonctionnalités, active seulement ce qui t\'intéresse. Les pages et les cartes suivent. « Revenir aux réglages recommandés » remet les choix calculés d\'après ton profil.' },
 ];
 
 export const GLOSSARY = [

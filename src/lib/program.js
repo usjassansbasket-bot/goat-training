@@ -1,6 +1,7 @@
 // Programmes de course : proposés d'après le profil, ou construits par l'athlète.
 import { addDays, diffDays, startOfWeek } from './dates.js';
 import { formatPace, levelRank } from './profile.js';
+import { fixedConstraints, programRules } from './hybrid.js';
 
 export const TARGETS = {
   forme: { label: 'Forme', weeks: 8, peak: 1.25, longMax: 60 },
@@ -37,13 +38,14 @@ export const RENFO_ROTATION = [
 ];
 
 // Jours de renfo : jours sans course, pas la veille de la sortie longue ni d'une séance de qualité.
-export function renfoDays(runDays, long, hard, count) {
+export function renfoDays(runDays, long, hard, count, blocked = new Set()) {
   if (count <= 0) return [];
-  const free = [0, 1, 2, 3, 4, 5, 6].filter((d) => !runDays.includes(d));
+  const free = [0, 1, 2, 3, 4, 5, 6].filter((d) => !runDays.includes(d) && !blocked.has(d));
   const avoid = new Set([long, ...hard].map((d) => (d + 6) % 7));
   let pool = free.filter((d) => !avoid.has(d));
   if (pool.length < count) pool = [...pool, ...free.filter((d) => avoid.has(d) && d !== (long + 6) % 7)];
-  if (pool.length < count) pool = [...pool, ...runDays.filter((d) => d !== long && !hard.includes(d))];
+  if (pool.length < count) pool = [...pool, ...runDays.filter((d) => d !== long && !hard.includes(d) && !blocked.has(d))];
+  if (!pool.length) return [];
   // Espacer : premier jour possible, puis le plus éloigné.
   const picked = [pool[0]];
   while (picked.length < count && picked.length < pool.length) {
@@ -91,10 +93,11 @@ function longDay(days) {
 const circ = (a, b) => Math.min(Math.abs(a - b), 7 - Math.abs(a - b));
 
 // Jours de qualité : loin de la sortie longue (semaine circulaire) et jamais deux jours de suite.
-export function qualityDays(others, long, count) {
+export function qualityDays(others, long, count, blocked = new Set()) {
   const out = [];
   const byDistance = [...others].sort((x, y) => circ(y, long) - circ(x, long) || x - y);
   for (const d of byDistance) {
+    if (blocked.has(d)) continue;
     if (out.length >= count) break;
     if (circ(d, long) < 2 && others.length > count) continue;
     if (out.some((q) => circ(q, d) < 2)) continue;
@@ -214,10 +217,17 @@ export function buildAutoProgram(profile, target, start) {
 
   let n = Math.min(6, Math.max(2, Number(a.frequence) || 3));
   if (rank === 0) n = Math.min(n, 3);
-  const { days, long } = pickDays(a.jours?.length ? a.jours : [1, 3, 6], n);
+  // Hybride : les créneaux fixes des autres sports passent d'abord.
+  const fx = fixedConstraints(a);
+  const wanted = a.jours?.length ? a.jours : [1, 3, 6];
+  let avail = wanted.filter((d) => !fx.fixedDays.includes(d));
+  if (avail.length < 2) avail = wanted.filter((d) => !fx.matchDays.includes(d));
+  if (!avail.length) avail = wanted;
+  const { days, long } = pickDays(avail, n);
   n = days.length;
   const beginner = rank === 0 && (a.longue === '<30' || a.volume === '0-10');
-  const qualitySlots = beginner ? 0 : n <= 3 ? 1 : 2;
+  const baseSlots = beginner ? 0 : n <= 3 ? 1 : 2;
+  const qualitySlots = fx.hardDays.length >= 2 ? Math.min(1, baseSlots) : baseSlots;
 
   const base = Math.max(BASE_MIN[a.volume] || 100, n * 25);
   const peak = Math.min(LEVEL_CAP[rank], base * T.peak);
@@ -243,19 +253,19 @@ export function buildAutoProgram(profile, target, start) {
     const qMin = Math.max(35, vol * 0.2);
     const others = days.filter((d) => d !== long);
     // Les séances de qualité vont sur les jours les plus éloignés de la sortie longue.
-    const qDays = qualityDays(others, long, phase === 'affutage' || phase === 'course' ? Math.min(1, qualitySlots) : qualitySlots);
+    const qDays = qualityDays(others, long, phase === 'affutage' || phase === 'course' ? Math.min(1, qualitySlots) : qualitySlots, fx.noQuality);
     const easyCount = others.length - qDays.length;
     const easyMin = Math.max(25, (vol - longMin - qMin * qDays.length) / Math.max(1, easyCount));
 
     // Renfo : 1 séance (2 si 3 séances de course ou plus, hors débutant), aucune la semaine de course.
     if (wantsRenfo && phase !== 'course') {
       const count = phase === 'affutage' || phase === 'recup' || beginner || n <= 2 ? 1 : 2;
-      for (const d of renfoDays(days, long, qDays, count)) {
+      for (const d of renfoDays(days, long, qDays, count, fx.noRenfo)) {
         const date = addDays(monday, d);
         if (date < start || (hasRace && date >= target.date)) continue;
         const tpl = RENFO_ROTATION[renfoSlot++ % RENFO_ROTATION.length];
         workouts.push(workout({ date, subtype: 'renfo', duration: phase === 'affutage' ? 15 : beginner ? 20 : 25, template: tpl.starter,
-          details: `${tpl.name}${phase === 'affutage' ? ', version courte' : ''} (onglet Renfo)`, week: w, phase }));
+          details: `${tpl.name}${phase === 'affutage' ? ', version courte' : ''} (démarre-la en direct)`, week: w, phase }));
       }
     }
 
@@ -297,6 +307,7 @@ export function buildAutoProgram(profile, target, start) {
     weeks,
     phases,
     workouts: withIds(workouts),
+    rules: programRules(a, { long, qualityDropped: qualitySlots < baseSlots, longAfterMatch: fx.matchDays.includes((long + 6) % 7) }),
     created_at: new Date().toISOString(),
   };
 }

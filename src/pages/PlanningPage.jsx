@@ -24,7 +24,7 @@ function rangeOf(view, key) {
   return [key, addDays(key, 6)];
 }
 
-export function PlanningPage({ sessions, goals }) {
+export function PlanningPage({ sessions, goals, isEmbedded = false }) {
   const [view, setView] = useState('semaine');
   const [selected, setSelected] = useState(null);
   const t = today();
@@ -54,7 +54,7 @@ export function PlanningPage({ sessions, goals }) {
 
   return (
     <VStack gap={5}>
-      <Heading level={1}>Planning</Heading>
+      {!isEmbedded && <Heading level={1}>Charge</Heading>}
       <SegmentedControl value={view} onChange={setView} layout="fill">
         <SegmentedControlItem value="jour" label="Jour" />
         <SegmentedControlItem value="semaine" label="Semaine" />
@@ -63,7 +63,7 @@ export function PlanningPage({ sessions, goals }) {
       </SegmentedControl>
 
       {view === 'courses' && races.length === 0 ? (
-        <EmptyState title="Aucune course à venir" description="Ajoutez un objectif dans l'onglet Objectifs pour suivre votre préparation." />
+        <EmptyState title="Aucune course à venir" description="Ajoute une course dans Objectifs pour suivre ta préparation." />
       ) : (
         <Tile icon={BarChart3} title="Charge" aside={{ jour: '14 derniers jours', semaine: '12 semaines', mois: '12 mois', courses: 'Préparation' }[view]}>
           <VStack gap={4}>

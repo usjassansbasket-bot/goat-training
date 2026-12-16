@@ -95,7 +95,7 @@ function GoalRow({ g, t, onClick }) {
   );
 }
 
-export function GoalsPage({ goals }) {
+export function GoalsPage({ goals, isEmbedded = false }) {
   const [editing, setEditing] = useState(null);
   const t = today();
   const sorted = [...goals].sort((a, b) => a.date.localeCompare(b.date));
@@ -105,10 +105,10 @@ export function GoalsPage({ goals }) {
   return (
     <VStack gap={5}>
       <HStack hAlign="between" vAlign="center">
-        <Heading level={1}>Objectifs</Heading>
+        {isEmbedded ? <Text weight="semibold" size="lg">Mes courses</Text> : <Heading level={1}>Objectifs</Heading>}
         <Button label="Ajouter" variant="primary" icon={<Icon icon={Plus} />} onClick={() => setEditing(emptyGoal(addDays(t, 60)))} />
       </HStack>
-      {goals.length === 0 && <EmptyState title="Aucun objectif" description="Ajoutez vos courses : la préparation apparaîtra dans le planning." />}
+      {goals.length === 0 && <EmptyState title="Aucun objectif" description="Ajoute tes courses : le compte à rebours et la préparation apparaîtront ici." />}
       {active.length > 0 && (
         <Tile icon={Flag} title="À venir" aside={`${active.length}`}>
           <List hasDividers edge="flush">{active.map((g) => <GoalRow key={g.id} g={g} t={t} onClick={() => setEditing(g)} />)}</List>

@@ -15,7 +15,8 @@ import { List, ListItem } from '@astryxdesign/core/List';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import * as store from '../lib/store.js';
 import { Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap } from 'lucide-react';
-import { LEVELS, FEATURES, QUESTIONS, recommendedFeatures, formatPace } from '../lib/profile.js';
+import { LEVELS, FEATURES, QUESTIONS, recommendedFeatures, formatPace, DAYS } from '../lib/profile.js';
+import { fixedWeekly } from '../lib/hybrid.js';
 import { Slider } from '@astryxdesign/core/Slider';
 import { normalizeWall, shrinkImage } from '../lib/wallpaper.js';
 import { Tile } from '../ui/Tile.jsx';
@@ -141,6 +142,7 @@ function ProfileTile({ profile, onOpenProfile }) {
     ['Objectif', answerLabel('objectif', a.objectif, a)],
     a.sexe && a.sexe !== 'non_dit' && ['Sexe', answerLabel('sexe', a.sexe, a).replace(/^Une? /, '')],
     ['Séances / semaine', a.frequence],
+    fixedWeekly(a).length > 0 && ['Créneaux fixes', fixedWeekly(a).map((f) => `${f.label.replace('Basket · ', '')} ${DAYS[f.day].toLowerCase()}`).join(', ')],
     ['Expérience', answerLabel('experience', a.experience)],
     profile.paces && ['VMA estimée', `${String(profile.paces.vma_kmh).replace('.', ',')} km/h`],
     profile.paces && ['Footing', `${formatPace(profile.paces.facile[0]).replace('/km', '')}–${formatPace(profile.paces.facile[1])}`],
@@ -162,7 +164,7 @@ function FeaturesTile({ profile, features, onToggle, setPrefs }) {
   const isCustom = rec && FEATURES.some((f) => Boolean(features[f.id]) !== Boolean(rec[f.id]));
   return (
     <Tile icon={SlidersHorizontal} title="Fonctionnalités" aside={rec ? (isCustom ? 'Personnalisées' : 'Recommandées') : undefined}>
-      <Text color="secondary">Active seulement ce qui t'intéresse : les onglets et les cartes suivent.</Text>
+      <Text color="secondary">Active seulement ce qui t'intéresse : les pages et les cartes suivent.</Text>
       <VStack gap={3}>
         {FEATURES.map((f) => (
           <Switch key={f.id} label={f.label} description={f.text} value={Boolean(features[f.id])} onChange={(v) => onToggle(f.id, v)} />
@@ -272,9 +274,9 @@ function Demo({ sessions }) {
 export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImage, profile, features = {}, onToggleFeature, onOpenProfile, onOpenLearn }) {
   return (
     <VStack gap={5}>
-      <Heading level={1}>Réglages</Heading>
-      <StorageStatus />
+      <Heading level={1}>Moi</Heading>
       <ProfileTile profile={profile} onOpenProfile={onOpenProfile} />
+      <StorageStatus />
       {onOpenLearn && (
         <Tile icon={GraduationCap} title="Apprendre">
           <Text color="secondary">Le mode d'emploi de l'appli, le lexique du coureur et des ressources d'autres auteurs.</Text>
