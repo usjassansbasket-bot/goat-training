@@ -46,3 +46,36 @@ export function usePrefs() {
   };
   return [prefs, setPrefs, all !== null];
 }
+
+// Photo de fond : gardée à part des réglages (elle pèse quelques centaines de Ko).
+const WALL_KEY = 'monsport-wallpaper';
+function readWallLocal() {
+  try {
+    return localStorage.getItem(WALL_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function useWallpaperImage() {
+  const all = useCollection('settings');
+  const [local, setLocal] = useState(readWallLocal);
+  const stored = all?.find((s) => s.id === 'wallpaper');
+  // local : photo choisie ici ; '' = retirée ; null = rien en local, on lit le stockage.
+  const image = local || (local === '' ? null : stored?.image || null);
+  const setImage = async (dataUrl) => {
+    setLocal(dataUrl || '');
+    try {
+      localStorage.setItem(WALL_KEY, dataUrl || '');
+    } catch {
+      // Trop gros ou indisponible : on efface l'ancienne copie, IndexedDB prend le relais.
+      try { localStorage.removeItem(WALL_KEY); } catch { /* rien */ }
+    }
+    try {
+      await store.save('settings', { id: 'wallpaper', image: dataUrl || null });
+    } catch (e) {
+      console.warn('Photo non enregistrée :', e);
+    }
+  };
+  return [image, setImage];
+}

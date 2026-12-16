@@ -10,7 +10,8 @@ import { Activity, CalendarDays, Flag, Dumbbell, Settings } from 'lucide-react';
 import { themes } from './astryx-themes.js';
 import * as store from './lib/store.js';
 import { STARTER_TEMPLATES } from './lib/exercises.js';
-import { useCollection, usePrefs } from './ui/hooks.js';
+import { useCollection, usePrefs, useWallpaperImage } from './ui/hooks.js';
+import { Wallpaper } from './ui/Wallpaper.jsx';
 import { SportPage } from './pages/SportPage.jsx';
 import { PlanningPage } from './pages/PlanningPage.jsx';
 import { GoalsPage } from './pages/GoalsPage.jsx';
@@ -35,6 +36,7 @@ function initialTab() {
 export function App() {
   const [tab, setTab] = useState(initialTab);
   const [prefs, setPrefs, prefsLoaded] = usePrefs();
+  const [wallImage, setWallImage] = useWallpaperImage();
   const sessions = useCollection('sessions');
   const goals = useCollection('goals');
   const templates = useCollection('templates');
@@ -77,15 +79,17 @@ export function App() {
     else if (tab === 'planning') page = <PlanningPage sessions={sessions} goals={goals} />;
     else if (tab === 'objectifs') page = <GoalsPage goals={goals} />;
     else if (tab === 'muscu') page = <MuscuPage sessions={sessions} goals={goals} templates={templates} />;
-    else page = <SettingsPage prefs={prefs} setPrefs={setPrefs} sessions={sessions} />;
+    else page = <SettingsPage prefs={prefs} setPrefs={setPrefs} sessions={sessions} wallImage={wallImage} setWallImage={setWallImage} />;
   }
 
   return (
     <InternationalizationProvider locale="fr-FR" messages={{ 'fr-FR': frFR }}>
     <Theme theme={themes[prefs.accent] || themes['accent-bleu']} mode={prefs.mode}>
+      <div className={wallImage ? 'ms-wall' : undefined} style={{ position: 'relative', height: '100%' }}>
+      <Wallpaper image={wallImage} wall={prefs.wall} />
       <Layout
         height="fill"
-        style={{ background: 'var(--color-background-body)' }}
+        style={{ position: 'relative', zIndex: 1, background: wallImage ? 'transparent' : 'var(--color-background-body)' }}
         contentWidth="40rem"
         content={
           <LayoutContent ref={scroller} label="Contenu" padding={4}>
@@ -98,6 +102,7 @@ export function App() {
           <BottomNav tabs={TABS} value={tab} onChange={go} />
         }
       />
+      </div>
     </Theme>
     </InternationalizationProvider>
   );

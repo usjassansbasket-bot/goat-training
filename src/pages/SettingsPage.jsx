@@ -14,7 +14,9 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import * as store from '../lib/store.js';
-import { Palette, Upload, Download, FlaskConical } from 'lucide-react';
+import { Palette, Upload, Download, FlaskConical, ImageIcon } from 'lucide-react';
+import { Slider } from '@astryxdesign/core/Slider';
+import { normalizeWall, shrinkImage } from '../lib/wallpaper.js';
 import { Tile } from '../ui/Tile.jsx';
 import { parseGarmin, previewImport } from '../lib/garmin.js';
 import { demoData } from '../lib/demo.js';
@@ -71,6 +73,54 @@ function StorageStatus() {
   return (
     <Banner status="warning" collapsible={false} title="Données non conservées ici"
       description="Ce navigateur refuse le stockage de l'appli (c'est le cas de certains aperçus intégrés). Tout fonctionne, mais vos séances seront perdues en fermant la page. L'appli installée n'a pas cette limite." />
+  );
+}
+
+function WallpaperSettings({ prefs, setPrefs, image, setImage }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const wall = normalizeWall(prefs.wall);
+  const setWall = (patch) => setPrefs({ wall: { ...wall, ...patch } });
+  const onFile = async (f) => {
+    if (!f) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await setImage(await shrinkImage(f));
+    } catch (e) {
+      setError(e.message || "Cette image n'a pas pu être lue.");
+    }
+    setBusy(false);
+  };
+  return (
+    <Tile icon={ImageIcon} title="Fond d'écran">
+      <Text color="secondary">Une photo de toi ou d'un athlète qui t'inspire, derrière ton tableau de bord. Elle reste sur cet appareil.</Text>
+      {image && (
+        <div aria-hidden="true" style={{
+          height: 'calc(var(--spacing-1) * 36)', borderRadius: 'var(--radius-element)',
+          backgroundImage: `url("${image}")`, backgroundSize: 'cover', backgroundPosition: `center ${wall.focus}%`,
+        }} />
+      )}
+      <FileInput label={image ? 'Changer de photo' : 'Choisir une photo'} accept="image/*" value={null} onChange={onFile}
+        placeholder="Galerie ou appareil photo" isDisabled={busy} />
+      {error && <Banner status="error" title={error} collapsible={false} />}
+      {image && (
+        <VStack gap={4}>
+          <VStack gap={1}>
+            <Text weight="semibold">Affichage</Text>
+            <SegmentedControl value={wall.style} onChange={(v) => setWall({ style: v })} layout="fill">
+              <SegmentedControlItem value="haut" label="En haut" />
+              <SegmentedControlItem value="plein" label="Plein écran" />
+            </SegmentedControl>
+          </VStack>
+          <Slider label="Voile" description="Plus fort = texte plus lisible, photo plus discrète" value={wall.veil} min={20} max={90} step={5}
+            valueDisplay="text" onChange={(v) => setWall({ veil: v })} />
+          <Slider label="Cadrage" description="Monte ou descend la photo" value={wall.focus} min={0} max={100} step={5}
+            valueDisplay="text" onChange={(v) => setWall({ focus: v })} />
+          <HStack><Button label="Retirer la photo" variant="destructive" onClick={() => setImage(null)} /></HStack>
+        </VStack>
+      )}
+    </Tile>
   );
 }
 
@@ -170,7 +220,7 @@ function Demo({ sessions }) {
   );
 }
 
-export function SettingsPage({ prefs, setPrefs, sessions }) {
+export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImage }) {
   return (
     <VStack gap={5}>
       <Heading level={1}>Réglages</Heading>
@@ -186,6 +236,7 @@ export function SettingsPage({ prefs, setPrefs, sessions }) {
           </SegmentedControl>
         </VStack>
       </Tile>
+      <WallpaperSettings prefs={prefs} setPrefs={setPrefs} image={wallImage} setImage={setWallImage} />
       <Demo sessions={sessions} />
       <GarminImport sessions={sessions} />
       <Tile icon={Download} title="Sauvegarde">
