@@ -12,9 +12,11 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import * as store from '../lib/store.js';
-import { Palette, Upload, Download } from 'lucide-react';
+import { Palette, Upload, Download, FlaskConical } from 'lucide-react';
 import { Tile } from '../ui/Tile.jsx';
 import { parseGarmin, previewImport } from '../lib/garmin.js';
+import { demoData } from '../lib/demo.js';
+import { today } from '../lib/dates.js';
 import { sportLabel, subtypeLabel } from '../lib/sessions.js';
 import { formatDay, formatDuration } from '../lib/dates.js';
 
@@ -96,6 +98,32 @@ async function exportData() {
   URL.revokeObjectURL(a.href);
 }
 
+function Demo({ sessions }) {
+  const [busy, setBusy] = useState(false);
+  const count = sessions.filter((s) => s.source === 'demo').length;
+  const load = async () => {
+    setBusy(true);
+    const templates = (await store.list('templates')).sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
+    const d = demoData(today(), templates);
+    await store.saveMany('goals', d.goals);
+    await store.saveMany('sessions', d.sessions);
+    setBusy(false);
+  };
+  const clear = async () => {
+    setBusy(true);
+    for (const c of ['sessions', 'goals']) for (const x of await store.list(c)) if (x.source === 'demo') await store.remove(c, x.id);
+    setBusy(false);
+  };
+  return (
+    <Tile icon={FlaskConical} title="Données de démo" aside={count ? `${count} séances` : undefined}>
+      <Text color="secondary">Remplit l'appli avec 4 mois de séances fictives (course, basket, muscu) et deux objectifs, pour essayer les graphiques. Elles s'effacent d'un geste sans toucher vos vraies séances.</Text>
+      <HStack>{count
+        ? <Button label="Effacer les données de démo" variant="destructive" isLoading={busy} onClick={clear} />
+        : <Button label="Charger les données de démo" variant="primary" isLoading={busy} onClick={load} />}</HStack>
+    </Tile>
+  );
+}
+
 export function SettingsPage({ prefs, setPrefs, sessions }) {
   return (
     <VStack gap={5}>
@@ -111,6 +139,7 @@ export function SettingsPage({ prefs, setPrefs, sessions }) {
           </SegmentedControl>
         </VStack>
       </Tile>
+      <Demo sessions={sessions} />
       <GarminImport sessions={sessions} />
       <Tile icon={Download} title="Sauvegarde">
         <Text color="secondary">Vos données restent sur cet appareil. Exportez-les de temps en temps.</Text>
