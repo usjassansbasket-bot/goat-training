@@ -1,0 +1,231 @@
+// Adaptations : le programme suit ta vraie vie (forme du matin, douleurs, météo, match la veille, séances manquées).
+// Aussi : duel contre ton ancien toi, dossard virtuel et plan de course.
+import { addDays, startOfWeek, diffDays } from './dates.js';
+import { programStatus, WORKOUT_TYPES } from './program.js';
+import { fixedBetween } from './hybrid.js';
+import { PAIN_AREAS } from './exercises.js';
+import { formatPace } from './profile.js';
+import { splits } from './track.js';
+
+export const LEVEL_ORDER = ['vert', 'orange', 'rouge'];
+const worst = (...ls) => ls.filter(Boolean).reduce((a, b) => (LEVEL_ORDER.indexOf(b) > LEVEL_ORDER.indexOf(a) ? b : a), 'vert');
+const LEGS = ['genou', 'cheville', 'hanche', 'bas_du_dos'];
+const round5 = (m) => Math.max(10, Math.round(m / 5) * 5);
+
+// Check-in du matin. sleep et legs : 2 = bien, 1 = moyen, 0 = mauvais (jambes : douleur).
+export function checkinLevel(c) {
+  if (!c || c.sleep == null || c.legs == null) return null;
+  if (c.legs === 0) return 'rouge';
+  const s = c.sleep + c.legs;
+  return s <= 1 ? 'rouge' : s <= 3 ? 'orange' : 'vert';
+}
+
+export function painLevel(zones = {}) {
+  const legs = LEGS.filter((z) => zones[z]);
+  if (legs.some((z) => zones[z] === 'forte')) return 'rouge';
+  if (legs.length) return 'orange';
+  return 'vert';
+}
+
+// La veille : match de basket ou séance très dure (effort 8 ou plus).
+export function hardYesterday(sessions, date, profile) {
+  const y = addDays(date, -1);
+  if (sessions.some((s) => s.date === y && (s.subtype === 'match' || Number(s.effort) >= 8))) return true;
+  return fixedBetween(profile?.answers, y, y).some((f) => f.subtype === 'match') && !sessions.some((s) => s.date === y && s.sport === 'basket' && Number(s.effort) < 7);
+}
+
+export function weatherNotes(w, { isQuality = false } = {}) {
+  if (!w || w.temp == null) return [];
+  const n = [];
+  const t = w.temp;
+  if (t >= 25) n.push(`Chaleur (${Math.round(t)} °C) : ralentis d'environ ${Math.round((t - 20) * 2)} s/km et bois toutes les 15 à 20 min.`);
+  else if (t >= 20) n.push(`Il fait doux (${Math.round(t)} °C) : bois avant de partir.`);
+  if (t <= 0) n.push(`Gel (${Math.round(t)} °C) : échauffement plus long, attention au verglas.`);
+  if (w.rain) n.push(isQuality ? 'Pluie : fractionné sur un sol qui accroche (piste ou route), pas sur les feuilles.' : 'Pluie : chaussures qui accrochent et veste légère.');
+  if (w.wind) n.push(isQuality ? 'Vent fort : fais tes répétitions sur une boucle abritée, ou face au vent à l\'effort.' : 'Vent fort : pars face au vent, rentre vent dans le dos.');
+  return n;
+}
+
+/**
+ * Version du jour d'une séance prévue.
+ * item : élément de weekDays (kind, title, duration, details, isQuality, isLong, isRace)
+ * ctx : { checkin, pains, weather, yesterdayHard }
+ */
+export function adaptItem(item, ctx = {}) {
+  const base = { level: null, title: item.title, duration: item.duration, details: item.details || '', notes: [], changed: false };
+  if (!item || item.isRace || item.state === 'faite') return base;
+  const ci = checkinLevel(ctx.checkin);
+  const pl = item.kind === 'course' ? painLevel(ctx.pains) : 'vert';
+  const yl = ctx.yesterdayHard && (item.isQuality || item.isLong) ? 'orange' : 'vert';
+  const level = worst(ci, pl, yl);
+  const out = { ...base, level: ci || pl !== 'vert' || yl !== 'vert' ? level : null };
+  if (ctx.yesterdayHard && (item.isQuality || item.isLong)) out.notes.push('Grosse séance hier (match ou effort intense) : on lève le pied aujourd\'hui.');
+  if (pl !== 'vert') {
+    const z = LEGS.filter((k) => ctx.pains?.[k]).map((k) => PAIN_AREAS[k].toLowerCase()).join(', ');
+    out.notes.push(pl === 'rouge' ? `Douleur forte (${z}) : pas de course aujourd'hui.` : `Gêne (${z}) : séance plus douce, arrête-toi si ça empire.`);
+  }
+
+  if (item.kind === 'course') {
+    if (level === 'rouge') {
+      Object.assign(out, {
+        title: 'Repos actif', duration: 30, changed: true,
+        details: `Repos, ou 30 min de vélo ou de marche très facile. Ton ${item.title.toLowerCase()} est mis de côté.`,
+      });
+    } else if (level === 'orange') {
+      const k = item.isQuality ? 0.75 : item.isLong ? 0.8 : 0.85;
+      Object.assign(out, {
+        duration: round5(item.duration * k), changed: true,
+        details: item.isQuality
+          ? `Version allégée : environ deux tiers des répétitions, récupérations plus longues. ${item.details || ''}`.trim()
+          : `Version raccourcie, en aisance totale. ${item.details || ''}`.trim(),
+      });
+    }
+    out.notes.push(...weatherNotes(ctx.weather, item));
+  } else if (item.kind === 'muscu') {
+    const strong = Object.keys(ctx.pains || {}).filter((k) => ctx.pains[k]);
+    if (strong.length) {
+      out.notes.push(`Renfo adapté : on évite ${strong.map((k) => PAIN_AREAS[k].toLowerCase()).join(', ')}.`);
+      out.template = strong.some((k) => k === 'genou' || k === 'cheville') ? 'hanches' : strong.includes('hanche') ? 'pieds' : undefined;
+      out.changed = Boolean(out.template);
+    }
+    if (level === 'rouge') Object.assign(out, { duration: Math.min(item.duration, 15), details: 'Version courte et douce : gainage et mobilité.', changed: true });
+  }
+  return out;
+}
+
+// ---------- Semaine ratée ----------
+
+const PRIORITY = { sortie_longue: 3, fractionne: 3, seuil: 3, cotes: 3, footing: 1, renfo: 0 };
+
+/**
+ * Séances manquées de la semaine en cours : on garde la plus importante (qualité ou sortie longue)
+ * et on la recale sur un jour libre ; les autres sont laissées de côté, sans tout empiler sur le week-end.
+ */
+export function replanMissed(program, sessions, today, profile) {
+  if (!program) return null;
+  const monday = startOfWeek(today);
+  const sunday = addDays(monday, 6);
+  const st = programStatus(program, sessions, today).items;
+  const missed = st.filter((w) => w.state === 'manquee' && w.date >= monday && w.subtype !== 'competition');
+  if (!missed.length) return null;
+
+  const keep = [...missed].sort((a, b) => (PRIORITY[b.subtype] ?? 1) - (PRIORITY[a.subtype] ?? 1) || b.date.localeCompare(a.date))[0];
+  const toKeep = (PRIORITY[keep.subtype] ?? 1) >= 2 ? keep : null;
+  const fixed = fixedBetween(profile?.answers, today, sunday);
+  const planned = st.filter((w) => w.date >= today && w.date <= sunday && !w.skipped);
+  const isHardDay = (d) => planned.some((w) => w.date === d && (PRIORITY[w.subtype] ?? 1) >= 3);
+
+  const result = { moved: [], dropped: [], replaced: null };
+  let workouts = program.workouts.map((w) => ({ ...w }));
+  const byId = (id) => workouts.find((w) => w.id === id);
+
+  if (toKeep) {
+    const runDays = new Set(planned.filter((w) => w.subtype !== 'renfo').map((w) => w.date));
+    let target = null;
+    for (let d = today; d <= sunday; d = addDays(d, 1)) {
+      if (runDays.has(d)) continue;
+      if (fixed.some((f) => f.date === d && f.hard)) continue;
+      if (isHardDay(addDays(d, 1)) || isHardDay(addDays(d, -1))) continue;
+      target = d;
+      break;
+    }
+    if (target) {
+      byId(toKeep.id).date = target;
+      result.moved.push({ title: WORKOUT_TYPES[toKeep.subtype], from: toKeep.date, to: target });
+    } else {
+      // Pas de jour libre : la séance importante remplace un footing à venir.
+      const f = planned.find((w) => w.subtype === 'footing' && w.date > today) || planned.find((w) => w.subtype === 'footing');
+      if (f) {
+        Object.assign(byId(f.id), { subtype: toKeep.subtype, details: toKeep.details, why: toKeep.why, duration_min: toKeep.duration_min, effort: toKeep.effort });
+        byId(toKeep.id).skipped = true;
+        result.replaced = { title: WORKOUT_TYPES[toKeep.subtype], date: f.date };
+      } else {
+        byId(toKeep.id).skipped = true;
+        result.dropped.push(WORKOUT_TYPES[toKeep.subtype]);
+      }
+    }
+  }
+  for (const w of missed) {
+    if (toKeep && w.id === toKeep.id) continue;
+    byId(w.id).skipped = true;
+    result.dropped.push(WORKOUT_TYPES[w.subtype]);
+  }
+  workouts = workouts.sort((x, y) => x.date.localeCompare(y.date));
+  return { program: { ...program, workouts }, ...result, count: missed.length };
+}
+
+// ---------- Duel contre ton ancien toi ----------
+
+const pace = (s) => (s.duration_min * 60) / s.distance_km;
+
+export function comparePast(session, sessions) {
+  if (!session || session.sport !== 'course' || !(session.distance_km > 0) || !(session.duration_min > 0)) return null;
+  const limit = addDays(session.date, -21);
+  const cands = sessions.filter((s) => s.id !== session.id && s.sport === 'course' && s.date <= limit && s.distance_km > 0 && s.duration_min > 0
+    && (session.route_id ? s.route_id === session.route_id
+      : s.subtype === session.subtype && Math.abs(s.distance_km - session.distance_km) / session.distance_km <= 0.15));
+  if (!cands.length) return null;
+  const past = cands.reduce((a, b) => (Math.abs(diffDays(b.date, session.date) - 28) < Math.abs(diffDays(a.date, session.date) - 28) ? b : a));
+  const paceDiff = Math.round(pace(session) - pace(past)); // négatif = plus rapide aujourd'hui
+  const lead = Math.round(-paceDiff * session.distance_km);
+  const now = splits(session.points);
+  const then = splits(past.points);
+  const n = Math.min(now.length, then.length);
+  const byKm = Array.from({ length: n }, (_, i) => then[i] - now[i]);
+  return { past, days: diffDays(past.date, session.date), paceDiff, lead, byKm };
+}
+
+export function duelText(d) {
+  if (!d) return '';
+  const abs = Math.abs(d.lead);
+  const mm = `${Math.floor(abs / 60) ? `${Math.floor(abs / 60)} min ` : ''}${abs % 60} s`;
+  if (Math.abs(d.paceDiff) <= 2) return `Même rythme qu'il y a ${Math.round(d.days / 7)} semaines : solide.`;
+  return d.lead > 0
+    ? `${mm} d'avance sur toi d'il y a ${Math.round(d.days / 7)} semaines (${Math.abs(d.paceDiff)} s/km plus vite).`
+    : `${mm} de retard sur toi d'il y a ${Math.round(d.days / 7)} semaines (${Math.abs(d.paceDiff)} s/km). Fatigue ou séance plus dure ?`;
+}
+
+// ---------- Dossard et plan de course ----------
+
+export function bibNumber(goal) {
+  const s = `${goal?.name || ''}|${goal?.date || ''}`;
+  let h = 7;
+  for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 100000;
+  return 100 + (h % 9900);
+}
+
+// Tampons du dossard : les séances clés (qualité et sorties longues) du programme jusqu'à la course.
+export function bibStamps(program, sessions, today, raceDate) {
+  if (!program) return [];
+  return programStatus(program, sessions, today).items
+    .filter((w) => (PRIORITY[w.subtype] ?? 0) >= 3 && !w.skipped && (!raceDate || w.date < raceDate))
+    .map((w) => ({ id: w.id, date: w.date, title: WORKOUT_TYPES[w.subtype], done: w.state === 'faite', missed: w.state === 'manquee' }));
+}
+
+/**
+ * Plan de course : allure par kilomètre, départ prudent, accélération sur la fin.
+ * Renvoie des lignes { km, pace (s/km), at (temps cumulé), note }.
+ */
+export function racePlan(distanceKm, targetSec) {
+  if (!(distanceKm > 0) || !(targetSec > 0)) return [];
+  const segs = [];
+  for (let k = 1; k <= Math.ceil(distanceKm - 1e-9); k++) segs.push({ km: Math.min(k, distanceKm), len: Math.min(1, distanceKm - (k - 1)) });
+  const weight = (i) => {
+    const f = (i + 0.5) / segs.length;
+    return f < 0.4 ? 1.012 : f < 0.8 ? 1 : 0.98;
+  };
+  const raw = segs.reduce((a, s, i) => a + s.len * weight(i), 0);
+  const base = targetSec / raw;
+  let at = 0;
+  const accel = Math.floor(segs.length * 0.8);
+  return segs.map((s, i) => {
+    const p = base * weight(i);
+    at += p * s.len;
+    let note = '';
+    if (i === 0) note = 'Pars prudemment, ne suis pas la foule.';
+    else if (distanceKm > 10 && Math.round(s.km) % 5 === 0 && i < segs.length - 1) note = 'Ravito : quelques gorgées.';
+    else if (i === accel) note = 'Si tout va bien, accélère.';
+    else if (i === segs.length - 1) note = 'Tout ce qui reste !';
+    return { km: Math.round(s.km * 10) / 10, pace: Math.round(p), at: Math.round(at), note, label: formatPace(p) };
+  });
+}

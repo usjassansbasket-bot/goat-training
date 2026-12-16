@@ -18,6 +18,14 @@ import * as store from '../lib/store.js';
 import { SPORTS, emptySession, validateSession, normalizeSession, findSameDay, subtypeLabel } from '../lib/sessions.js';
 import { formatDuration } from '../lib/dates.js';
 import { ExercisesEditor } from './ExercisesEditor.jsx';
+import { Card } from '@astryxdesign/core/Card';
+import { useSetting, useWallpaperImage } from './hooks.js';
+import { EMPTY_GEAR, suggestShoe } from '../lib/gear.js';
+import { comparePast, duelText } from '../lib/adapt.js';
+import { storySeance } from '../lib/stories.js';
+import { RouteTrace, ElevationProfile } from './RouteTrace.jsx';
+import { ShareCard } from './ShareCard.jsx';
+import { showToast } from './Toast.jsx';
 
 const err = (m) => (m ? { type: 'error', message: m } : undefined);
 const val = (v) => (v === '' || v == null ? null : Number(v));
@@ -27,6 +35,10 @@ export function SessionForm({ initial, sessions, isOpen, onClose, sports }) {
   const [errors, setErrors] = useState({});
   const [ignoreDup, setIgnoreDup] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [story, setStory] = useState(false);
+  const [gearRec] = useSetting('gear');
+  const [wallImage] = useWallpaperImage();
+  const gear = { ...EMPTY_GEAR, ...(gearRec || {}) };
 
   useEffect(() => {
     setS(initial);
@@ -49,14 +61,20 @@ export function SessionForm({ initial, sessions, isOpen, onClose, sports }) {
     setErrors(e);
     if (Object.keys(e).length) return;
     if (dups.length && !ignoreDup) return;
-    await store.save('sessions', normalizeSession(s));
+    const before = isEdit ? sessions.find((x) => x.id === s.id) : null;
+    const final = { ...s };
+    if (final.sport === 'course' && final.shoe_id === undefined && !isEdit) final.shoe_id = suggestShoe(gear.shoes, sessions || [], final.subtype)?.id;
+    const rec = await store.save('sessions', normalizeSession(final));
+    showToast({ text: isEdit ? 'Séance modifiée' : 'Séance notée', undo: () => (before ? store.save('sessions', before) : store.remove('sessions', rec.id)) });
     onClose();
   };
 
   const runSports = Object.entries(SPORTS).filter(([k]) => k !== 'muscu' && (!sports || sports.includes(k) || k === s.sport));
 
   const doDelete = async () => {
+    const before = sessions.find((x) => x.id === s.id);
     await store.remove('sessions', s.id);
+    if (before) showToast({ text: 'Séance supprimée', undo: () => store.save('sessions', before) });
     setConfirmDelete(false);
     onClose();
   };
@@ -90,6 +108,36 @@ export function SessionForm({ initial, sessions, isOpen, onClose, sports }) {
               </>
             )}
           </HStack>
+          {s.sport === 'course' && (gear.shoes.some((x) => !x.retired) || gear.routes.length > 0) && (
+            <HStack gap={3} wrap="wrap">
+              {gear.shoes.some((x) => !x.retired || x.id === s.shoe_id) && (
+                <Selector label="Chaussures" value={s.shoe_id ?? (isEdit ? '' : suggestShoe(gear.shoes, sessions || [], s.subtype)?.id || '')}
+                  onChange={(v) => set({ shoe_id: v || null })}
+                  options={[{ value: '', label: 'Non précisé' }, ...gear.shoes.filter((x) => !x.retired || x.id === s.shoe_id).map((x) => ({ value: x.id, label: x.name }))]} />
+              )}
+              {gear.routes.length > 0 && (
+                <Selector label="Parcours" value={s.route_id || ''}
+                  onChange={(v) => {
+                    const r = gear.routes.find((x) => x.id === v);
+                    set({ route_id: v || null, ...(r && !s.distance_km ? { distance_km: r.distance_km, elevation_m: r.elevation_m ?? s.elevation_m } : {}) });
+                  }}
+                  options={[{ value: '', label: 'Aucun' }, ...gear.routes.map((x) => ({ value: x.id, label: x.name }))]} />
+              )}
+            </HStack>
+          )}
+          {s.points?.length > 1 && (
+            <Card padding={3}>
+              <RouteTrace points={s.points} height={150} />
+              <ElevationProfile points={s.points} />
+              {s.avg_hr ? <Text size="sm" color="secondary">{`Fréquence cardiaque moyenne : ${s.avg_hr} bpm`}</Text> : null}
+            </Card>
+          )}
+          {isEdit && s.sport === 'course' && (() => {
+            const d = comparePast(s, sessions || []);
+            return d ? (
+              <Banner status={d.lead >= 0 ? 'success' : 'info'} collapsible={false} title="Duel contre ton ancien toi" description={duelText(d)} />
+            ) : null;
+          })()}
           <Slider label="Effort ressenti" description="1 = très facile, 10 = maximal" value={Number(s.effort) || 5} min={1} max={10} step={1}
             valueDisplay="text" status={err(errors.effort)} onChange={(v) => set({ effort: v })}
             marks={[{ value: 1, label: '1' }, { value: 5, label: '5' }, { value: 10, label: '10' }]} />
@@ -111,7 +159,12 @@ export function SessionForm({ initial, sessions, isOpen, onClose, sports }) {
             </Banner>
           )}
           <HStack gap={2} hAlign="between">
-            {isEdit ? <Button label="Supprimer" variant="destructive" onClick={() => setConfirmDelete(true)} /> : <Text> </Text>}
+            {isEdit ? (
+              <HStack gap={2}>
+                <Button label="Supprimer" variant="destructive" onClick={() => setConfirmDelete(true)} />
+                <Button label="Story" variant="ghost" onClick={() => setStory(true)} />
+              </HStack>
+            ) : <Text> </Text>}
             <HStack gap={2}>
               <Button label="Annuler" variant="ghost" onClick={onClose} />
               <Button label="Enregistrer" variant="primary" onClick={submit} isDisabled={dups.length > 0 && !ignoreDup} />
@@ -120,7 +173,8 @@ export function SessionForm({ initial, sessions, isOpen, onClose, sports }) {
         </VStack>
       </Dialog>
       <AlertDialog isOpen={confirmDelete} onOpenChange={setConfirmDelete} title="Supprimer cette séance ?"
-        description="Elle sera retirée de vos statistiques. Cette action est définitive." actionLabel="Supprimer" cancelLabel="Annuler" onAction={doDelete} />
+        description="Elle sera retirée de tes statistiques. Tu pourras annuler juste après." actionLabel="Supprimer" cancelLabel="Annuler" onAction={doDelete} />
+      {story && <ShareCard contents={{ seance: storySeance(normalizeSession(s), '') }} initial="seance" image={wallImage} onClose={() => setStory(false)} />}
     </>
   );
 }

@@ -96,7 +96,7 @@ export function weekDays({ program, profile, sessions, monday, today }) {
   const at = (date) => days[diffDays(monday, date)];
 
   for (const w of status?.items || []) {
-    if (w.date < monday || w.date > end) continue;
+    if (w.date < monday || w.date > end || w.state === 'sautee') continue;
     if (w.session) used.add(w.session.id);
     const kind = w.subtype === 'renfo' ? 'muscu' : 'course';
     at(w.date).items.push({

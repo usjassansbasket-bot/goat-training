@@ -14,7 +14,11 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import * as store from '../lib/store.js';
-import { Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap } from 'lucide-react';
+import { Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap, Footprints, Watch, CloudSun } from 'lucide-react';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { ImportActivity } from '../ui/ImportActivity.jsx';
+import { EMPTY_GEAR, shoeWear } from '../lib/gear.js';
+import { geocode, fetchWeather } from '../lib/weather.js';
 import { LEVELS, FEATURES, QUESTIONS, recommendedFeatures, formatPace, DAYS } from '../lib/profile.js';
 import { fixedWeekly } from '../lib/hybrid.js';
 import { Slider } from '@astryxdesign/core/Slider';
@@ -245,20 +249,29 @@ async function exportData() {
   URL.revokeObjectURL(a.href);
 }
 
-function Demo({ sessions }) {
+const DEMO_SHOES = [
+  { id: 'demo-route', name: 'Route du quotidien', uses: ['quotidien', 'long'], limit_km: 700, start_km: 180, price: 140, demo: true },
+  { id: 'demo-trail', name: 'Trail', uses: ['trail'], limit_km: 750, start_km: 420, demo: true },
+];
+
+function Demo({ sessions, gear, saveGear }) {
   const [busy, setBusy] = useState(false);
   const count = sessions.filter((s) => s.source === 'demo').length;
   const load = async () => {
     setBusy(true);
     const templates = (await store.list('templates')).sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
     const d = demoData(today(), templates);
+    const g = { ...EMPTY_GEAR, ...(gear || {}) };
+    await saveGear({ ...g, shoes: [...g.shoes.filter((x) => !x.demo), ...DEMO_SHOES] });
     await store.saveMany('goals', d.goals);
-    await store.saveMany('sessions', d.sessions);
+    await store.saveMany('sessions', d.sessions.map((x) => (x.sport === 'course' ? { ...x, shoe_id: x.elevation_m > 500 || x.subtype === 'cotes' ? 'demo-trail' : 'demo-route' } : x)));
     setBusy(false);
   };
   const clear = async () => {
     setBusy(true);
     for (const c of ['sessions', 'goals']) for (const x of await store.list(c)) if (x.source === 'demo') await store.remove(c, x.id);
+    const g = { ...EMPTY_GEAR, ...(gear || {}) };
+    await saveGear({ ...g, shoes: g.shoes.filter((x) => !x.demo) });
     setBusy(false);
   };
   return (
@@ -271,11 +284,57 @@ function Demo({ sessions }) {
   );
 }
 
-export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImage, profile, features = {}, onToggleFeature, onOpenProfile, onOpenLearn }) {
+function WeatherPlace({ prefs, setPrefs }) {
+  const [q, setQ] = useState(prefs.weather_place?.name || '');
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const find = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      const place = await geocode(q.trim());
+      const w = await fetchWeather(place);
+      await setPrefs({ weather_place: place, weather: { ...w, date: today() } });
+      setMsg({ ok: true, text: `${place.name} : ${Math.round(w.temp)} °C en ce moment.` });
+    } catch {
+      setMsg({ ok: false, text: 'Météo en ligne indisponible ici (l\'aperçu bloque les accès à internet). Elle marchera dans l\'appli installée ; en attendant, indique la température sur l\'accueil.' });
+    }
+    setBusy(false);
+  };
+  return (
+    <Tile icon={CloudSun} title="Météo">
+      <Text color="secondary">Ta ville, pour adapter les séances (chaleur, gel, pluie, vent) et proposer la bonne tenue.</Text>
+      <HStack gap={2} vAlign="end" wrap="wrap">
+        <div style={{ flex: '1 1 12rem' }}><TextInput label="Ville" value={q} onChange={setQ} placeholder="Ex. Lyon" /></div>
+        <Button label="Valider" isLoading={busy} isDisabled={!q.trim()} onClick={find} />
+      </HStack>
+      {msg && <Banner status={msg.ok ? 'success' : 'info'} title={msg.text} collapsible={false} />}
+    </Tile>
+  );
+}
+
+function GearTile({ gear, sessions, onOpen, onImport }) {
+  const g = { ...EMPTY_GEAR, ...(gear || {}) };
+  const worn = g.shoes.filter((x) => !x.retired && shoeWear(x, sessions).status !== 'ok');
+  return (
+    <Tile icon={Footprints} title="Mon matos" aside={`${g.shoes.filter((x) => !x.retired).length} paire${g.shoes.length > 1 ? 's' : ''} · ${g.routes.length} parcours`}>
+      <Text color="secondary">{worn.length ? `${worn.map((x) => x.name).join(', ')} : bientôt à changer.` : 'Chaussures et leur usure, tenues selon la météo, tes parcours favoris.'}</Text>
+      <HStack gap={2} wrap="wrap">
+        <Button label="Ouvrir" variant="primary" onClick={onOpen} />
+        <Button label="Importer de ma montre" icon={<Icon icon={Watch} />} onClick={onImport} />
+      </HStack>
+    </Tile>
+  );
+}
+
+export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImage, profile, features = {}, onToggleFeature, onOpenProfile, onOpenLearn, gear, saveGear, onOpenGear }) {
+  const [importing, setImporting] = useState(false);
   return (
     <VStack gap={5}>
       <Heading level={1}>Moi</Heading>
       <ProfileTile profile={profile} onOpenProfile={onOpenProfile} />
+      {features.matos !== false && <GearTile gear={gear} sessions={sessions} onOpen={onOpenGear} onImport={() => setImporting(true)} />}
+      {importing && <ImportActivity gear={gear} saveGear={saveGear} sessions={sessions} onClose={() => setImporting(false)} />}
+      <WeatherPlace prefs={prefs} setPrefs={setPrefs} />
       <StorageStatus />
       {onOpenLearn && (
         <Tile icon={GraduationCap} title="Apprendre">
@@ -296,7 +355,7 @@ export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImag
         </VStack>
       </Tile>
       <WallpaperSettings prefs={prefs} setPrefs={setPrefs} image={wallImage} setImage={setWallImage} />
-      <Demo sessions={sessions} />
+      <Demo sessions={sessions} gear={gear} saveGear={saveGear} />
       {features.garmin !== false && <GarminImport sessions={sessions} />}
       <Tile icon={Download} title="Sauvegarde">
         <Text color="secondary">Vos données restent sur cet appareil. Exportez-les de temps en temps.</Text>

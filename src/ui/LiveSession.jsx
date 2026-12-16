@@ -10,6 +10,7 @@ import { X, SkipForward, Pause, Play } from 'lucide-react';
 import { isTimed, EXERCISE_BY_ID, GROUPS } from '../lib/exercises.js';
 import { emptySession, normalizeSession } from '../lib/sessions.js';
 import * as store from '../lib/store.js';
+import { StartLights } from './Anim.jsx';
 import { today } from '../lib/dates.js';
 
 const REST = 30;
@@ -42,6 +43,7 @@ export function LiveSession({ name, exercises, templateId, onClose }) {
   }))), [exercises]);
   const [idx, setIdx] = useState(0);
   const [phase, setPhase] = useState('ready'); // ready | work | rest | done
+  const [lights, setLights] = useState(false);
   const [left, setLeft] = useState(0);
   const [paused, setPaused] = useState(false);
   const [effort, setEffort] = useState(4);
@@ -114,7 +116,7 @@ export function LiveSession({ name, exercises, templateId, onClose }) {
             </div>
             {next.kg > 0 && phase !== 'rest' && <Text color="inherit">{`${String(next.kg).replace('.', ',')} kg`}</Text>}
             <HStack gap={3} hAlign="center" wrap="wrap">
-              {phase === 'ready' && <button type="button" style={btn(true)} onClick={startWork}>Go</button>}
+              {phase === 'ready' && <button type="button" style={btn(true)} onClick={() => setLights(true)}>Go</button>}
               {phase === 'work' && !next.timed && <button type="button" style={btn(true)} onClick={() => { beep(); finishSet(); }}>Série faite</button>}
               {phase === 'work' && next.timed && (
                 <button type="button" style={btn(true)} onClick={() => setPaused(!paused)} aria-label={paused ? 'Reprendre' : 'Pause'}>
@@ -131,6 +133,7 @@ export function LiveSession({ name, exercises, templateId, onClose }) {
           </>
         )}
       </VStack>
+      {lights && <StartLights onDone={() => { setLights(false); startWork(); }} />}
       {phase !== 'done' && steps[idx + 1] && (
         <Text justify="center" color="inherit" style={{ opacity: 0.7 }}>{steps[idx + 1].i === step?.i ? `Ensuite : série ${steps[idx + 1].k + 1} / ${steps[idx + 1].sets}` : `Après : ${steps[idx + 1].name}`}</Text>
       )}

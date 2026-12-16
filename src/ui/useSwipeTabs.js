@@ -3,10 +3,10 @@ import { useEffect, useRef } from 'react';
 
 const IGNORE = 'input, textarea, select, [role=slider], [role=switch], [data-noswipe], dialog, [role=dialog]';
 
-export function useSwipeTabs(areaRef, contentRef, tabs, current, onChange) {
+export function useSwipeTabs(areaRef, contentRef, tabs, current, onChange, onSwiped) {
   const dir = useRef(0);
   const state = useRef({ current, tabs, onChange });
-  state.current = { current, tabs, onChange };
+  state.current = { current, tabs, onChange, onSwiped };
 
   useEffect(() => {
     const el = areaRef.current;
@@ -34,6 +34,7 @@ export function useSwipeTabs(areaRef, contentRef, tabs, current, onChange) {
       const next = i + (dx < 0 ? 1 : -1);
       if (next < 0 || next >= list.length) return;
       dir.current = dx < 0 ? 1 : -1;
+      state.current.onSwiped?.(dir.current);
       go(list[next].value);
     };
     el.addEventListener('touchstart', onStart, { passive: true });

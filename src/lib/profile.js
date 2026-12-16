@@ -230,6 +230,7 @@ export const FEATURES = [
   { id: 'muscu', label: 'Renforcement', text: 'Séances courtes de renfo guidées, chrono en main, placées dans ta semaine.' },
   { id: 'basket', label: 'Basket', text: 'Noter des entraînements et matchs de basket.' },
   { id: 'autre', label: 'Autre sport', text: 'Noter un autre sport (vélo, natation, foot…) et ses créneaux fixes.' },
+  { id: 'matos', label: 'Mon matos', text: 'Usure des chaussures, tenue selon la météo, parcours favoris.' },
   { id: 'garmin', label: 'Import Garmin', text: 'Importer tes activités depuis un export Garmin Connect.' },
   { id: 'ressources', label: 'Apprendre', text: 'Vidéos, PDF et articles choisis, guide de l\'appli et lexique.' },
 ];
@@ -251,6 +252,7 @@ export function recommendedFeatures(a, level = computeLevel(a)) {
     basket: sports.includes('basket'),
     autre: sports.includes('autre'),
     garmin: (a.materiel || []).includes('garmin'),
+    matos: true,
     ressources: true,
   };
 }

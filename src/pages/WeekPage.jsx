@@ -9,7 +9,11 @@ import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Card } from '@astryxdesign/core/Card';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { ChevronLeft, ChevronRight, Scale, Lightbulb, Share2, Settings2, Dumbbell, Check, Flag, Lock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Scale, Lightbulb, Share2, Settings2, Dumbbell, Check, Flag, Lock, RefreshCw } from 'lucide-react';
+import { showToast } from '../ui/Toast.jsx';
+import { replanMissed } from '../lib/adapt.js';
+import { storySemaine, storySeance } from '../lib/stories.js';
+import { sortByDateDesc } from '../lib/sessions.js';
 import { Tile } from '../ui/Tile.jsx';
 import { WeekStrip, WeekWheel, BalanceBar, Rules, Legend, Dot, kindColor } from '../ui/Hybrid.jsx';
 import { ShareCard } from '../ui/ShareCard.jsx';
@@ -130,23 +134,48 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
     if (it.source === 'programme') setOpen(it.workout);
     else doItem(it);
   };
-  const move = (it, date) => saveProgram(updateWorkout(prog, it.workout.id, { date }));
+  // Chaque changement du programme peut être annulé pendant 5 secondes.
+  const change = (next, text) => {
+    const before = prog;
+    saveProgram(next);
+    showToast({ text, undo: () => saveProgram(before) });
+  };
+  const move = (it, date) => change(updateWorkout(prog, it.workout.id, { date }), `${it.title} déplacé au ${formatDay(date)}`);
+  const replan = monday === startOfWeek(t) ? replanMissed(prog, sessions, t, profile) : null;
+  const applyReplan = () => {
+    const parts = [
+      ...replan.moved.map((m) => `${m.title} recalé au ${formatDay(m.to)}`),
+      replan.replaced ? `${replan.replaced.title} à la place du footing du ${formatDay(replan.replaced.date)}` : null,
+      replan.dropped.length ? `${replan.dropped.length} laissée${replan.dropped.length > 1 ? 's' : ''} de côté` : null,
+    ].filter(Boolean);
+    change(replan.program, parts.join(' · ') || 'Semaine réorganisée');
+  };
 
-  const wk = weekSummary(sessions, monday);
-  const plannedCount = days.reduce((n, d) => n + d.items.length, 0);
-  const shareData = {
-    image: wallImage, kicker: `Semaine du ${formatShort(monday)}${prog && wkIdx >= 0 && wkIdx < prog.weeks ? ` · ${prog.name}` : ''}`,
-    big: wk.distance_km ? `${km(wk.distance_km)} km` : wk.count ? `${wk.count} séance${wk.count > 1 ? 's' : ''}` : `${plannedCount} au menu`,
-    lines: [wk.count ? `${wk.count} séance${wk.count > 1 ? 's' : ''} · ${formatDuration(wk.duration_min)}` : 'séances prévues cette semaine', profile?.answers?.prenom ? `par ${profile.answers.prenom}` : ''].filter(Boolean),
-    balance: bal, title: 'Fait avec MonSport',
+  const name = profile?.answers?.prenom || '';
+  const lastInWeek = sortByDateDesc(sessions.filter((x) => x.date >= monday && x.date <= addDays(monday, 6)))[0];
+  const shareContents = {
+    semaine: storySemaine(days, sessions, monday, name, prog && wkIdx >= 0 && wkIdx < prog.weeks ? prog.name : ''),
+    seance: storySeance(lastInWeek, name),
   };
 
   return (
     <VStack gap={4}>
       <HStack hAlign="between" vAlign="center">
         <Heading level={1}>Semaine</Heading>
-        <Button label="Partager ma semaine" isIconOnly variant="ghost" icon={<Icon icon={Share2} />} tooltip="Partager ma semaine" onClick={() => setShare(true)} />
+        <Button label="Créer ma story" isIconOnly variant="ghost" icon={<Icon icon={Share2} />} tooltip="Créer ma story" onClick={() => setShare(true)} />
       </HStack>
+      {replan && (
+        <Card padding={4}>
+          <VStack gap={3}>
+            <HStack gap={3} vAlign="center">
+              <Icon icon={RefreshCw} color="accent" />
+              <Text weight="semibold">{`${replan.count} séance${replan.count > 1 ? 's' : ''} manquée${replan.count > 1 ? 's' : ''} cette semaine. Pas de panique.`}</Text>
+            </HStack>
+            <Text color="secondary">{replan.moved.length ? `On garde le ${replan.moved[0].title.toLowerCase()} (le plus utile) et on le recale le ${formatDay(replan.moved[0].to)}, sans tout empiler sur le week-end.` : replan.replaced ? `On garde le ${replan.replaced.title.toLowerCase()} à la place d'un footing, le reste est laissé de côté.` : 'Ce n\'étaient que des séances faciles : on les laisse de côté et on repart.'}</Text>
+            <HStack><Button label="Réorganiser ma semaine" variant="primary" onClick={applyReplan} /></HStack>
+          </VStack>
+        </Card>
+      )}
 
       <SegmentedControl value={level} onChange={setLevel} layout="fill">
         <SegmentedControlItem value="saison" label="Saison" />
@@ -222,13 +251,13 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
       {open && (
         <WorkoutDialog workout={open} hasExplanations={features.conseils} onClose={() => setOpen(null)}
           onLog={(s) => (open.subtype === 'renfo' ? startRenfo(open) : setLog(s))}
-          onSave={(w) => saveProgram(w.id ? updateWorkout(prog, w.id, w) : addWorkout(prog, w))}
-          onRemove={(w) => saveProgram(removeWorkout(prog, w.id))} isReadOnly={!prog}
+          onSave={(w) => (w.id ? change(updateWorkout(prog, w.id, w), w.date !== open.date ? `Séance déplacée au ${formatDay(w.date)}` : 'Séance modifiée') : change(addWorkout(prog, w), 'Séance ajoutée'))}
+          onRemove={(w) => change(removeWorkout(prog, w.id), 'Séance retirée du programme')} isReadOnly={!prog}
           moveDays={days.map((d) => ({ date: d.date, label: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][d.dow] }))} />
       )}
       <SessionForm isOpen={Boolean(log)} initial={log} sessions={sessions} onClose={() => setLog(null)} sports={sports} />
       {live && <LiveSession {...live} onClose={() => setLive(null)} />}
-      {share && <ShareCard data={shareData} onClose={() => setShare(false)} />}
+      {share && <ShareCard contents={shareContents} initial="semaine" image={wallImage} onClose={() => setShare(false)} />}
     </VStack>
   );
 }

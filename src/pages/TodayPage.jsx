@@ -10,7 +10,17 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Card } from '@astryxdesign/core/Card';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
-import { Footprints, Dumbbell, Trophy, Bike, HeartPulse, UserRound, ChevronRight, Moon, Flag, CalendarDays } from 'lucide-react';
+import { Footprints, Dumbbell, Trophy, Bike, HeartPulse, UserRound, ChevronRight, Moon, Flag, CalendarDays, Upload, Music2, PlayCircle, Thermometer, Sunrise } from 'lucide-react';
+import { QuickRate } from '../ui/QuickRate.jsx';
+import { RunMode } from '../ui/RunMode.jsx';
+import { Metronome } from '../ui/Metronome.jsx';
+import { ImportActivity } from '../ui/ImportActivity.jsx';
+import { Bib } from '../ui/Bib.jsx';
+import { Chips } from '../ui/Chips.jsx';
+import { CountUp } from '../ui/Anim.jsx';
+import { WeatherPicker } from './GearPage.jsx';
+import { adaptItem, checkinLevel, hardYesterday } from '../lib/adapt.js';
+import { manualWeather, fetchWeather } from '../lib/weather.js';
 import { Stories, StoryButton } from '../ui/Stories.jsx';
 import { FabMenu } from '../ui/FabMenu.jsx';
 import { Ring } from '../ui/Ring.jsx';
@@ -44,7 +54,7 @@ const GRAD = {
   race: 'radial-gradient(130% 100% at 100% 0%, #ff9bb8 0%, #f0507f 45%, #8a1840 100%)',
 };
 
-export function TodayPage({ sessions, goals, features, profile, program, templates, sports, prefs, setPrefs, onOpenProfile, go }) {
+export function TodayPage({ sessions, goals, features, profile, program, templates, sports, prefs, setPrefs, onOpenProfile, go, gear, saveGear, wallImage }) {
   const t = todayFn();
   const monday = startOfWeek(t);
   const [log, setLog] = useState(null);
@@ -52,6 +62,12 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
   const [live, setLive] = useState(null);
   const [pain, setPain] = useState(false);
   const [showDetails, setShowDetails] = useState(Boolean(features.conseils));
+  const [rate, setRate] = useState(null);
+  const [runMode, setRunMode] = useState(false);
+  const [metro, setMetro] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [bib, setBib] = useState(false);
+  const [editWeather, setEditWeather] = useState(false);
   const days = useMemo(() => weekDays({ program: features.programme ? program : null, profile, sessions, monday, today: t }), [program, profile, sessions, monday, t, features.programme]);
   const todayItems = days.find((d) => d.date === t).items;
   const tomorrow = useMemo(() => {
@@ -60,6 +76,25 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
     return days.find((x) => x.date === d).items;
   }, [days, t, monday, program, profile, sessions, features.programme]);
   const main = todayItems.find((x) => x.state !== 'faite' && !x.isRace) || todayItems[0];
+
+  // Adaptations du jour : check-in du matin, douleurs, météo, grosse séance la veille.
+  const pains = prefs.pains?.date === t ? prefs.pains.zones : {};
+  const checkin = prefs.checkin?.date === t ? prefs.checkin : null;
+  const weather = manualWeather(prefs, t);
+  useEffect(() => {
+    const place = prefs.weather_place;
+    if (!place || weather?.source === 'auto') return undefined;
+    let off = false;
+    fetchWeather(place).then((w) => { if (!off) setPrefs({ weather: { ...w, date: t } }); }).catch(() => {});
+    return () => { off = true; };
+  }, [prefs.weather_place?.lat, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ctx = { checkin, pains, weather, yesterdayHard: hardYesterday(sessions, t, profile) };
+  const adapted = main ? adaptItem(main, ctx) : null;
+  const level = checkinLevel(checkin);
+  const setCheck = (patch) => setPrefs({ checkin: { sleep: checkin?.sleep ?? null, legs: checkin?.legs ?? null, ...patch, date: t } });
+  const yesterday = addDays(t, -1);
+  const yItems = yesterday >= monday ? days.find((d) => d.date === yesterday)?.items || [] : weekDays({ program: features.programme ? program : null, profile, sessions, monday: startOfWeek(yesterday), today: t })[6].items;
+  const toConfirm = yItems.filter((x) => x.state === 'manquee' && !x.isRace && x.kind !== 'muscu' && !(prefs.dismissed || []).includes(x.key));
 
   // Ligne d'arrivée : toutes les séances prévues de la semaine sont faites.
   const planned = days.flatMap((d) => d.items).filter((x) => x.source !== 'libre' && !x.isRace);
@@ -75,7 +110,8 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
     setLive({ name: tpl.name, exercises: tpl.exercises, templateId: tpl.id });
   };
   const doItem = (it) => {
-    if (it.kind === 'muscu' && it.state !== 'faite') return startRenfo(it.workout);
+    if (it.kind === 'muscu' && it.state !== 'faite') return startRenfo(it === main && adapted?.template ? { ...it.workout, template: adapted.template } : it.workout);
+    if (it.state !== 'faite' && (it.source === 'programme' || it.source === 'fixe')) return setRate(it);
     if (it.source === 'programme') return setLog(sessionFromWorkout(it.workout));
     if (it.source === 'fixe') return setLog({ ...emptySession(it.kind, it.date), subtype: it.subtype, duration_min: it.duration, effort: it.effort });
     return setLog(it.session);
@@ -84,11 +120,16 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
   const cards = [];
   if (main) {
     const done = main.state === 'faite';
+    const a = !done && adapted?.changed ? adapted : null;
+    const LV = { vert: 'Feu vert', orange: 'Version allégée', rouge: 'On lève le pied' };
     cards.push({
-      key: 'today', bg: GRAD[main.kind] || GRAD.course, kicker: done ? 'Fait aujourd\'hui' : 'À faire aujourd\'hui',
-      art: <Art kind={main.isRace ? 'race' : main.kind} />, big: main.title, text: [main.duration ? formatDuration(main.duration) : null, showDetails ? main.details : null].filter(Boolean).join(' · '),
+      key: 'today', bg: a?.level === 'rouge' ? GRAD.rest : GRAD[main.kind] || GRAD.course,
+      kicker: done ? 'Fait aujourd\'hui' : adapted?.level ? `À faire aujourd'hui · ${LV[adapted.level]}` : 'À faire aujourd\'hui',
+      art: <Art kind={main.isRace ? 'race' : a?.level === 'rouge' ? 'rest' : main.kind} />, big: a ? a.title : main.title,
+      text: [(a ? a.duration : main.duration) ? formatDuration(a ? a.duration : main.duration) : null, showDetails ? (a ? a.details : main.details) : null, ...(done ? [] : adapted?.notes || [])].filter(Boolean).join(' · '),
       actions: [
-        !done && !main.isRace && <StoryButton key="go" label={main.kind === 'muscu' ? 'Démarrer' : 'C\'est fait'} onClick={() => doItem(main)} />,
+        !done && !main.isRace && main.kind === 'course' && a?.level !== 'rouge' && <StoryButton key="run" label="Je sors courir" onClick={() => setRunMode(true)} />,
+        !done && !main.isRace && <StoryButton key="go" isGhost={main.kind === 'course' && a?.level !== 'rouge'} label={main.kind === 'muscu' ? 'Démarrer' : 'C\'est fait'} onClick={() => doItem(main)} />,
         main.details && <StoryButton key="d" isGhost label={showDetails ? 'Moins' : 'Détails'} onClick={() => setShowDetails(!showDetails)} />,
         main.source === 'programme' && <StoryButton key="w" isGhost label="Pourquoi ?" onClick={() => setOpen(main.workout)} />,
       ].filter(Boolean),
@@ -115,7 +156,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
     cards.push({
       key: 'race', bg: GRAD.race, kicker: race.name, art: <Art kind="race" />, big: race.date === t ? 'Jour J !' : `J-${diffDays(t, race.date)}`,
       text: [formatDay(race.date), race.distance_km && `${km(race.distance_km)} km`, race.elevation_m && `${race.elevation_m} m D+`, pred].filter(Boolean).join(' · '),
-      actions: [<StoryButton key="g" isGhost label="Voir mes progrès" onClick={() => go('progres')} />],
+      actions: [<StoryButton key="b" label="Mon dossard" onClick={() => setBib(true)} />, <StoryButton key="g" isGhost label="Mes progrès" onClick={() => go('progres')} />],
     });
   }
   const wk = weekSummary(sessions, t);
@@ -136,7 +177,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
         })}
       </div>
     ),
-    big: wk.distance_km ? `${km(wk.distance_km)} km` : `${wk.count} séance${wk.count > 1 ? 's' : ''}`,
+    big: wk.distance_km ? <CountUp value={wk.distance_km} format={(v) => `${km(v)} km`} /> : `${wk.count} séance${wk.count > 1 ? 's' : ''}`,
     text: `${wk.count} séance${wk.count > 1 ? 's' : ''} · ${formatDuration(wk.duration_min)}${planned.length ? ` · ${planned.filter((x) => x.state === 'faite').length}/${planned.length} prévues faites` : ''}`,
     actions: [<StoryButton key="s" label="Voir ma semaine" onClick={() => go('semaine')} />],
   });
@@ -147,9 +188,10 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
     sports.includes('basket') && { label: 'Basket', icon: Trophy, color: kindColor('basket'), onClick: () => setLog(emptySession('basket', t)) },
     sports.includes('autre') && { label: otherSportName(profile?.answers), icon: Bike, color: kindColor('autre'), onClick: () => setLog(emptySession('autre', t)) },
     { label: 'Une douleur', icon: HeartPulse, color: '#ff4d5e', onClick: () => setPain(true) },
+    { label: 'Importer de ma montre', icon: Upload, color: '#5b6478', onClick: () => setImporting(true) },
+    { label: 'Métronome', icon: Music2, color: '#5b6478', onClick: () => setMetro(true) },
   ].filter(Boolean);
 
-  const pains = prefs.pains?.date === t ? prefs.pains.zones : {};
   const recent = sortByDateDesc(sessions).slice(0, 3);
 
   return (
@@ -168,7 +210,50 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
         </Card>
       )}
 
+      {main && main.state !== 'faite' && !main.isRace && (!checkin || checkin.sleep == null || checkin.legs == null) && (
+        <Card padding={4}>
+          <VStack gap={3}>
+            <HStack gap={2} vAlign="center"><Icon icon={Sunrise} color="accent" /><Text weight="semibold" size="lg">Comment ça va ce matin ?</Text></HStack>
+            <Chips label="Ta nuit" value={checkin?.sleep ?? null} onChange={(v) => setCheck({ sleep: v })}
+              options={[{ value: 2, label: 'Bonne', color: '#2fbf71' }, { value: 1, label: 'Moyenne', color: '#f2c14e' }, { value: 0, label: 'Mauvaise', color: '#ff5d6e' }]} />
+            <Chips label="Tes jambes" value={checkin?.legs ?? null} onChange={(v) => setCheck({ legs: v })}
+              options={[{ value: 2, label: 'Fraîches', color: '#2fbf71' }, { value: 1, label: 'Lourdes', color: '#f2c14e' }, { value: 0, label: 'Douleur', color: '#ff5d6e' }]} />
+          </VStack>
+        </Card>
+      )}
+      {level && (
+        <div className="ms-pop" role="status" style={{ padding: '12px 16px', borderRadius: 16, fontWeight: 600, color: level === 'orange' ? '#1b1400' : '#fff', background: { vert: '#2fbf71', orange: '#f2c14e', rouge: '#ff5d6e' }[level], display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'space-between' }}>
+          <span>{{ vert: 'Feu vert : séance comme prévu.', orange: 'Feu orange : séance allégée.', rouge: 'Feu rouge : on lève le pied aujourd\'hui.' }[level]}</span>
+          <button type="button" onClick={() => setPrefs({ checkin: null })} style={{ border: 0, background: 'rgba(0,0,0,.15)', color: 'inherit', borderRadius: 10, minHeight: 36, padding: '0 10px', font: 'inherit', cursor: 'pointer' }}>Refaire</button>
+        </div>
+      )}
+
       <Stories cards={cards} />
+
+      {main && main.kind === 'course' && main.state !== 'faite' && (
+        <Card padding={4}>
+          <VStack gap={3}>
+            <HStack hAlign="between" vAlign="center">
+              <HStack gap={2} vAlign="center"><Icon icon={Thermometer} color="accent" /><Text weight="semibold">{weather ? `${Math.round(weather.temp)} °C${weather.rain ? ' · pluie' : ''}${weather.wind ? ' · vent' : ''}` : 'Quel temps fait-il ?'}</Text></HStack>
+              <Button label={editWeather ? 'OK' : weather ? 'Changer' : 'Indiquer'} variant="ghost" size="sm" onClick={() => setEditWeather(!editWeather)} />
+            </HStack>
+            {editWeather && <WeatherPicker weather={weather || { temp: 10 }} onChange={(w) => setPrefs({ weather: { ...w, date: t, source: 'manuel' } })} />}
+            {weather && <Text type="supporting" color="secondary">La tenue et les conseils de la séance en tiennent compte. Touche « Je sors courir » pour tout voir.</Text>}
+          </VStack>
+        </Card>
+      )}
+
+      {toConfirm.map((x) => (
+        <Card key={x.key} padding={4}>
+          <VStack gap={3}>
+            <HStack gap={2} vAlign="center"><Dot kind={x.kind} /><Text weight="semibold">{`Hier : ${x.title}${x.duration ? ` · ${formatDuration(x.duration)}` : ''}. Tu l'as fait ?`}</Text></HStack>
+            <HStack gap={2}>
+              <Button label="Oui, je note" variant="primary" onClick={() => setRate(x)} />
+              <Button label="Non" variant="ghost" onClick={() => setPrefs({ dismissed: [...(prefs.dismissed || []).slice(-30), x.key] })} />
+            </HStack>
+          </VStack>
+        </Card>
+      ))}
 
       {tomorrow.length > 0 && (
         <Card padding={4}>
@@ -227,6 +312,11 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
       <SessionForm isOpen={Boolean(log)} initial={log} sessions={sessions} onClose={() => setLog(null)} sports={sports} />
       {open && <WorkoutDialog workout={open} hasExplanations onClose={() => setOpen(null)} onLog={(s) => setLog(s)} onSave={() => {}} onRemove={() => {}} isReadOnly />}
       {live && <LiveSession {...live} onClose={() => setLive(null)} />}
+      {rate && <QuickRate item={rate} profile={profile} gear={gear} sessions={sessions} adapted={rate === main ? adapted : null} onClose={() => setRate(null)} onDetails={(s) => { setRate(null); setLog(s); }} />}
+      {runMode && main && <RunMode item={main} adapted={adapted?.changed || adapted?.notes?.length ? adapted : null} profile={profile} gear={gear} sessions={sessions} weather={weather} prefs={prefs} onClose={() => setRunMode(false)} />}
+      {metro && <Metronome prefs={prefs} setPrefs={setPrefs} onClose={() => setMetro(false)} />}
+      {importing && <ImportActivity gear={gear} saveGear={saveGear} sessions={sessions} onClose={() => setImporting(false)} />}
+      {bib && race && <Bib goal={race} profile={profile} program={program} sessions={sessions} today={t} wallImage={wallImage} onClose={() => setBib(false)} />}
       {pain && (
         <Dialog isOpen onOpenChange={(o) => !o && setPain(false)} width="min(26rem, 100vw)" maxHeight="94dvh">
           <DialogHeader onOpenChange={(o) => !o && setPain(false)} title="Où as-tu mal ?" subtitle="Le renfo du jour s'adapte à ce que tu signales" />

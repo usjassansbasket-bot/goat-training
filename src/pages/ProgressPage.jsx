@@ -9,7 +9,14 @@ import { Card } from '@astryxdesign/core/Card';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { CalendarDays, Gauge as GaugeIcon } from 'lucide-react';
+import { CalendarDays, Gauge as GaugeIcon, Award, Sparkles } from 'lucide-react';
+import { Medal } from '../ui/Anim.jsx';
+import { Bib } from '../ui/Bib.jsx';
+import { Recap } from '../ui/Recap.jsx';
+import { ShareCard } from '../ui/ShareCard.jsx';
+import { earnedMedals, monthRecap, monthName } from '../lib/medals.js';
+import { storyMois, storyRecord } from '../lib/stories.js';
+import { addMonths, startOfMonth, formatShort } from '../lib/dates.js';
 import { Tile } from '../ui/Tile.jsx';
 import { Ring } from '../ui/Ring.jsx';
 import { YearWall } from '../ui/YearWall.jsx';
@@ -62,7 +69,7 @@ function History({ sessions, sports, onOpen }) {
   );
 }
 
-export function ProgressPage({ sessions, goals, features, profile, sports, section: initialSection }) {
+export function ProgressPage({ sessions, goals, features, profile, sports, section: initialSection, program, gear, wallImage }) {
   const t = todayFn();
   const tabs = [features.stats && 'charge', features.objectifs && 'objectifs', 'seances'].filter(Boolean);
   const [section, setSection] = useState(tabs.includes(initialSection) ? initialSection : tabs[0]);
@@ -70,6 +77,14 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
   const f = formRatio(sessions, t);
   const race = features.objectifs ? upcomingGoals(goals, t)[0] : null;
   const vdot = profile?.paces?.vdot;
+  const [bib, setBib] = useState(false);
+  const [recap, setRecap] = useState(null);
+  const [story, setStory] = useState(null);
+  const medals = earnedMedals(sessions, gear);
+  const won = medals.filter((m) => m.date).sort((a, b) => b.date.localeCompare(a.date));
+  const name = profile?.answers?.prenom || '';
+  const prevMonth = addMonths(startOfMonth(t), -1);
+  const months = [prevMonth, startOfMonth(t)].filter((m) => sessions.some((s) => s.date >= m && s.date < addMonths(m, 1)));
 
   return (
     <VStack gap={4}>
@@ -98,11 +113,44 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
                 <Text size="4xl" weight="bold" color="inherit">{race.date === t ? 'Jour J' : `J-${diffDays(t, race.date)}`}</Text>
                 <Text color="inherit" style={{ opacity: 0.9 }}>{[formatDay(race.date), race.distance_km && `${km(race.distance_km)} km`].filter(Boolean).join(' · ')}</Text>
                 {vdot && race.distance_km && !race.elevation_m && <Text color="inherit" weight="semibold">{`Chrono possible : ${formatTime(predictTime(vdot, race.distance_km * 1000))}`}</Text>}
+                <HStack><button type="button" onClick={() => setBib(true)} style={{ marginTop: 6, minHeight: 40, padding: '0 14px', borderRadius: 12, border: 0, background: '#fff', color: '#8a1840', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>Mon dossard et mon plan</button></HStack>
               </VStack>
             </Card>
           )}
         </HStack>
       )}
+
+      {months.length > 0 && (
+        <Card padding={4} style={{ background: 'radial-gradient(130% 100% at 100% 0%, #6f9dff 0%, #3d7bff 40%, #14266b 100%)', color: '#fff' }}>
+          <VStack gap={3}>
+            <HStack gap={2} vAlign="center"><Sparkles size={20} aria-hidden="true" /><Text weight="semibold" size="lg" color="inherit">Ton récap du mois</Text></HStack>
+            <Text color="inherit" style={{ opacity: 0.9 }}>Tes chiffres en écrans animés, à partager en story.</Text>
+            <HStack gap={2} wrap="wrap">
+              {months.map((m) => (
+                <button key={m} type="button" onClick={() => setRecap(monthRecap(sessions, m, gear))}
+                  style={{ minHeight: 44, padding: '0 16px', borderRadius: 14, border: 0, background: m === prevMonth ? '#fff' : 'rgba(255,255,255,.2)', color: m === prevMonth ? '#14266b' : '#fff', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>
+                  {`${monthName(m).replace(/^./, (c) => c.toUpperCase())}${m === startOfMonth(t) ? ' (en cours)' : ''}`}
+                </button>
+              ))}
+            </HStack>
+          </VStack>
+        </Card>
+      )}
+
+      <Tile icon={Award} title="Médailles" aside={`${won.length} sur ${medals.length}`}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: 12 }}>
+          {[...won, ...medals.filter((m) => !m.date)].map((m) => (
+            <button key={m.id} type="button" disabled={!m.date} onClick={() => setStory({ record: storyRecord(sessions, m, name) })}
+              aria-label={`${m.name} : ${m.date ? `gagnée le ${formatShort(m.date)}` : m.desc}`}
+              style={{ all: 'unset', cursor: m.date ? 'pointer' : 'default', display: 'grid', justifyItems: 'center', gap: 4, textAlign: 'center' }}>
+              <Medal short={m.short} size={54} isLocked={!m.date} />
+              <Text size="xsm" weight="semibold">{m.name}</Text>
+              <Text size="3xs" color="secondary">{m.date ? formatShort(m.date) : m.desc}</Text>
+            </button>
+          ))}
+        </div>
+        {won.length > 0 && <Text type="supporting" color="secondary">Touche une médaille gagnée pour en faire une story.</Text>}
+      </Tile>
 
       <Tile icon={CalendarDays} title="Ton année" aside="une case = un jour">
         <YearWall sessions={sessions} today={t} />
@@ -124,6 +172,9 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
       {section === 'seances' && <Card padding={4}><History sessions={sessions} sports={sports} onOpen={setEdit} /></Card>}
 
       <SessionForm isOpen={Boolean(edit)} initial={edit} sessions={sessions} onClose={() => setEdit(null)} sports={sports} />
+      {bib && race && <Bib goal={race} profile={profile} program={program} sessions={sessions} today={t} wallImage={wallImage} onClose={() => setBib(false)} />}
+      {recap && <Recap recap={recap} onClose={() => setRecap(null)} onShare={() => { setStory({ mois: storyMois(recap, name), record: storyRecord(sessions, null, name) }); setRecap(null); }} />}
+      {story && <ShareCard contents={story} initial={Object.keys(story)[0]} image={wallImage} onClose={() => setStory(null)} />}
     </VStack>
   );
 }

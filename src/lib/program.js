@@ -373,15 +373,15 @@ export function programStatus(program, sessions, today) {
   }
   const items = (program?.workouts || []).map((w) => {
     const done = (w.subtype === 'renfo' ? renfoByDay : runsByDay).get(w.date) || null;
-    const state = done ? 'faite' : w.date < today ? 'manquee' : w.date === today ? 'aujourdhui' : 'a_venir';
+    const state = done ? 'faite' : w.skipped ? 'sautee' : w.date < today ? 'manquee' : w.date === today ? 'aujourdhui' : 'a_venir';
     return { ...w, state, session: done };
   });
-  const past = items.filter((w) => w.date <= today && w.subtype !== 'competition');
+  const past = items.filter((w) => w.date <= today && w.subtype !== 'competition' && w.state !== 'sautee');
   const done = past.filter((w) => w.state === 'faite').length;
   return {
     items,
     today: items.find((w) => w.date === today) || null,
-    next: items.filter((w) => w.date > today).slice(0, 3),
+    next: items.filter((w) => w.date > today && w.state !== 'sautee').slice(0, 3),
     adherence: past.length ? done / past.length : null,
     doneCount: items.filter((w) => w.state === 'faite').length,
     total: items.length,
