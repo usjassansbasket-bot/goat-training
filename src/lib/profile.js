@@ -17,7 +17,6 @@ export const QUESTIONS = [
   { id: 'sports', type: 'multi', title: 'Quels sports pratiques-tu ?', help: 'La course à pied est au centre de l\'appli pour l\'instant.', options: [
     { value: 'course', label: 'Course à pied' },
     { value: 'basket', label: 'Basket' },
-    { value: 'muscu', label: 'Renforcement / muscu' },
     { value: 'autre', label: 'Autre', isOther: true },
   ] },
   { id: 'experience', type: 'single', title: 'Depuis quand cours-tu ?', options: [
@@ -68,6 +67,10 @@ export const QUESTIONS = [
     { value: 'autre', label: 'Autre', isOther: true },
   ] },
   { id: 'blessures', type: 'multi', title: 'Une gêne ou une blessure récente ?', help: 'On en tient compte dans les séances proposées.', isOptional: true, options: [...pains, { value: 'autre', label: 'Autre', isOther: true }] },
+  { id: 'renfo', type: 'single', title: 'Veux-tu du renforcement pour accompagner ta course ?', help: 'Pas de la musculation : des exercices courts pour courir mieux et te blesser moins.', options: [
+    { value: 'oui', label: 'Oui, propose-moi des séances', hint: 'Pieds, hanches, gainage : 20 à 30 min, 1 à 2 fois par semaine' },
+    { value: 'non', label: 'Pas pour l\'instant' },
+  ] },
   { id: 'mode', type: 'single', title: 'Comment veux-tu t\'entraîner ?', options: [
     { value: 'auto', label: 'Propose-moi un programme', hint: 'Construit d\'après tes réponses' },
     { value: 'perso', label: 'Je construis mon programme', hint: 'Tu choisis tes séances et ta progression' },
@@ -78,7 +81,7 @@ export const QUESTIONS = [
 export const EMPTY_ANSWERS = {
   prenom: '', sexe: null, sports: ['course'], experience: null, volume: null, longue: null, frequence: '3',
   jours: [1, 3, 6], connaissances: null, reference: { kind: 'aucune', distance: '10k', time: '', vma: '' },
-  materiel: [], objectif: null, blessures: [], mode: null, autres: {},
+  materiel: [], objectif: null, blessures: [], renfo: null, mode: null, autres: {},
 };
 
 // La question propose-t-elle « Autre » et est-il choisi ?
@@ -219,7 +222,7 @@ export const FEATURES = [
   { id: 'forme', label: 'Indicateur de forme', text: 'La jauge charge récente / habitude sur l\'accueil.' },
   { id: 'stats', label: 'Statistiques de charge', text: 'Onglet Stats : charge par jour, semaine, mois et par course.' },
   { id: 'objectifs', label: 'Objectifs de course', text: 'Tes courses à venir et le compte à rebours.' },
-  { id: 'muscu', label: 'Renforcement / muscu', text: 'Onglet Muscu et séances adaptées.' },
+  { id: 'muscu', label: 'Renforcement', text: 'Séances courtes de renfo pour accompagner ta course : onglet Renfo et dans ton programme.' },
   { id: 'basket', label: 'Basket', text: 'Noter des entraînements et matchs de basket.' },
   { id: 'garmin', label: 'Import Garmin', text: 'Importer tes activités depuis un export Garmin Connect.' },
   { id: 'ressources', label: 'Apprendre', text: 'Vidéos, PDF et articles choisis, guide de l\'appli et lexique.' },
@@ -238,7 +241,7 @@ export function recommendedFeatures(a, level = computeLevel(a)) {
     forme: r >= 1,
     stats: r >= 1,
     objectifs: a.objectif !== 'forme' || r >= 2,
-    muscu: sports.includes('muscu'),
+    muscu: a.renfo === 'oui' || sports.includes('muscu'),
     basket: sports.includes('basket'),
     garmin: (a.materiel || []).includes('garmin'),
     ressources: true,

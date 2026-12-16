@@ -17,7 +17,7 @@ import { Plus, Sparkles, Dumbbell } from 'lucide-react';
 import { Tile } from '../ui/Tile.jsx';
 import * as store from '../lib/store.js';
 import { suggestSession, pickTemplate } from '../lib/engine.js';
-import { PAIN_AREAS, GROUPS } from '../lib/exercises.js';
+import { PAIN_AREAS, GROUPS, repsLabel, isTimed } from '../lib/exercises.js';
 import { emptySession } from '../lib/sessions.js';
 import { today, formatDay } from '../lib/dates.js';
 import { ExercisesEditor } from '../ui/ExercisesEditor.jsx';
@@ -29,7 +29,7 @@ function TemplateForm({ initial, onClose }) {
   const [confirm, setConfirm] = useState(false);
   useEffect(() => setT(initial), [initial]);
   const submit = async () => {
-    if (!t.name.trim()) return setError('Donnez un nom au modèle.');
+    if (!t.name.trim()) return setError('Donne un nom à la séance type.');
     const exercises = t.exercises.filter((x) => x.exercise_id);
     if (!exercises.length) return setError('Ajoutez au moins un exercice.');
     await store.save('templates', {
@@ -42,7 +42,7 @@ function TemplateForm({ initial, onClose }) {
   return (
     <>
       <Dialog isOpen onOpenChange={(o) => !o && onClose()} purpose="form" width="min(36rem, 100vw)" maxHeight="92dvh">
-        <DialogHeader onOpenChange={(o) => !o && onClose()} title={t.id ? 'Modifier le modèle' : 'Nouveau modèle'} />
+        <DialogHeader onOpenChange={(o) => !o && onClose()} title={t.id ? 'Modifier la séance type' : 'Nouvelle séance type'} />
         <VStack gap={4} padding={4}>
           <TextInput label="Nom" value={t.name} onChange={(v) => setT({ ...t, name: v })} />
           <ExercisesEditor exercises={t.exercises} onChange={(exercises) => setT({ ...t, exercises })} />
@@ -56,7 +56,7 @@ function TemplateForm({ initial, onClose }) {
           </HStack>
         </VStack>
       </Dialog>
-      <AlertDialog isOpen={confirm} onOpenChange={setConfirm} title="Supprimer ce modèle ?" description="Les séances déjà faites sont conservées."
+      <AlertDialog isOpen={confirm} onOpenChange={setConfirm} title="Supprimer cette séance type ?" description="Les séances déjà faites sont conservées."
         actionLabel="Supprimer" cancelLabel="Annuler" onAction={async () => { await store.remove('templates', t.id); setConfirm(false); onClose(); }} />
     </>
   );
@@ -81,19 +81,22 @@ export function MuscuPage({ sessions, goals, templates }) {
       ...emptySession('muscu', t),
       template_id: proposal.template.id,
       note: proposal.template.name,
-      duration_min: 45,
+      duration_min: 25,
       exercises: proposal.exercises.map((x) => ({ exercise_id: x.exercise_id, name: x.name, sets: x.sets })),
     });
   };
 
   return (
     <VStack gap={5}>
-      <Heading level={1}>Muscu</Heading>
+      <VStack gap={1}>
+        <Heading level={1}>Renforcement</Heading>
+        <Text color="secondary">Des séances courtes, sans matériel ou presque, pour courir mieux et te blesser moins. 1 à 2 fois par semaine, plutôt les jours sans course.</Text>
+      </VStack>
 
       {proposal ? (
         <Tile icon={Sparkles} title="Séance proposée" aside={`${proposal.exercises.length} exercices`}>
           <VStack gap={4}>
-            <Selector label="Modèle" value={chosen} onChange={setChosen}
+            <Selector label="Séance type" value={chosen} onChange={setChosen}
               options={[{ value: 'auto', label: `Automatique (${autoName})` }, ...sorted.map((x) => ({ value: x.id, label: x.name }))]} />
             <Collapsible trigger="Douleurs aujourd'hui" defaultIsOpen={false}>
               <VStack gap={3} paddingBlock={2}>
@@ -122,8 +125,8 @@ export function MuscuPage({ sessions, goals, templates }) {
                 <ListItem key={i} label={x.name} description={GROUPS[x.group]}
                   endContent={
                     <VStack gap={0} hAlign="end">
-                      <Text weight="semibold" hasTabularNumbers>{`${x.sets.length} × ${x.sets[0].reps}`}</Text>
-                      <Text size="3xs" color="secondary" hasTabularNumbers>{x.sets[0].kg ? `${String(x.sets[0].kg).replace('.', ',')} kg` : 'poids du corps'}</Text>
+                      <Text weight="semibold" hasTabularNumbers>{`${x.sets.length} × ${repsLabel(x.exercise_id, x.sets[0].reps)}`}</Text>
+                      <Text size="3xs" color="secondary" hasTabularNumbers>{x.sets[0].kg ? `${String(x.sets[0].kg).replace('.', ',')} kg` : (isTimed(x.exercise_id) ? 'tenir' : 'poids du corps')}</Text>
                     </VStack>
                   } />
               ))}
@@ -132,10 +135,10 @@ export function MuscuPage({ sessions, goals, templates }) {
           </VStack>
         </Tile>
       ) : (
-        <Text color="secondary">Créez un modèle pour recevoir des propositions de séance.</Text>
+        <Text color="secondary">Crée une séance type pour recevoir des propositions.</Text>
       )}
 
-      <Tile icon={Dumbbell} title="Modèles" aside={`${sorted.length} modèles`}>
+      <Tile icon={Dumbbell} title="Mes séances types" aside={`${sorted.length}`}>
         <List hasDividers edge="flush">
           {sorted.map((x) => {
             const last = lastDone(x.id);
@@ -145,7 +148,7 @@ export function MuscuPage({ sessions, goals, templates }) {
             );
           })}
         </List>
-        <Button label="Nouveau modèle" icon={<Icon icon={Plus} />} onClick={() => setEditingTpl({ name: '', exercises: [] })} />
+        <Button label="Nouvelle séance type" icon={<Icon icon={Plus} />} onClick={() => setEditingTpl({ name: '', exercises: [] })} />
       </Tile>
 
       <SessionForm isOpen={Boolean(starting)} initial={starting} sessions={sessions} onClose={() => setStarting(null)} />

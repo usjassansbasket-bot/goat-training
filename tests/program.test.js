@@ -106,3 +106,46 @@ describe('programme perso avec course', () => {
     expect(p.workouts.filter((x) => x.date === '2027-01-10')).toHaveLength(1);
   });
 });
+
+describe('renforcement dans le programme', () => {
+  const withRenfo = (p) => buildProfile({ ...p.answers, renfo: 'oui' });
+  it('sans renfo demandé : aucune séance de renfo', () => {
+    const prog = buildAutoProgram(inter, { type: '10k' }, '2026-12-14');
+    expect(prog.workouts.some((w) => w.subtype === 'renfo')).toBe(false);
+  });
+  it('renfo demandé : 1 à 2 séances par semaine, jamais un jour de course', () => {
+    const prog = buildAutoProgram(withRenfo(inter), { type: '10k', date: '2027-02-28' }, '2026-12-14');
+    const renfo = prog.workouts.filter((w) => w.subtype === 'renfo');
+    expect(renfo.length).toBeGreaterThan(prog.weeks);
+    const runDays = new Set(prog.workouts.filter((w) => w.subtype !== 'renfo').map((w) => w.date));
+    for (const w of renfo) expect(runDays.has(w.date)).toBe(false);
+    const perWeek = {};
+    for (const w of renfo) perWeek[w.week] = (perWeek[w.week] || 0) + 1;
+    for (const n of Object.values(perWeek)) expect(n).toBeLessThanOrEqual(2);
+    expect(renfo.every((w) => w.template && w.duration_min <= 30)).toBe(true);
+  });
+  it('pas de renfo la semaine de la course, ni la veille de la sortie longue', () => {
+    const prog = buildAutoProgram(withRenfo(inter), { type: '10k', date: '2027-02-28' }, '2026-12-14');
+    const renfo = prog.workouts.filter((w) => w.subtype === 'renfo');
+    expect(renfo.some((w) => w.phase === 'course')).toBe(false);
+    const longs = new Set(prog.workouts.filter((w) => w.subtype === 'sortie_longue').map((w) => w.date));
+    for (const w of renfo) {
+      const next = new Date(`${w.date}T12:00:00Z`); next.setUTCDate(next.getUTCDate() + 1);
+      expect(longs.has(next.toISOString().slice(0, 10))).toBe(false);
+    }
+  });
+  it('débutant : une seule séance de renfo par semaine', () => {
+    const prog = buildAutoProgram(withRenfo(debut), { type: '5k' }, '2026-12-14');
+    const perWeek = {};
+    for (const w of prog.workouts.filter((x) => x.subtype === 'renfo')) perWeek[w.week] = (perWeek[w.week] || 0) + 1;
+    expect(Object.values(perWeek).every((n) => n === 1)).toBe(true);
+  });
+  it('une séance de renfo est cochée par une séance de renfo, pas par une course', () => {
+    const prog = buildAutoProgram(withRenfo(inter), { type: '10k' }, '2026-12-14');
+    const r = prog.workouts.find((w) => w.subtype === 'renfo');
+    const byRun = programStatus(prog, [{ sport: 'course', date: r.date }], '2027-06-01');
+    expect(byRun.items.find((w) => w.id === r.id).state).toBe('manquee');
+    const byRenfo = programStatus(prog, [{ sport: 'muscu', date: r.date }], '2027-06-01');
+    expect(byRenfo.items.find((w) => w.id === r.id).state).toBe('faite');
+  });
+});

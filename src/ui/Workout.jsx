@@ -14,6 +14,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Check, Circle, X, Flag, Dot } from 'lucide-react';
 import { WORKOUT_TYPES, PHASES } from '../lib/program.js';
 import { emptySession } from '../lib/sessions.js';
+import { STARTER_TEMPLATES, EXERCISE_BY_ID } from '../lib/exercises.js';
 import { formatDay, formatDuration } from '../lib/dates.js';
 
 export const STATE_LABELS = { faite: 'Faite', manquee: 'Pas faite', aujourdhui: 'Aujourd\'hui', a_venir: 'À venir' };
@@ -27,6 +28,13 @@ export function workoutTitle(w) {
 
 // Séance à noter, pré-remplie depuis le programme.
 export function sessionFromWorkout(w) {
+  if (w.subtype === 'renfo') {
+    const tpl = STARTER_TEMPLATES.find((t) => t.starter === w.template);
+    return {
+      ...emptySession('muscu', w.date), duration_min: w.duration_min || '', effort: w.effort || 4, note: tpl?.name || w.details || '',
+      exercises: (tpl?.exercises || []).map((x) => ({ exercise_id: x.exercise_id, name: EXERCISE_BY_ID[x.exercise_id]?.name || '', sets: x.sets.map((s) => ({ ...s })) })),
+    };
+  }
   return { ...emptySession('course', w.date), subtype: w.subtype, duration_min: w.duration_min || '', effort: w.effort || 5, note: w.details || '' };
 }
 

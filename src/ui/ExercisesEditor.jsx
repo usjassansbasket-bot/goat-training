@@ -1,4 +1,4 @@
-// Édition d'une liste d'exercices (séance muscu ou modèle) : exercice, séries, répétitions, kg.
+// Édition d'une liste d'exercices (séance de renfo ou modèle) : exercice, séries, répétitions ou secondes, kg.
 import { VStack } from '@astryxdesign/core/VStack';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Text } from '@astryxdesign/core/Text';
@@ -9,7 +9,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { Divider } from '@astryxdesign/core/Divider';
 import { Plus, Trash2 } from 'lucide-react';
-import { EXERCISES, EXERCISE_BY_ID, GROUPS } from '../lib/exercises.js';
+import { EXERCISES, EXERCISE_BY_ID, GROUPS, isTimed } from '../lib/exercises.js';
 import { addSet } from '../lib/sessions.js';
 
 const OPTIONS = Object.entries(GROUPS).map(([g, title]) => ({
@@ -45,7 +45,8 @@ export function ExercisesEditor({ exercises, onChange }) {
           {ex.sets.map((st, k) => (
             <HStack key={k} gap={2} vAlign="end">
               <Text type="supporting" color="secondary" hasTabularNumbers>{`${k + 1}.`}</Text>
-              <NumberInput label="Répétitions" isLabelHidden={k > 0} value={st.reps === '' ? null : st.reps} min={1} isIntegerOnly units="rép."
+              <NumberInput label={isTimed(ex.exercise_id) ? 'Durée' : 'Répétitions'} isLabelHidden={k > 0} value={st.reps === '' ? null : st.reps} min={1} isIntegerOnly
+                units={isTimed(ex.exercise_id) ? 's' : 'rép.'}
                 onChange={(v) => update(i, { ...ex, sets: ex.sets.map((s, j) => (j === k ? { ...s, reps: v } : s)) })} />
               <NumberInput label="Charge" isLabelHidden={k > 0} value={st.kg === '' ? null : st.kg} min={0} step={0.5} units="kg"
                 onChange={(v) => update(i, { ...ex, sets: ex.sets.map((s, j) => (j === k ? { ...s, kg: v } : s)) })} />

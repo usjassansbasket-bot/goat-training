@@ -261,7 +261,7 @@ function Demo({ sessions }) {
   };
   return (
     <Tile icon={FlaskConical} title="Données de démo" aside={count ? `${count} séances` : undefined}>
-      <Text color="secondary">Remplit l'appli avec 4 mois de séances fictives (course, basket, muscu) et deux objectifs, pour essayer les graphiques. Elles s'effacent d'un geste sans toucher vos vraies séances.</Text>
+      <Text color="secondary">Remplit l'appli avec 4 mois de séances fictives (course, basket, renfo) et deux objectifs, pour essayer les graphiques. Elles s'effacent d'un geste sans toucher vos vraies séances.</Text>
       <HStack>{count
         ? <Button label="Effacer les données de démo" variant="destructive" isLoading={busy} onClick={clear} />
         : <Button label="Charger les données de démo" variant="primary" isLoading={busy} onClick={load} />}</HStack>

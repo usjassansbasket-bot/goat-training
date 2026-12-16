@@ -34,7 +34,7 @@ export function demoData(today, templates = []) {
     if (dow === 4 && templates.length && r() < 0.8) {
       const t = templates[Math.floor((120 - i) / 7) % templates.length];
       sessions.push({
-        sport: 'muscu', subtype: 'seance', date, duration_min: 50, effort: 6, note: t.name, source: 'demo', template_id: t.id,
+        sport: 'muscu', subtype: 'seance', date, duration_min: 25, effort: 5, note: t.name, source: 'demo', template_id: t.id,
         exercises: t.exercises.map((x) => ({ exercise_id: x.exercise_id, name: EXERCISE_BY_ID[x.exercise_id]?.name || '', sets: x.sets })),
       });
     }

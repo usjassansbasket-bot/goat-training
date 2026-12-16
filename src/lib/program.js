@@ -26,11 +26,37 @@ export const WORKOUT_TYPES = {
   cotes: 'Côtes',
   sortie_longue: 'Sortie longue',
   competition: 'Course',
+  renfo: 'Renforcement',
 };
+
+// Séances de renfo proposées dans le programme : modèles de départ de l'onglet Renfo, en rotation.
+export const RENFO_ROTATION = [
+  { starter: 'hanches', name: 'Hanches et gainage' },
+  { starter: 'pieds', name: 'Pieds, chevilles et mollets' },
+  { starter: 'force', name: 'Force du coureur' },
+];
+
+// Jours de renfo : jours sans course, pas la veille de la sortie longue ni d'une séance de qualité.
+export function renfoDays(runDays, long, hard, count) {
+  if (count <= 0) return [];
+  const free = [0, 1, 2, 3, 4, 5, 6].filter((d) => !runDays.includes(d));
+  const avoid = new Set([long, ...hard].map((d) => (d + 6) % 7));
+  let pool = free.filter((d) => !avoid.has(d));
+  if (pool.length < count) pool = [...pool, ...free.filter((d) => avoid.has(d) && d !== (long + 6) % 7)];
+  if (pool.length < count) pool = [...pool, ...runDays.filter((d) => d !== long && !hard.includes(d))];
+  // Espacer : premier jour possible, puis le plus éloigné.
+  const picked = [pool[0]];
+  while (picked.length < count && picked.length < pool.length) {
+    const dist = (d) => Math.min(...picked.map((p) => Math.min(Math.abs(d - p), 7 - Math.abs(d - p))));
+    const next = pool.filter((d) => !picked.includes(d)).sort((x, y) => dist(y) - dist(x))[0];
+    picked.push(next);
+  }
+  return picked.filter((d) => d != null).sort((x, y) => x - y);
+}
 
 const BASE_MIN = { '0-10': 70, '10-25': 130, '25-50': 220, '50+': 330 };
 const LEVEL_CAP = [200, 320, 460, 620];
-const EFFORT = { footing: 3, sortie_longue: 5, fractionne: 8, seuil: 7, cotes: 8, competition: 9 };
+const EFFORT = { footing: 3, sortie_longue: 5, fractionne: 8, seuil: 7, cotes: 8, competition: 9, renfo: 4 };
 
 const round5 = (n) => Math.max(10, Math.round(n / 5) * 5);
 const pace = (paces, key) => (paces && paces[key] ? formatPace(paces[key]) : '');
@@ -142,10 +168,12 @@ const WHY = {
   footing: 'Le footing construit l\'endurance. Allure où tu peux parler en phrases complètes.',
   sortie_longue: 'La sortie longue habitue le corps à durer. Reste tranquille, c\'est la durée qui compte.',
   competition: 'Le jour J ! Pars prudemment et accélère si tout va bien.',
+  renfo: 'Le renforcement rend la foulée plus solide et protège des blessures les plus courantes (tendons, genoux, hanches).',
 };
 
-function workout({ date, subtype, duration, details, why, week, phase }) {
+function workout({ date, subtype, duration, details, why, week, phase, template }) {
   return {
+    ...(template ? { template } : {}),
     id: `w-${date}-${subtype}`,
     date,
     subtype,
@@ -194,6 +222,8 @@ export function buildAutoProgram(profile, target, start) {
   const base = Math.max(BASE_MIN[a.volume] || 100, n * 25);
   const peak = Math.min(LEVEL_CAP[rank], base * T.peak);
   const phases = phasesFor(weeks, type, hasRace);
+  const wantsRenfo = a.renfo === 'oui';
+  let renfoSlot = 0;
   const buildWeeks = phases.filter((p) => p === 'base' || p === 'developpement').length || 1;
   const workouts = [];
   let built = 0;
@@ -216,6 +246,18 @@ export function buildAutoProgram(profile, target, start) {
     const qDays = qualityDays(others, long, phase === 'affutage' || phase === 'course' ? Math.min(1, qualitySlots) : qualitySlots);
     const easyCount = others.length - qDays.length;
     const easyMin = Math.max(25, (vol - longMin - qMin * qDays.length) / Math.max(1, easyCount));
+
+    // Renfo : 1 séance (2 si 3 séances de course ou plus, hors débutant), aucune la semaine de course.
+    if (wantsRenfo && phase !== 'course') {
+      const count = phase === 'affutage' || phase === 'recup' || beginner || n <= 2 ? 1 : 2;
+      for (const d of renfoDays(days, long, qDays, count)) {
+        const date = addDays(monday, d);
+        if (date < start || (hasRace && date >= target.date)) continue;
+        const tpl = RENFO_ROTATION[renfoSlot++ % RENFO_ROTATION.length];
+        workouts.push(workout({ date, subtype: 'renfo', duration: phase === 'affutage' ? 15 : beginner ? 20 : 25, template: tpl.starter,
+          details: `${tpl.name}${phase === 'affutage' ? ', version courte' : ''} (onglet Renfo)`, week: w, phase }));
+      }
+    }
 
     let slot = 0;
     for (const d of days) {
@@ -283,7 +325,7 @@ export function buildCustomProgram({ pattern, weeks, progression = 5, hasRecover
       workouts.push(workout({
         date,
         subtype: p.subtype,
-        duration: (Number(p.duration_min) || 30) * (p.subtype === 'competition' ? 1 : f),
+        duration: (Number(p.duration_min) || 30) * (p.subtype === 'competition' || p.subtype === 'renfo' ? 1 : f),
         details: p.details || WORKOUT_TYPES[p.subtype],
         week: w,
         phase,
@@ -310,12 +352,16 @@ export function buildCustomProgram({ pattern, weeks, progression = 5, hasRecover
 
 // ---------- Suivi ----------
 
-// Une séance prévue est faite si une séance de course a été notée le même jour.
+// Une séance prévue est faite si une séance du même genre (course, ou renfo) a été notée le même jour.
 export function programStatus(program, sessions, today) {
   const runsByDay = new Map();
-  for (const s of sessions) if (s.sport === 'course') runsByDay.set(s.date, s);
+  const renfoByDay = new Map();
+  for (const s of sessions) {
+    if (s.sport === 'course') runsByDay.set(s.date, s);
+    else if (s.sport === 'muscu') renfoByDay.set(s.date, s);
+  }
   const items = (program?.workouts || []).map((w) => {
-    const done = runsByDay.get(w.date) || null;
+    const done = (w.subtype === 'renfo' ? renfoByDay : runsByDay).get(w.date) || null;
     const state = done ? 'faite' : w.date < today ? 'manquee' : w.date === today ? 'aujourdhui' : 'a_venir';
     return { ...w, state, session: done };
   });

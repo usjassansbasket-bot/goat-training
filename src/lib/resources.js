@@ -126,8 +126,8 @@ export const APP_GUIDE = [
   { title: 'Le programme proposé', text: 'Il commence par une phase de fondation (côtes, fartlek), puis une phase de développement (fractionné, seuil, allure course). Toutes les 4 semaines, une semaine allégée. La dernière semaine est un affûtage : moins de volume pour arriver frais.' },
   { title: 'Construire ton programme', text: 'Tu choisis le type et la durée de chaque jour de ta semaine type, puis une progression (+5 % ou +10 % par semaine). L\'appli répète la semaine jusqu\'à ta course. Chaque séance se modifie ensuite à la main.' },
   { title: 'Séance faite ou pas faite', text: 'Quand tu notes une séance de course le même jour qu\'une séance prévue, elle est cochée. L\'assiduité, c\'est la part des séances prévues jusqu\'à aujourd\'hui que tu as faites.' },
-  { title: 'Les objectifs A, B et C', text: 'A : la course de la saison. B : une course importante. C : une course pour le plaisir ou de préparation. Les objectifs A et B proches allègent les séances de muscu proposées.' },
-  { title: 'La séance de muscu proposée', text: 'Elle suit tes modèles à tour de rôle. Une douleur forte remplace l\'exercice, une légère baisse la charge de 30 %. Si la dernière séance était complète et pas trop dure, on ajoute 2,5 kg.' },
+  { title: 'Les objectifs A, B et C', text: 'A : la course de la saison. B : une course importante. C : une course pour le plaisir ou de préparation. Les objectifs A et B proches allègent les séances de renfo proposées.' },
+  { title: 'Le renforcement', text: 'L\'appli n\'est pas un programme de musculation : l\'onglet Renfo propose des séances courtes (pieds, hanches, gainage) pour accompagner ta course, à tour de rôle. Une douleur forte remplace l\'exercice, une gêne allège la séance. Si tu actives le renfo dans ton profil, ton programme en place 1 à 2 par semaine, les jours sans course.' },
   { title: 'Les options', text: 'Dans Réglages → Fonctionnalités, active seulement ce qui t\'intéresse. Les onglets et les cartes de l\'accueil suivent. « Revenir aux réglages recommandés » remet les choix calculés d\'après ton profil.' },
 ];
 

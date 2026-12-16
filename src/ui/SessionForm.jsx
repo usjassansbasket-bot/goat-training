@@ -53,6 +53,8 @@ export function SessionForm({ initial, sessions, isOpen, onClose, sports }) {
     onClose();
   };
 
+  const runSports = Object.entries(SPORTS).filter(([k]) => k !== 'muscu' && (!sports || sports.includes(k) || k === s.sport));
+
   const doDelete = async () => {
     await store.remove('sessions', s.id);
     setConfirmDelete(false);
@@ -63,10 +65,11 @@ export function SessionForm({ initial, sessions, isOpen, onClose, sports }) {
     <>
       <Dialog isOpen={isOpen} onOpenChange={(o) => !o && onClose()} purpose="form" width="min(36rem, 100vw)" maxHeight="92dvh">
         <DialogHeader onOpenChange={(o) => !o && onClose()} subtitle={s.source === 'garmin' ? 'Importée de Garmin' : undefined}
-          title={isEdit ? 'Modifier la séance' : 'Nouvelle séance'} />
+          title={s.sport === 'muscu' ? (isEdit ? 'Modifier la séance de renfo' : 'Séance de renfo') : isEdit ? 'Modifier la séance' : 'Nouvelle séance'} />
         <VStack gap={4} padding={4}>
-          {(!sports || sports.length > 1 || !sports.includes(s.sport)) && <SegmentedControl value={s.sport} onChange={changeSport} layout="fill">
-            {Object.entries(SPORTS).filter(([k]) => !sports || sports.includes(k) || k === s.sport).map(([k, v]) => (
+          {/* Le renfo n'est pas un sport : il se note depuis l'onglet Renfo ou le programme. */}
+          {s.sport !== 'muscu' && runSports.length > 1 && <SegmentedControl value={s.sport} onChange={changeSport} layout="fill">
+            {runSports.map(([k, v]) => (
               <SegmentedControlItem key={k} value={k} label={v.label} />
             ))}
           </SegmentedControl>}

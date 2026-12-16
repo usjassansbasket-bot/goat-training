@@ -9,7 +9,7 @@ import { Spinner } from '@astryxdesign/core/Spinner';
 import { Activity, BarChart3, Flag, Dumbbell, Settings, ListChecks } from 'lucide-react';
 import { themes } from './astryx-themes.js';
 import * as store from './lib/store.js';
-import { STARTER_TEMPLATES } from './lib/exercises.js';
+import { STARTER_TEMPLATES, LEGACY_STARTERS } from './lib/exercises.js';
 import { useCollection, usePrefs, useWallpaperImage, useSetting } from './ui/hooks.js';
 import { ProgramPage } from './pages/ProgramPage.jsx';
 import { Onboarding } from './pages/Onboarding.jsx';
@@ -32,7 +32,7 @@ const ALL_TABS = [
   { value: 'programme', label: 'Plan', icon: ListChecks, feature: 'programme' },
   { value: 'planning', label: 'Stats', icon: BarChart3, feature: 'stats' },
   { value: 'objectifs', label: 'Objectifs', icon: Flag, feature: 'objectifs' },
-  { value: 'muscu', label: 'Muscu', icon: Dumbbell, feature: 'muscu' },
+  { value: 'muscu', label: 'Renfo', icon: Dumbbell, feature: 'muscu' },
   { value: 'reglages', label: 'Réglages', icon: Settings },
 ];
 
@@ -69,17 +69,22 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  // Premier lancement : installe les 3 modèles de départ (une seule fois, même si on les supprime ensuite).
+  // Premier lancement : installe les 3 séances de renfo de départ (une seule fois, même si on les supprime ensuite).
+  // Version 2 : remplace les anciens modèles « salle de muscu » restés tels quels par les séances de renfo pour coureurs.
   useEffect(() => {
-    if (!prefsLoaded || templates === null || prefs.seeded_templates || seeding.current) return;
+    if (!prefsLoaded || templates === null || prefs.seeded_templates === 2 || seeding.current) return;
     seeding.current = true;
     (async () => {
-      if (templates.length === 0) {
+      const legacy = templates.filter((t) => LEGACY_STARTERS[t.starter] && t.name === LEGACY_STARTERS[t.starter]);
+      for (const t of legacy) await store.remove('templates', t.id);
+      if (!prefs.seeded_templates || legacy.length) {
+        const have = new Set(templates.map((t) => t.starter));
         // created_at décalés pour garder l'ordre des modèles de départ.
         const base = Date.now();
-        await store.saveMany('templates', STARTER_TEMPLATES.map((t, i) => ({ ...t, created_at: new Date(base + i).toISOString() })));
+        const fresh = STARTER_TEMPLATES.filter((t) => !have.has(t.starter));
+        if (fresh.length) await store.saveMany('templates', fresh.map((t, i) => ({ ...t, created_at: new Date(base + i).toISOString() })));
       }
-      await setPrefs({ seeded_templates: true });
+      await setPrefs({ seeded_templates: 2 });
     })();
   }, [prefsLoaded, templates, prefs.seeded_templates]);
 
@@ -109,6 +114,7 @@ export function App() {
   const openLearn = () => { setBackTo(current); go('apprendre'); };
   const openProfile = () => { setEditingProfile(true); scroller.current?.scrollTo?.(0, 0); };
   const toggleFeature = (id, on) => setPrefs({ features: { ...features, [id]: on } });
+  // Sports notés depuis l'accueil ; le renfo se note depuis son onglet ou le programme, mais reste filtrable.
   const sportsOn = ['course', features.basket && 'basket', features.muscu && 'muscu'].filter(Boolean);
 
   let page = null;

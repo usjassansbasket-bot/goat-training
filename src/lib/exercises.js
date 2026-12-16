@@ -1,5 +1,13 @@
-// Catalogue d'exercices. joints = articulations sollicitées (pour adapter en cas de douleur).
-export const GROUPS = { jambes: 'Jambes', poussee: 'Poussée', tirage: 'Tirage', tronc: 'Tronc' };
+// Catalogue d'exercices de renforcement pour coureurs.
+// joints = articulations sollicitées (pour adapter en cas de douleur) ; timed = durée en secondes plutôt que répétitions.
+export const GROUPS = {
+  pieds: 'Pieds et chevilles',
+  hanches: 'Hanches et fessiers',
+  jambes: 'Jambes',
+  tronc: 'Gainage',
+  poussee: 'Haut du corps : poussée',
+  tirage: 'Haut du corps : tirage',
+};
 
 export const PAIN_AREAS = {
   genou: 'Genou',
@@ -11,19 +19,31 @@ export const PAIN_AREAS = {
 };
 
 export const EXERCISES = [
+  // Pieds et chevilles
+  { id: 'mollets_excentriques', name: 'Mollets excentriques sur marche', group: 'pieds', joints: ['cheville'], loaded: false },
+  { id: 'pointes_une_jambe', name: 'Montées sur pointe, une jambe', group: 'pieds', joints: ['cheville'], loaded: false },
+  { id: 'equilibre', name: 'Équilibre sur une jambe', group: 'pieds', joints: [], loaded: false, timed: true },
+  { id: 'sautillements', name: 'Sautillements pieds joints', group: 'pieds', joints: ['cheville', 'genou'], loaded: false },
+  { id: 'marche_talons', name: 'Marche sur les talons', group: 'pieds', joints: [], loaded: false, timed: true },
+  // Hanches et fessiers
+  { id: 'pont_une_jambe', name: 'Pont fessier une jambe', group: 'hanches', joints: [], loaded: false },
+  { id: 'clamshell', name: 'Coquillage (clamshell)', group: 'hanches', joints: [], loaded: false },
+  { id: 'marche_laterale', name: 'Marche latérale avec élastique', group: 'hanches', joints: [], loaded: false },
   // Jambes
+  { id: 'squat_pdc', name: 'Squat poids du corps', group: 'jambes', joints: ['genou', 'hanche'], loaded: false },
+  { id: 'fentes_arriere', name: 'Fentes arrière', group: 'jambes', joints: ['genou', 'hanche'], loaded: false },
   { id: 'squat', name: 'Squat barre', group: 'jambes', joints: ['genou', 'hanche', 'bas_du_dos'], loaded: true },
   { id: 'goblet_squat', name: 'Goblet squat', group: 'jambes', joints: ['genou', 'hanche'], loaded: true },
   { id: 'fentes', name: 'Fentes marchées', group: 'jambes', joints: ['genou', 'hanche', 'cheville'], loaded: true },
   { id: 'split_squat', name: 'Split squat bulgare', group: 'jambes', joints: ['genou', 'hanche'], loaded: true },
   { id: 'souleve_roumain', name: 'Soulevé de terre roumain', group: 'jambes', joints: ['hanche', 'bas_du_dos'], loaded: true },
   { id: 'hip_thrust', name: 'Hip thrust', group: 'jambes', joints: ['hanche'], loaded: true },
-  { id: 'pont_fessier', name: 'Pont fessier', group: 'jambes', joints: [], loaded: false },
+  { id: 'pont_fessier', name: 'Pont fessier', group: 'hanches', joints: [], loaded: false },
   { id: 'leg_curl', name: 'Leg curl', group: 'jambes', joints: ['genou'], loaded: true },
   { id: 'mollets', name: 'Mollets debout', group: 'jambes', joints: ['cheville'], loaded: true },
   { id: 'step_up', name: 'Montées sur banc', group: 'jambes', joints: ['genou', 'cheville'], loaded: true },
-  { id: 'chaise', name: 'Chaise isométrique', group: 'jambes', joints: ['genou'], loaded: false },
-  { id: 'abduction', name: 'Abduction hanche élastique', group: 'jambes', joints: [], loaded: false },
+  { id: 'chaise', name: 'Chaise isométrique', group: 'jambes', joints: ['genou'], loaded: false, timed: true },
+  { id: 'abduction', name: 'Abduction hanche élastique', group: 'hanches', joints: [], loaded: false },
   // Poussée
   { id: 'developpe_couche', name: 'Développé couché', group: 'poussee', joints: ['epaule', 'coude_poignet'], loaded: true },
   { id: 'pompes', name: 'Pompes', group: 'poussee', joints: ['epaule', 'coude_poignet'], loaded: false },
@@ -39,9 +59,11 @@ export const EXERCISES = [
   { id: 'face_pull', name: 'Face pull', group: 'tirage', joints: [], loaded: true },
   { id: 'rowing_inverse', name: 'Rowing inversé', group: 'tirage', joints: ['coude_poignet'], loaded: false },
   // Tronc
-  { id: 'gainage', name: 'Gainage planche', group: 'tronc', joints: [], loaded: false },
-  { id: 'gainage_lateral', name: 'Gainage latéral', group: 'tronc', joints: ['epaule'], loaded: false },
+  { id: 'gainage', name: 'Gainage planche', group: 'tronc', joints: [], loaded: false, timed: true },
+  { id: 'gainage_lateral', name: 'Gainage latéral', group: 'tronc', joints: ['epaule'], loaded: false, timed: true },
   { id: 'dead_bug', name: 'Dead bug', group: 'tronc', joints: [], loaded: false },
+  { id: 'bird_dog', name: 'Bird dog', group: 'tronc', joints: [], loaded: false },
+  { id: 'superman', name: 'Superman (lombaires)', group: 'tronc', joints: ['bas_du_dos'], loaded: false },
   { id: 'pallof', name: 'Pallof press', group: 'tronc', joints: [], loaded: true },
   { id: 'russian_twist', name: 'Russian twist', group: 'tronc', joints: ['bas_du_dos'], loaded: true },
 ];
@@ -50,42 +72,48 @@ export const EXERCISE_BY_ID = Object.fromEntries(EXERCISES.map((e) => [e.id, e])
 
 const sets = (n, reps, kg = 0) => Array.from({ length: n }, () => ({ reps, kg }));
 
+// Modèles de départ : 20 à 30 min, sans matériel ou presque, pour accompagner la course.
 export const STARTER_TEMPLATES = [
   {
-    starter: 'haut',
-    name: 'Haut du corps',
+    starter: 'pieds',
+    name: 'Pieds, chevilles et mollets',
     exercises: [
-      { exercise_id: 'developpe_couche', sets: sets(4, 8, 40) },
-      { exercise_id: 'tractions', sets: sets(4, 6) },
-      { exercise_id: 'developpe_militaire', sets: sets(3, 10, 20) },
-      { exercise_id: 'rowing_haltere', sets: sets(3, 10, 16) },
-      { exercise_id: 'face_pull', sets: sets(3, 15, 10) },
-      { exercise_id: 'gainage', sets: sets(3, 45) },
+      { exercise_id: 'mollets_excentriques', sets: sets(3, 12) },
+      { exercise_id: 'pointes_une_jambe', sets: sets(2, 15) },
+      { exercise_id: 'equilibre', sets: sets(3, 30) },
+      { exercise_id: 'marche_talons', sets: sets(2, 30) },
+      { exercise_id: 'sautillements', sets: sets(3, 20) },
+      { exercise_id: 'gainage', sets: sets(2, 40) },
     ],
   },
   {
-    starter: 'bas',
-    name: 'Bas du corps',
+    starter: 'hanches',
+    name: 'Hanches et gainage',
     exercises: [
-      { exercise_id: 'squat', sets: sets(4, 6, 60) },
-      { exercise_id: 'souleve_roumain', sets: sets(3, 8, 50) },
-      { exercise_id: 'fentes', sets: sets(3, 10, 12) },
-      { exercise_id: 'leg_curl', sets: sets(3, 12, 25) },
-      { exercise_id: 'mollets', sets: sets(3, 15, 20) },
-      { exercise_id: 'dead_bug', sets: sets(3, 10) },
-    ],
-  },
-  {
-    starter: 'coureur',
-    name: 'Full body coureur',
-    exercises: [
-      { exercise_id: 'split_squat', sets: sets(3, 8, 10) },
-      { exercise_id: 'hip_thrust', sets: sets(3, 10, 40) },
-      { exercise_id: 'mollets', sets: sets(3, 15, 20) },
-      { exercise_id: 'pompes', sets: sets(3, 12) },
-      { exercise_id: 'rowing_inverse', sets: sets(3, 10) },
-      { exercise_id: 'abduction', sets: sets(2, 15) },
+      { exercise_id: 'pont_une_jambe', sets: sets(3, 10) },
+      { exercise_id: 'marche_laterale', sets: sets(3, 15) },
+      { exercise_id: 'clamshell', sets: sets(2, 15) },
+      { exercise_id: 'gainage', sets: sets(3, 40) },
       { exercise_id: 'gainage_lateral', sets: sets(2, 30) },
+      { exercise_id: 'bird_dog', sets: sets(2, 10) },
+    ],
+  },
+  {
+    starter: 'force',
+    name: 'Force du coureur',
+    exercises: [
+      { exercise_id: 'split_squat', sets: sets(3, 8) },
+      { exercise_id: 'step_up', sets: sets(3, 10) },
+      { exercise_id: 'souleve_roumain', sets: sets(3, 10) },
+      { exercise_id: 'mollets', sets: sets(3, 15) },
+      { exercise_id: 'chaise', sets: sets(2, 45) },
+      { exercise_id: 'dead_bug', sets: sets(2, 10) },
     ],
   },
 ];
+
+// Anciens modèles de départ (orientés salle) : retirés s'ils n'ont pas été renommés.
+export const LEGACY_STARTERS = { haut: 'Haut du corps', bas: 'Bas du corps', coureur: 'Full body coureur' };
+
+export const isTimed = (id) => Boolean(EXERCISE_BY_ID[id]?.timed);
+export const repsLabel = (id, reps) => (isTimed(id) ? `${reps} s` : `${reps}`);

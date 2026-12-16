@@ -62,3 +62,15 @@ describe('profil', () => {
     expect(isAnswered(q('jours'), { jours: [] })).toBe(false);
   });
 });
+
+describe('renforcement', () => {
+  it('la muscu n’est plus proposée comme sport', () => {
+    const sports = QUESTIONS.find((x) => x.id === 'sports').options.map((o) => o.value);
+    expect(sports).not.toContain('muscu');
+  });
+  it('question renfo : active l’option seulement si oui', () => {
+    expect(QUESTIONS.some((x) => x.id === 'renfo')).toBe(true);
+    expect(recommendedFeatures({ ...EMPTY_ANSWERS, renfo: 'oui' }).muscu).toBe(true);
+    expect(recommendedFeatures({ ...EMPTY_ANSWERS, renfo: 'non' }).muscu).toBe(false);
+  });
+});
