@@ -49,3 +49,26 @@ describe('store', () => {
     await expect(store.list('chats')).rejects.toThrow('Collection inconnue');
   });
 });
+
+describe('stockage de secours', () => {
+  it('sans IndexedDB : tout marche en mémoire', async () => {
+    const saved = globalThis.indexedDB;
+    await store._reset();
+    delete globalThis.indexedDB;
+    try {
+      expect(await store.storageKind()).toBe('memoire');
+      const r = await store.save('settings', { id: 'prefs', accent: 'accent-vert' });
+      expect((await store.get('settings', 'prefs')).accent).toBe('accent-vert');
+      await store.saveMany('sessions', [{ n: 1 }, { n: 2 }]);
+      expect(await store.list('sessions')).toHaveLength(2);
+      await store.remove('settings', r.id);
+      expect(await store.list('settings')).toHaveLength(0);
+    } finally {
+      globalThis.indexedDB = saved;
+      await store._reset();
+    }
+  });
+  it('avec IndexedDB : stockage durable', async () => {
+    expect(await store.storageKind()).toBe('indexeddb');
+  });
+});

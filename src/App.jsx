@@ -17,6 +17,7 @@ import { GoalsPage } from './pages/GoalsPage.jsx';
 import { MuscuPage } from './pages/MuscuPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
 import { BottomNav } from './ui/BottomNav.jsx';
+import { useSwipeTabs } from './ui/useSwipeTabs.js';
 
 const TABS = [
   { value: 'sport', label: 'Sport', icon: Activity },
@@ -39,6 +40,7 @@ export function App() {
   const templates = useCollection('templates');
   const seeding = useRef(false);
   const scroller = useRef(null);
+  const pageRef = useRef(null);
 
   useEffect(() => {
     const onHash = () => setTab(initialTab());
@@ -66,6 +68,8 @@ export function App() {
     scroller.current?.scrollTo?.(0, 0);
   };
 
+  useSwipeTabs(scroller, pageRef, TABS, tab, go);
+
   const ready = sessions && goals && templates && prefsLoaded;
   let page = null;
   if (ready) {
@@ -84,7 +88,7 @@ export function App() {
         contentWidth="40rem"
         content={
           <LayoutContent ref={scroller} label="Contenu" padding={4}>
-            <VStack paddingBlockEnd={8} gap={4}>
+            <VStack ref={pageRef} paddingBlockEnd={8} gap={4}>
               {ready ? page : <Center height="60dvh"><Spinner label="Chargement" /></Center>}
             </VStack>
           </LayoutContent>

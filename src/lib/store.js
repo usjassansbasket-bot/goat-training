@@ -9,19 +9,59 @@ const DB_VERSION = 1;
 let dbPromise = null;
 const listeners = new Map(); // collection -> Set<callback>
 
+// Stockage de secours en mémoire, quand IndexedDB est absent ou refuse d'écrire
+// (certains navigateurs intégrés). Les données vivent alors le temps de la page.
+function memoryDB() {
+  const data = new Map(COLLECTIONS.map((c) => [c, new Map()]));
+  const storeOf = (c) => ({
+    put: async (r) => void data.get(c).set(r.id, structuredClone(r)),
+  });
+  return {
+    kind: 'memoire',
+    getAll: async (c) => [...data.get(c).values()].map((r) => structuredClone(r)),
+    get: async (c, id) => (data.get(c).has(id) ? structuredClone(data.get(c).get(id)) : undefined),
+    put: async (c, r) => void data.get(c).set(r.id, structuredClone(r)),
+    delete: async (c, id) => void data.get(c).delete(id),
+    transaction: (c) => ({ store: storeOf(c), done: Promise.resolve() }),
+  };
+}
+
+async function openIndexedDB() {
+  const database = await openDB(DB_NAME, DB_VERSION, {
+    upgrade(d) {
+      for (const name of COLLECTIONS) {
+        if (!d.objectStoreNames.contains(name)) d.createObjectStore(name, { keyPath: 'id' });
+      }
+    },
+  });
+  // Vérifie qu'on peut vraiment écrire (certains cadres intégrés acceptent d'ouvrir mais refusent d'écrire).
+  await database.put('settings', { id: '__test__' });
+  await database.delete('settings', '__test__');
+  database.kind = 'indexeddb';
+  return database;
+}
+
 function db() {
   if (!dbPromise) {
-    dbPromise = openDB(DB_NAME, DB_VERSION, {
-      upgrade(database) {
-        for (const name of COLLECTIONS) {
-          if (!database.objectStoreNames.contains(name)) {
-            database.createObjectStore(name, { keyPath: 'id' });
-          }
-        }
-      },
-    });
+    dbPromise = (async () => {
+      try {
+        if (!globalThis.indexedDB) throw new Error('IndexedDB absent');
+        return await Promise.race([
+          openIndexedDB(),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('IndexedDB ne répond pas')), 4000)),
+        ]);
+      } catch (e) {
+        console.warn('Stockage en mémoire :', e.message);
+        return memoryDB();
+      }
+    })();
   }
   return dbPromise;
+}
+
+// 'indexeddb' (données gardées sur l'appareil) ou 'memoire' (perdues en fermant la page).
+export async function storageKind() {
+  return (await db()).kind;
 }
 
 function check(collection) {
@@ -104,8 +144,9 @@ export function subscribe(collection, cb) {
 
 // Pour les tests uniquement.
 export async function _reset() {
-  if (dbPromise) (await dbPromise).close();
+  if (dbPromise) (await dbPromise).close?.();
   dbPromise = null;
+  if (!globalThis.indexedDB) return;
   await new Promise((res) => {
     const req = indexedDB.deleteDatabase(DB_NAME);
     req.onsuccess = req.onerror = req.onblocked = () => res();

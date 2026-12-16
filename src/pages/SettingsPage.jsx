@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Center } from '@astryxdesign/core/Center';
+import { Icon } from '@astryxdesign/core/Icon';
 import { VStack } from '@astryxdesign/core/VStack';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Heading } from '@astryxdesign/core/Heading';
@@ -20,13 +22,57 @@ import { today } from '../lib/dates.js';
 import { sportLabel, subtypeLabel } from '../lib/sessions.js';
 import { formatDay, formatDuration } from '../lib/dates.js';
 
+// Pastilles d'aperçu : même teinte que l'accent du thème (version sombre).
 export const ACCENTS = [
-  { value: 'accent-bleu', label: 'Bleu' },
-  { value: 'accent-orange', label: 'Orange' },
-  { value: 'accent-vert', label: 'Vert' },
-  { value: 'accent-rouge', label: 'Rouge' },
-  { value: 'accent-violet', label: 'Violet' },
+  { value: 'accent-bleu', label: 'Bleu', swatch: '#3B76FF' },
+  { value: 'accent-orange', label: 'Orange', swatch: '#F07A3A' },
+  { value: 'accent-vert', label: 'Vert', swatch: '#34C46A' },
+  { value: 'accent-rouge', label: 'Rouge', swatch: '#FF5A63' },
+  { value: 'accent-violet', label: 'Violet', swatch: '#8F6BFF' },
 ];
+
+const swatchStyle = (color, isSel) => ({
+  width: 'calc(var(--spacing-1) * 11)',
+  height: 'calc(var(--spacing-1) * 11)',
+  borderRadius: 'var(--radius-full)',
+  background: color,
+  border: 'none',
+  cursor: 'pointer',
+  outline: isSel ? '3px solid var(--color-text-primary)' : 'none',
+  outlineOffset: '3px',
+  color: '#FFFFFF',
+  WebkitTapHighlightColor: 'transparent',
+});
+
+function AccentPicker({ value, onChange }) {
+  return (
+    <VStack gap={2}>
+      <Text weight="semibold">Couleur d'accent</Text>
+      <HStack gap={3} wrap="wrap" role="radiogroup" aria-label="Couleur d'accent">
+        {ACCENTS.map((a) => {
+          const isSel = a.value === value;
+          return (
+            <Center key={a.value} as="button" type="button" role="radio" aria-checked={isSel} aria-label={a.label}
+              title={a.label} onClick={() => onChange(a.value)} style={swatchStyle(a.swatch, isSel)}>
+              {isSel && <Icon icon="check" size="sm" color="inherit" />}
+            </Center>
+          );
+        })}
+      </HStack>
+      <Text type="supporting" color="secondary">{ACCENTS.find((a) => a.value === value)?.label}</Text>
+    </VStack>
+  );
+}
+
+function StorageStatus() {
+  const [kind, setKind] = useState(null);
+  useEffect(() => { store.storageKind().then(setKind); }, []);
+  if (kind !== 'memoire') return null;
+  return (
+    <Banner status="warning" collapsible={false} title="Données non conservées ici"
+      description="Ce navigateur refuse le stockage de l'appli (c'est le cas de certains aperçus intégrés). Tout fonctionne, mais vos séances seront perdues en fermant la page. L'appli installée n'a pas cette limite." />
+  );
+}
 
 const STATUS = { nouvelle: 'Nouvelle', deja_importee: 'Déjà importée', doublon_possible: 'Doublon possible' };
 
@@ -128,8 +174,9 @@ export function SettingsPage({ prefs, setPrefs, sessions }) {
   return (
     <VStack gap={5}>
       <Heading level={1}>Réglages</Heading>
+      <StorageStatus />
       <Tile icon={Palette} title="Apparence">
-        <Selector label="Couleur d'accent" value={prefs.accent} options={ACCENTS} onChange={(v) => setPrefs({ accent: v })} />
+        <AccentPicker value={prefs.accent} onChange={(v) => setPrefs({ accent: v })} />
         <VStack gap={1}>
           <Text weight="semibold">Thème</Text>
           <SegmentedControl value={prefs.mode} onChange={(v) => setPrefs({ mode: v })} layout="fill">
