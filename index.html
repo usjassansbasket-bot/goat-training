@@ -10,6 +10,12 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" href="./icons/icon-180.png" />
+    <style>
+      /* Le fond suit le thème de l'appli, pas celui de la page qui l'accueille. */
+      html, body, #root { margin: 0; background: var(--color-background-body, #14161D); color-scheme: light dark; }
+      html[data-astryx-scheme="light"] { color-scheme: light; }
+      html[data-astryx-scheme="dark"] { color-scheme: dark; }
+    </style>
     <title>MonSport</title>
     <meta name="claude:search" content="Application mobile de suivi d'entraînement pour la course à pied, le basket et la musculation. On note ses séances, on suit sa charge et sa forme sur des graphiques, on prépare ses courses et on reçoit des séances de musculation adaptées. Interface sombre à cartes arrondies avec accent bleu, façon tableau de bord fitness." />
   </head>

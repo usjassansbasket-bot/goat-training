@@ -85,6 +85,7 @@ export function App() {
     <Theme theme={themes[prefs.accent] || themes['accent-bleu']} mode={prefs.mode}>
       <Layout
         height="fill"
+        style={{ background: 'var(--color-background-body)' }}
         contentWidth="40rem"
         content={
           <LayoutContent ref={scroller} label="Contenu" padding={4}>
