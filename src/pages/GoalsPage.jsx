@@ -16,7 +16,8 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { Switch } from '@astryxdesign/core/Switch';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
-import { Plus } from 'lucide-react';
+import { Plus, Flag, History } from 'lucide-react';
+import { Tile } from '../ui/Tile.jsx';
 import * as store from '../lib/store.js';
 import { PRIORITIES, emptyGoal, validateGoal, normalizeGoal, goalStatus } from '../lib/goals.js';
 import { today, formatDay, addDays } from '../lib/dates.js';
@@ -88,7 +89,9 @@ function GoalRow({ g, t, onClick }) {
   return (
     <ListItem itemKey={g.id} onClick={onClick} label={g.name} description={details.join(' · ')}
       startContent={<Token label={g.priority} size="sm" />}
-      endContent={<Text type="supporting" color={st.code === 'en_cours' ? 'accent' : 'secondary'} weight={st.code === 'en_cours' ? 'semibold' : undefined}>{st.label}</Text>} />
+      endContent={st.code === 'a_venir'
+        ? <VStack gap={0} hAlign="end"><Text weight="semibold" color="accent" hasTabularNumbers>{`J-${st.days}`}</Text><Text size="3xs" color="secondary">restants</Text></VStack>
+        : <Text type="supporting" color={st.code === 'en_cours' ? 'accent' : 'secondary'} weight="semibold">{st.label}</Text>} />
   );
 }
 
@@ -107,16 +110,14 @@ export function GoalsPage({ goals }) {
       </HStack>
       {goals.length === 0 && <EmptyState title="Aucun objectif" description="Ajoutez vos courses : la préparation apparaîtra dans le planning." />}
       {active.length > 0 && (
-        <VStack gap={2}>
-          <Heading level={2}>À venir</Heading>
+        <Tile icon={Flag} title="À venir" aside={`${active.length}`}>
           <List hasDividers edge="flush">{active.map((g) => <GoalRow key={g.id} g={g} t={t} onClick={() => setEditing(g)} />)}</List>
-        </VStack>
+        </Tile>
       )}
       {done.length > 0 && (
-        <VStack gap={2}>
-          <Heading level={2}>Passés</Heading>
+        <Tile icon={History} title="Passés" aside={`${done.length}`}>
           <List hasDividers edge="flush">{done.map((g) => <GoalRow key={g.id} g={g} t={t} onClick={() => setEditing(g)} />)}</List>
-        </VStack>
+        </Tile>
       )}
       {editing && <GoalForm initial={editing} onClose={() => setEditing(null)} />}
     </VStack>

@@ -63,3 +63,17 @@ export function loadForRace(sessions, today, raceDate) {
     isCurrent: b.key === curWeek,
   }));
 }
+
+// Forme : charge des 7 derniers jours comparée à la moyenne hebdomadaire des 28 jours d'avant.
+// < 80 % : semaine allégée ; 80–130 % : équilibrée ; > 130 % : forte hausse (risque de surcharge).
+export function formRatio(sessions, today) {
+  const sum = (from, to) =>
+    sessions.filter((s) => s.date >= from && s.date <= to).reduce((a, s) => a + sessionLoad(s), 0);
+  const acute = sum(addDays(today, -6), today);
+  const chronic = sum(addDays(today, -34), addDays(today, -7)) / 4;
+  if (chronic <= 0) return { acute, chronic: 0, ratio: null, zone: 'inconnue', label: 'Pas assez de recul' };
+  const ratio = acute / chronic;
+  const zone = ratio < 0.8 ? 'allegee' : ratio <= 1.3 ? 'equilibree' : 'hausse';
+  const label = { allegee: 'Semaine allégée', equilibree: 'Charge équilibrée', hausse: 'Forte hausse' }[zone];
+  return { acute, chronic: Math.round(chronic), ratio, zone, label };
+}

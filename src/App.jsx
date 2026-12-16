@@ -69,7 +69,7 @@ export function App() {
   const ready = sessions && goals && templates && prefsLoaded;
   let page = null;
   if (ready) {
-    if (tab === 'sport') page = <SportPage sessions={sessions} />;
+    if (tab === 'sport') page = <SportPage sessions={sessions} goals={goals} />;
     else if (tab === 'planning') page = <PlanningPage sessions={sessions} goals={goals} />;
     else if (tab === 'objectifs') page = <GoalsPage goals={goals} />;
     else if (tab === 'muscu') page = <MuscuPage sessions={sessions} goals={goals} templates={templates} />;
@@ -78,7 +78,7 @@ export function App() {
 
   return (
     <InternationalizationProvider locale="fr-FR" messages={{ 'fr-FR': frFR }}>
-    <Theme theme={themes[prefs.accent] || themes['accent-orange']} mode={prefs.mode}>
+    <Theme theme={themes[prefs.accent] || themes['accent-bleu']} mode={prefs.mode}>
       <Layout
         height="fill"
         contentWidth="40rem"

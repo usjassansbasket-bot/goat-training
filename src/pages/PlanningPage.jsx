@@ -3,7 +3,8 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
-import { Card } from '@astryxdesign/core/Card';
+import { Tile } from '../ui/Tile.jsx';
+import { BarChart3, ListChecks } from 'lucide-react';
 import { Selector } from '@astryxdesign/core/Selector';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { List, ListItem } from '@astryxdesign/core/List';
@@ -12,8 +13,10 @@ import { loadByDay, loadByWeek, loadByMonth, loadForRace, sessionLoad } from '..
 import { upcomingGoals, goalStatus, PRIORITIES } from '../lib/goals.js';
 import { today, formatDay, formatDuration, startOfWeek, startOfMonth, addDays, addMonths } from '../lib/dates.js';
 import { SPORTS, sportLabel, subtypeLabel, sortByDateDesc } from '../lib/sessions.js';
-import { BarChart } from '../ui/BarChart.jsx';
+import { BarChart, SPORT_COLORS } from '../ui/BarChart.jsx';
 import { Stat } from '../ui/Stat.jsx';
+
+const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
 
 function rangeOf(view, key) {
   if (view === 'jour') return [key, key];
@@ -62,32 +65,30 @@ export function PlanningPage({ sessions, goals }) {
       {view === 'courses' && races.length === 0 ? (
         <EmptyState title="Aucune course à venir" description="Ajoutez un objectif dans l'onglet Objectifs pour suivre votre préparation." />
       ) : (
-        <Card>
+        <Tile icon={BarChart3} title="Charge" aside={{ jour: '14 derniers jours', semaine: '12 semaines', mois: '12 mois', courses: 'Préparation' }[view]}>
           <VStack gap={4}>
             {view === 'courses' && (
               <Selector label="Course" value={race.id} onChange={setRaceId}
                 options={races.map((g) => ({ value: g.id, label: g.name, description: `${formatDay(g.date)} · ${PRIORITIES[g.priority].label} · ${goalStatus(g, t).label}` }))} />
             )}
             <HStack gap={4} hAlign="between">
-              <Stat label={view === 'jour' ? "Aujourd'hui" : view === 'mois' ? 'Ce mois' : 'Cette semaine'} value={cur?.load ?? 0} />
-              <Stat label="Moyenne" value={avg} />
-              <Stat label="Total" value={total} />
+              <Stat label={view === 'jour' ? "Aujourd'hui" : view === 'mois' ? 'Ce mois' : 'Cette semaine'} value={fmt(cur?.load ?? 0)} />
+              <Stat label="Moyenne" value={fmt(avg)} />
+              <Stat label="Total" value={fmt(total)} />
             </HStack>
-            <Text type="supporting" color="secondary">Charge = durée (min) × effort ressenti. Touchez une barre pour le détail.</Text>
-            <BarChart bars={bars} selected={selected} onSelect={setSelected} label="Charge d'entraînement" />
+            <BarChart bars={bars} selected={selected} onSelect={setSelected} average={avg} label="Charge d'entraînement" />
           </VStack>
-        </Card>
+        </Tile>
       )}
 
-      {sel && (
-        <VStack gap={2}>
-          <HStack hAlign="between" vAlign="center">
-            <Heading level={2}>{sel.title}</Heading>
-            <Text hasTabularNumbers color="secondary">{`Charge ${sel.load}`}</Text>
-          </HStack>
-          <HStack gap={3} wrap="wrap">
+      {sel ? (
+        <Tile icon={ListChecks} title={sel.title} aside={`Charge ${fmt(sel.load)}`}>
+          <HStack gap={4} wrap="wrap">
             {Object.keys(SPORTS).filter((k) => sel.bySport[k]).map((k) => (
-              <Text key={k} type="supporting" color="secondary">{`${SPORTS[k].label} : ${sel.bySport[k]}`}</Text>
+              <HStack key={k} gap={1.5} vAlign="center">
+                <svg width="8" height="8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill={SPORT_COLORS[k]} /></svg>
+                <Text type="supporting" color="secondary">{`${SPORTS[k].label} ${fmt(sel.bySport[k])}`}</Text>
+              </HStack>
             ))}
           </HStack>
           {selSessions.length === 0 ? (
@@ -97,11 +98,13 @@ export function PlanningPage({ sessions, goals }) {
               {selSessions.map((s) => (
                 <ListItem key={s.id} label={`${sportLabel(s)}${s.sport !== 'muscu' ? ` · ${subtypeLabel(s)}` : ''}`}
                   description={`${formatDay(s.date)} · ${formatDuration(s.duration_min)} · effort ${s.effort}`}
-                  endContent={<Text hasTabularNumbers>{sessionLoad(s)}</Text>} />
+                  endContent={<Text weight="semibold" hasTabularNumbers>{fmt(sessionLoad(s))}</Text>} />
               ))}
             </List>
           )}
-        </VStack>
+        </Tile>
+      ) : (
+        <Text type="supporting" color="secondary" justify="center">Charge = durée (min) × effort ressenti. Touchez une barre pour le détail.</Text>
       )}
     </VStack>
   );

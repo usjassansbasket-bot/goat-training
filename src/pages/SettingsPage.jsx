@@ -12,17 +12,18 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import * as store from '../lib/store.js';
+import { Palette, Upload, Download } from 'lucide-react';
+import { Tile } from '../ui/Tile.jsx';
 import { parseGarmin, previewImport } from '../lib/garmin.js';
 import { sportLabel, subtypeLabel } from '../lib/sessions.js';
 import { formatDay, formatDuration } from '../lib/dates.js';
 
 export const ACCENTS = [
-  { value: 'accent-orange', label: 'Orange' },
   { value: 'accent-bleu', label: 'Bleu' },
+  { value: 'accent-orange', label: 'Orange' },
   { value: 'accent-vert', label: 'Vert' },
   { value: 'accent-rouge', label: 'Rouge' },
   { value: 'accent-violet', label: 'Violet' },
-  { value: 'neutral', label: 'Graphite' },
 ];
 
 const STATUS = { nouvelle: 'Nouvelle', deja_importee: 'Déjà importée', doublon_possible: 'Doublon possible' };
@@ -54,8 +55,7 @@ function GarminImport({ sessions }) {
   };
 
   return (
-    <VStack gap={3}>
-      <Heading level={2}>Importer depuis Garmin</Heading>
+    <Tile icon={Upload} title="Importer depuis Garmin">
       <Text color="secondary">Sur Garmin Connect (site web) : Activités → Toutes les activités → Exporter CSV. Course, trail, basket et renforcement sont importés ; vélo et natation sont ignorés.</Text>
       <FileInput label="Fichier CSV Garmin" accept=".csv,text/csv" value={file} onChange={onFile} placeholder="Choisir le fichier" />
       {done != null && <Banner status="success" title={`${done} séance${done > 1 ? 's' : ''} importée${done > 1 ? 's' : ''}.`} collapsible={false} />}
@@ -81,7 +81,7 @@ function GarminImport({ sessions }) {
           <Button label={`Importer ${toImport.length} séance${toImport.length > 1 ? 's' : ''}`} variant="primary" isLoading={busy} isDisabled={!toImport.length} onClick={doImport} />
         </VStack>
       )}
-    </VStack>
+    </Tile>
   );
 }
 
@@ -100,8 +100,7 @@ export function SettingsPage({ prefs, setPrefs, sessions }) {
   return (
     <VStack gap={5}>
       <Heading level={1}>Réglages</Heading>
-      <VStack gap={3}>
-        <Heading level={2}>Apparence</Heading>
+      <Tile icon={Palette} title="Apparence">
         <Selector label="Couleur d'accent" value={prefs.accent} options={ACCENTS} onChange={(v) => setPrefs({ accent: v })} />
         <VStack gap={1}>
           <Text weight="semibold">Thème</Text>
@@ -111,15 +110,12 @@ export function SettingsPage({ prefs, setPrefs, sessions }) {
             <SegmentedControlItem value="system" label="Auto" />
           </SegmentedControl>
         </VStack>
-      </VStack>
-      <Divider />
+      </Tile>
       <GarminImport sessions={sessions} />
-      <Divider />
-      <VStack gap={2}>
-        <Heading level={2}>Sauvegarde</Heading>
+      <Tile icon={Download} title="Sauvegarde">
         <Text color="secondary">Vos données restent sur cet appareil. Exportez-les de temps en temps.</Text>
         <HStack><Button label="Exporter mes données (JSON)" onClick={exportData} /></HStack>
-      </VStack>
+      </Tile>
     </VStack>
   );
 }

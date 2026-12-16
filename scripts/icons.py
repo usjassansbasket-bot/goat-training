@@ -1,8 +1,8 @@
-# Génère les icônes PNG de l'appli (fond orange, éclair stylisé blanc).
+# Génère les icônes PNG de l'appli (fond bleu, éclair stylisé blanc).
 from PIL import Image, ImageDraw
 import sys
 out = sys.argv[1]
-ORANGE = (194, 65, 12)
+ORANGE = (37, 99, 255)  # bleu accent MonSport
 def icon(size, maskable=False):
     img = Image.new('RGB', (size, size), ORANGE)
     d = ImageDraw.Draw(img)

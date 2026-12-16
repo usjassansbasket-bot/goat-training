@@ -13,10 +13,11 @@ import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { Plus } from 'lucide-react';
+import { Plus, Sparkles, Dumbbell } from 'lucide-react';
+import { Tile } from '../ui/Tile.jsx';
 import * as store from '../lib/store.js';
 import { suggestSession, pickTemplate } from '../lib/engine.js';
-import { PAIN_AREAS } from '../lib/exercises.js';
+import { PAIN_AREAS, GROUPS } from '../lib/exercises.js';
 import { emptySession } from '../lib/sessions.js';
 import { today, formatDay } from '../lib/dates.js';
 import { ExercisesEditor } from '../ui/ExercisesEditor.jsx';
@@ -90,9 +91,8 @@ export function MuscuPage({ sessions, goals, templates }) {
       <Heading level={1}>Muscu</Heading>
 
       {proposal ? (
-        <Card>
+        <Tile icon={Sparkles} title="Séance proposée" aside={`${proposal.exercises.length} exercices`}>
           <VStack gap={4}>
-            <Heading level={2}>Séance proposée</Heading>
             <Selector label="Modèle" value={chosen} onChange={setChosen}
               options={[{ value: 'auto', label: `Automatique (${autoName})` }, ...sorted.map((x) => ({ value: x.id, label: x.name }))]} />
             <Collapsible trigger="Douleurs aujourd'hui" defaultIsOpen={false}>
@@ -110,26 +110,32 @@ export function MuscuPage({ sessions, goals, templates }) {
               </VStack>
             </Collapsible>
             <VStack gap={1}>
-              {proposal.reasons.map((r, i) => <Text key={i} type="supporting" color="secondary">{`• ${r}`}</Text>)}
+              {proposal.reasons.map((r, i) => (
+                <HStack key={i} gap={2} vAlign="start">
+                  <Text type="supporting" color="accent">●</Text>
+                  <Text type="supporting" color="secondary">{r}</Text>
+                </HStack>
+              ))}
             </VStack>
             <List hasDividers edge="flush" density="compact">
               {proposal.exercises.map((x, i) => (
-                <ListItem key={i} label={x.name}
-                  description={`${x.sets.length} × ${x.sets[0].reps}${x.sets[0].kg ? ` à ${String(x.sets[0].kg).replace('.', ',')} kg` : ''}`} />
+                <ListItem key={i} label={x.name} description={GROUPS[x.group]}
+                  endContent={
+                    <VStack gap={0} hAlign="end">
+                      <Text weight="semibold" hasTabularNumbers>{`${x.sets.length} × ${x.sets[0].reps}`}</Text>
+                      <Text size="3xs" color="secondary" hasTabularNumbers>{x.sets[0].kg ? `${String(x.sets[0].kg).replace('.', ',')} kg` : 'poids du corps'}</Text>
+                    </VStack>
+                  } />
               ))}
             </List>
             <Button label="Commencer cette séance" variant="primary" onClick={start} isDisabled={!proposal.exercises.length} />
           </VStack>
-        </Card>
+        </Tile>
       ) : (
         <Text color="secondary">Créez un modèle pour recevoir des propositions de séance.</Text>
       )}
 
-      <VStack gap={2}>
-        <HStack hAlign="between" vAlign="center">
-          <Heading level={2}>Modèles</Heading>
-          <Button label="Nouveau" size="sm" icon={<Icon icon={Plus} />} onClick={() => setEditingTpl({ name: '', exercises: [] })} />
-        </HStack>
+      <Tile icon={Dumbbell} title="Modèles" aside={`${sorted.length} modèles`}>
         <List hasDividers edge="flush">
           {sorted.map((x) => {
             const last = lastDone(x.id);
@@ -139,7 +145,8 @@ export function MuscuPage({ sessions, goals, templates }) {
             );
           })}
         </List>
-      </VStack>
+        <Button label="Nouveau modèle" icon={<Icon icon={Plus} />} onClick={() => setEditingTpl({ name: '', exercises: [] })} />
+      </Tile>
 
       <SessionForm isOpen={Boolean(starting)} initial={starting} sessions={sessions} onClose={() => setStarting(null)} />
       {editingTpl && <TemplateForm initial={editingTpl} onClose={() => setEditingTpl(null)} />}

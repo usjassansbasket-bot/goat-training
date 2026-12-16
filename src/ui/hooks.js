@@ -12,7 +12,7 @@ export function useCollection(name) {
   return items;
 }
 
-export const DEFAULT_PREFS = { id: 'prefs', accent: 'accent-orange', mode: 'system', seeded_templates: false };
+export const DEFAULT_PREFS = { id: 'prefs', accent: 'accent-bleu', mode: 'dark', seeded_templates: false };
 
 export function usePrefs() {
   const all = useCollection('settings');

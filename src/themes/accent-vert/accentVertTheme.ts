@@ -1,15 +1,17 @@
-// Thème MonSport : base neutre + accent vert (clair, sombre).
+// Thème MonSport : base ardoise + accent vert (clair, sombre).
 import {defineTheme} from '@astryxdesign/core/theme';
 import {neutralTheme} from '@astryxdesign/theme-neutral/built';
+import {monsportTokens} from '../shared/monsportBase';
 
 export const accentVertTheme = defineTheme({
   name: 'accent-vert',
   extends: neutralTheme,
   tokens: {
-    '--color-accent': ['#15803D', '#4ADE80'],
-    '--color-accent-muted': ['#DCFCE7', '#14532D'],
-    '--color-text-accent': ['#15803D', '#86EFAC'],
-    '--color-icon-accent': ['#15803D', '#86EFAC'],
-    '--color-on-accent': ['#FFFFFF', '#0A0A0A'],
+    ...monsportTokens,
+    '--color-accent': ['#15803D', '#34C46A'],
+    '--color-accent-muted': ['#DCFCE7', '#143A24'],
+    '--color-text-accent': ['#15803D', '#7EE2A5'],
+    '--color-icon-accent': ['#15803D', '#7EE2A5'],
+    '--color-on-accent': ['#FFFFFF', '#FFFFFF'],
   },
 });

@@ -67,3 +67,19 @@ describe('charge', () => {
     expect(prepWindow('2026-12-16', '2028-12-20').weeks).toBe(52);
   });
 });
+
+import { formRatio } from '../src/lib/load.js';
+describe('forme', () => {
+  const week = (start, load) => Array.from({ length: 7 }, (_, i) => ({ date: `2026-11-${String(start + i).padStart(2, '0')}`, duration_min: load / 7, effort: 1 }));
+  it('sans historique : pas de ratio', () => {
+    expect(formRatio([], '2026-12-16').ratio).toBeNull();
+  });
+  it('équilibrée, allégée, forte hausse', () => {
+    const base = [...week(12, 700), ...week(19, 700)]; // 12 → 25 nov., dans la fenêtre 12 nov. → 9 déc.
+    const now = (load) => Array.from({ length: 7 }, (_, i) => ({ date: `2026-12-${String(10 + i).padStart(2, '0')}`, duration_min: load / 7, effort: 1 }));
+    // moyenne chronique = 1400 / 4 = 350
+    expect(formRatio([...base, ...now(350)], '2026-12-16')).toMatchObject({ chronic: 350, zone: 'equilibree' });
+    expect(formRatio([...base, ...now(200)], '2026-12-16').zone).toBe('allegee');
+    expect(formRatio([...base, ...now(600)], '2026-12-16').zone).toBe('hausse');
+  });
+});
