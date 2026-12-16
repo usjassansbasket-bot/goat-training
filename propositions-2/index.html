@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MonSport : propositions, saison 2</title>
+<meta name="claude:search" content="Deuxième série de propositions pour une appli d'entraînement de course à pied : saisie simplifiée, adaptations à la forme et à la météo, espace matériel (usure des chaussures, tenues, parcours), studio de stories Instagram, effets marquants et animations inspirées de l'athlétisme.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5f8,#0d0f14);--card:light-dark(#fff,#181b22);--card2:light-dark(#eceef3,#222631);
+--ink:light-dark(#11131a,#f3f4f7);--mute:light-dark(#5b6170,#9aa1b2);--line:light-dark(#dfe2ea,#2a2f3b);
+--acc:#3d7bff;--run:#3d7bff;--renfo:#a86bff;--bask:#ff8a3d;--ok:#2fbf71;--phone:#0d0f14;--pink:#ff5d8f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0 0 .4em;font-weight:800}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(26px,4vw,36px)}h3{font-size:19px;font-weight:700}
+p{margin:0 0 .8em;max-width:68ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:56px 0;border-top:1px solid var(--line)}
+.scroll{overflow-x:auto;display:flex;gap:8px;padding:12px 20px;white-space:nowrap;scrollbar-width:none}
+.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:9px 14px;border-radius:99px;background:var(--card2);font-weight:600;font-size:14px}
+nav.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+@media(max-width:900px){nav.top{position:static}}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center;padding-block:48px 56px}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.lead{font-size:19px;color:var(--mute)}
+.todo{display:grid;gap:10px;margin-top:22px}
+.todo div{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.todo b{display:block}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:7px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px}
+.card p{color:var(--mute);font-size:15.5px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;margin-bottom:10px}
+.t1{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.t2{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+.t3{background:color-mix(in srgb,var(--pink) 18%,transparent);color:var(--pink)}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:center}
+@media(max-width:820px){.duo{grid-template-columns:minmax(0,1fr)}}
+/* téléphone */
+.phone{width:min(100%,300px);margin:0 auto;aspect-ratio:9/18.5;background:var(--phone);border-radius:42px;border:8px solid #22262f;color:#f3f4f7;position:relative;overflow:hidden;box-shadow:0 30px 60px -30px #0009}
+.scr{position:absolute;inset:0;padding:30px 16px 16px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+.scr h4{margin:0;font-size:22px;font-weight:800}
+.sm{font-size:13px;color:#9aa1b2}
+.tile{background:#1b1f29;border-radius:18px;padding:12px}
+.navbar{margin-top:auto;display:flex;justify-content:space-around;background:#1b1f29;border-radius:24px;padding:8px}
+.navbar span{font-size:13px;color:#9aa1b2;padding:6px 10px;border-radius:14px}
+.navbar span.on{background:var(--acc);color:#fff;font-weight:700}
+.btn{display:inline-block;background:var(--acc);color:#fff;border:0;border-radius:14px;padding:10px 14px;font:700 14px Figtree,sans-serif;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+/* avant/après */
+.ba{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+@media(max-width:640px){.ba{grid-template-columns:minmax(0,1fr)}}
+.lbl{text-align:center;font-weight:700;margin-top:12px}
+.dense .tile{padding:8px;font-size:13px}
+/* semaine hybride */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0}
+.day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center;font-size:13px;display:flex;flex-direction:column;gap:5px;min-height:150px}
+.day b{font-size:13px}
+.blk{border-radius:8px;padding:5px 2px;color:#fff;font-weight:700;font-size:13px;line-height:1.15}
+.run{background:var(--run)}.renfo{background:var(--renfo)}.bask{background:var(--bask)}.rest{background:var(--card2);color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.bar{display:flex;height:22px;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.bar div{height:100%}
+.rule{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.rule:first-child{border-top:0}
+/* stories */
+.prog{display:flex;gap:4px}.prog i{flex:1;height:3px;border-radius:2px;background:#ffffff40}.prog i.on{background:#fff}
+.story{flex:1;border-radius:22px;padding:18px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;cursor:pointer;transition:background .4s}
+.story .big{font-size:40px;font-weight:800;line-height:1}
+/* roue */
+svg text{font-family:Figtree,sans-serif}
+.wheelbox{display:grid;gap:12px;justify-items:center}
+#wheelInfo{min-height:96px;width:100%}
+/* jauge */
+.gauge{position:relative;width:180px;height:180px;margin:6px auto}
+.lot{display:grid;gap:14px}
+.lot .card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
+.num{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips span{font-size:13px;background:var(--card2);padding:4px 10px;border-radius:99px}
+/* ---- ajouts saison 2 ---- */
+.t4{background:color-mix(in srgb,#14b8a6 18%,transparent);color:#14b8a6}
+.t5{background:color-mix(in srgb,var(--bask) 18%,transparent);color:var(--bask)}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;margin-top:22px}
+.idea{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:6px}
+.idea h3{display:flex;gap:10px;align-items:center}
+.idea p{color:var(--mute);font-size:15.5px;margin:0}
+.ico{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:19px;background:var(--card2)}
+.mine{font-size:13px;font-weight:700;color:var(--pink)}
+.how{font-size:14px;color:var(--mute);border-top:1px dashed var(--line);padding-top:8px;margin-top:auto}
+/* studio story */
+.studio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:center}
+@media(max-width:820px){.studio{grid-template-columns:minmax(0,1fr)}}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}
+.seg button{font:600 14px Figtree,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.sto{width:min(100%,300px);aspect-ratio:9/16;margin:0 auto;border-radius:26px;overflow:hidden;position:relative;color:#fff;box-shadow:0 30px 60px -30px #000a;font-family:Figtree,sans-serif}
+.sto .in{position:absolute;inset:0;padding:22px;display:flex;flex-direction:column}
+.sto .brand{font-weight:800;font-size:14px;letter-spacing:.02em}
+.sto .k{font-size:13px;opacity:.85}
+.sto .n{font-size:54px;font-weight:800;line-height:.95;letter-spacing:-.02em}
+.sto .row{display:flex;gap:16px;margin-top:10px}
+.sto .row b{display:block;font-size:20px}
+.sto .row span{font-size:12px;opacity:.8}
+.photo{background:radial-gradient(120% 70% at 70% 20%,#ffb36b 0%,#e8664a 30%,#5b2a6e 65%,#1a1230 100%)}
+.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,#000c)}
+.neon{background:#07080d}
+.neon .n{color:#c6ff3d;text-shadow:0 0 18px #c6ff3d88}
+.mini{background:#f4f1ea;color:#15161a}
+.bib{background:linear-gradient(160deg,#ff5d8f,#ff8a3d)}
+.bibcard{background:#fff;color:#111;border-radius:14px;padding:14px;margin:auto 0;text-align:center;box-shadow:0 10px 30px #0004;position:relative}
+.bibcard::before,.bibcard::after{content:"";position:absolute;top:8px;width:10px;height:10px;border-radius:50%;background:#ff8a3d55}
+.bibcard::before{left:8px}.bibcard::after{right:8px}
+.bibcard .num{font-size:64px;font-weight:800;line-height:1;letter-spacing:-.03em;color:#111;background:none;width:auto;height:auto;display:block}
+.trace path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.draw{stroke-dasharray:1000;stroke-dashoffset:1000;animation:drawline 2.4s ease forwards}
+@keyframes drawline{to{stroke-dashoffset:0}}
+/* matos */
+.shoe{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;padding:12px;border-radius:16px;background:#1b1f29}
+.wear{height:10px;border-radius:99px;background:#2a2f3b;overflow:hidden;margin-top:6px}
+.wear i{display:block;height:100%;border-radius:99px;width:0;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.mtabs{display:flex;gap:6px}
+.mtabs span{flex:1;text-align:center;padding:7px 0;border-radius:12px;background:#1b1f29;font-size:12.5px;color:#9aa1b2;cursor:pointer}
+.mtabs span.on{background:#14b8a6;color:#fff;font-weight:700}
+/* animations */
+.anim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:22px}
+.stage{height:170px;border-radius:16px;background:#12151d;position:relative;overflow:hidden;color:#fff;display:grid;place-items:center}
+.stage + h3{margin-top:12px}
+.replay{margin-top:8px}
+/* piste ovale */
+.track{width:200px;height:110px;border:10px solid #c2553a;border-radius:60px;position:relative;box-shadow:inset 0 0 0 2px #ffffff30,0 0 0 2px #ffffff30}
+.runner{position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff;offset-path:inset(-5px round 55px);animation:lap 1.8s linear infinite}
+@keyframes lap{to{offset-distance:100%}}
+/* ligne d'arrivée */
+.tape{position:absolute;left:0;right:0;top:50%;height:6px;display:flex}
+.tape i{flex:1;background:#ff5d8f}
+.tape i:first-child{transform-origin:left}.tape i:last-child{transform-origin:right}
+.go .tape i:first-child{animation:tapeL .9s ease-out forwards}.go .tape i:last-child{animation:tapeR .9s ease-out forwards}
+@keyframes tapeL{to{transform:rotate(28deg) scaleX(.5);opacity:0}}
+@keyframes tapeR{to{transform:rotate(-28deg) scaleX(.5);opacity:0}}
+.chrono{font:800 40px Figtree,sans-serif;font-variant-numeric:tabular-nums;z-index:1}
+/* départ */
+.lights{display:flex;gap:10px;z-index:1}
+.lights i{width:26px;height:26px;border-radius:50%;background:#2a2f3b}
+.lights i.r{background:#ff4d4d;box-shadow:0 0 14px #ff4d4d}
+.lights i.g{background:#2fbf71;box-shadow:0 0 18px #2fbf71}
+.gotext{position:absolute;bottom:18px;font-weight:800;font-size:22px;letter-spacing:.06em}
+/* transition piste */
+.lane{position:absolute;inset:0;transform:translateX(-101%);background:repeating-linear-gradient(90deg,#c2553a 0 46px,#fff 46px 48px)}
+.go .lane{animation:sweep 1.1s cubic-bezier(.7,0,.3,1) forwards}
+@keyframes sweep{45%,55%{transform:translateX(0)}to{transform:translateX(101%)}}
+.pg{position:absolute;inset:16px;border-radius:12px;background:#1b1f29;padding:12px;font-weight:700;transition:opacity .2s}
+/* pas */
+.steps{position:absolute;inset:0}
+.steps i{position:absolute;width:12px;height:20px;border-radius:50% 50% 45% 45%;background:#ffffffcc;opacity:0}
+.go .steps i{animation:step .9s ease forwards}
+@keyframes step{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1)}100%{opacity:0}}
+/* médaille */
+.medal{width:86px;height:86px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c9,#f2c14e 45%,#b9831d);display:grid;place-items:center;font-weight:800;color:#6b4a0a;font-size:22px;box-shadow:0 8px 24px #f2c14e55;z-index:1}
+.ribbon{position:absolute;top:0;width:40px;height:60px;background:linear-gradient(90deg,#3d7bff 50%,#ff5d8f 50%);clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
+.go .medalbox{animation:drop 1s cubic-bezier(.3,1.5,.5,1) forwards}
+.medalbox{display:grid;justify-items:center;transform:translateY(-200px)}
+@keyframes drop{to{transform:translateY(0) rotateY(360deg)}}
+/* ballon */
+.ball{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffb06b,#ff8a3d 50%,#c2561a);position:relative;z-index:1}
+.ball::before,.ball::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #5b2a0a66}
+.ball::after{inset:-1px 21px;border-width:0 2px}
+.go .ball{animation:bounce .55s cubic-bezier(.3,0,.7,1) 3 alternate}
+@keyframes bounce{from{transform:translateY(-55px)}to{transform:translateY(40px) scaleY(.85)}}
+.floor{position:absolute;bottom:36px;width:60%;height:6px;border-radius:50%;background:#0006}
+/* odomètre */
+.odo{font:800 44px Figtree,sans-serif;font-variant-numeric:tabular-nums}
+/* adaptations */
+.adapt{display:grid;gap:10px}
+.light3{display:flex;gap:8px;margin:8px 0}
+.light3 button{flex:1;font:600 13px Figtree,sans-serif;border:1px solid #2a2f3b;background:#222631;color:#f3f4f7;border-radius:14px;padding:10px 6px;cursor:pointer;min-height:44px}
+.light3 button[aria-pressed=true]{color:#fff;border-color:transparent}
+.verdict{border-radius:16px;padding:14px 16px;font-weight:600;transition:background .3s}
+.plan{display:grid;gap:12px}
+.plan .card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
+@media(prefers-reduced-motion:reduce){.runner{animation:none;offset-distance:20%}}
+</style>
+</head>
+<body>
+<div class="wrap hero">
+  <div>
+    <h1>MonSport, saison 2 : plus facile, plus malin, plus fun</h1>
+    <p class="lead">Ce que je propose après ton test : une appli qui se remplit presque toute seule, qui s'adapte à ta forme et à la météo, un espace Matos pour tes chaussures, tenues et parcours, des visuels à partager, et des animations qui sentent la piste.</p>
+    <div class="todo">
+      <div><span class="dot" style="background:var(--ok)"></span><span><b>Facilité</b>Noter une séance en 3 secondes, annuler d'un geste, des rappels utiles.</span></div>
+      <div><span class="dot" style="background:var(--acc)"></span><span><b>Adaptations</b>Feu vert, orange ou rouge le matin ; météo ; semaine ratée replanifiée.</span></div>
+      <div><span class="dot" style="background:#14b8a6"></span><span><b>Matos et parcours</b>Usure des chaussures, tenues selon la météo, tes boucles favorites.</span></div>
+      <div><span class="dot" style="background:var(--pink)"></span><span><b>Wow</b>Studio de stories, dossard virtuel, duel contre ton ancien toi, récap du mois.</span></div>
+      <div><span class="dot" style="background:var(--bask)"></span><span><b>Animations sport</b>Feux de départ, ruban d'arrivée, piste qui défile, médaille qui tombe.</span></div>
+    </div>
+    <p class="sm" style="margin-top:14px;color:var(--mute)">Les maquettes sont cliquables. Les chiffres sont des exemples.</p>
+  </div>
+  <div class="phone" aria-label="Maquette de l'espace Matos">
+    <div class="scr">
+      <div class="sm">Moi</div>
+      <h4>Mon matos</h4>
+      <div class="mtabs" role="group" aria-label="Rubriques du matos"><span class="on">Chaussures</span><span>Tenues</span><span>Parcours</span></div>
+      <div class="shoe"><span style="font-size:28px">👟</span><span><b>Route du quotidien</b><div class="sm">512 km sur 700 · footings</div><div class="wear"><i data-w="73" style="background:#f2c14e"></i></div></span></div>
+      <div class="shoe"><span style="font-size:28px">⚡</span><span><b>Chaussure à plaque</b><div class="sm">96 km sur 400 · fractionné, courses</div><div class="wear"><i data-w="24" style="background:#2fbf71"></i></div></span></div>
+      <div class="shoe" style="outline:2px solid #ff5d8f"><span style="font-size:28px">🥾</span><span><b>Trail</b><div class="sm">688 km sur 750 · à changer bientôt</div><div class="wear"><i data-w="92" style="background:#ff5d8f"></i></div></span></div>
+      <div class="tile" style="font-size:12.5px"><b>Conseil</b> · Alterne deux paires : chacune récupère et dure plus longtemps.</div>
+      <div class="navbar"><span>Aujourd'hui</span><span>Semaine</span><span>Progrès</span><span class="on">Moi</span></div>
+    </div>
+  </div>
+</div>
+
+<nav class="top"><div class="scroll wrap" style="padding-inline:20px">
+  <a href="#facile">1 · Facilité</a><a href="#adapte">2 · Adaptations</a><a href="#matos">3 · Matos et parcours</a><a href="#studio">4 · Studio story</a><a href="#wow">5 · Autres wow</a><a href="#anims">6 · Animations</a><a href="#ordre">Par où commencer</a>
+</div></nav>
+
+<section id="facile"><div class="wrap">
+  <h2>1 · Facilité : moins de saisie, moins d'hésitation</h2>
+  <p class="lead">Le principal frein d'une appli d'entraînement, c'est de devoir tout remplir. L'idée : l'appli devine, tu confirmes.</p>
+  <div class="ideas">
+    <div class="idea"><h3><span class="ico">⚡</span>Noter en 3 secondes</h3><p>Le soir, une carte « Comment s'est passé ton fractionné ? » : trois visages (facile, correct, dur). La durée et le type viennent du programme, tu ne corriges que si besoin.</p><div class="how">Sans compte · rapide à faire</div></div>
+    <div class="idea"><h3><span class="ico">↩️</span>Annuler partout</h3><p>Après chaque action (séance déplacée, supprimée, notée), un bandeau « Séance déplacée · Annuler » pendant 5 secondes. On ose toucher à tout.</p><div class="how">Sans compte · rapide à faire</div></div>
+    <div class="idea"><h3><span class="ico">🎙️</span>Le dire au lieu de l'écrire</h3><p>« J'ai couru 10 km en 52 minutes, assez dur » : l'appli remplit la fiche toute seule à partir de la voix.</p><div class="how">Reconnaissance vocale du téléphone · à tester sur iPhone</div></div>
+    <div class="idea"><h3><span class="ico">⌚</span>Importer depuis la montre</h3><p>Glisser un fichier GPX ou FIT exporté de ta Garmin : distance, durée, tracé et fréquence cardiaque arrivent seuls. Plus tard, la liaison directe avec Strava.</p><div class="how">Fichier : sans compte · Strava : nécessite les comptes en ligne</div></div>
+    <div class="idea"><h3><span class="ico">🔔</span>Rappels qui servent</h3><p>La veille au soir : « Demain, sortie longue 1 h 10. Prends la Route du quotidien, il fera 3 °C. » Rien d'autre, pas de spam.</p><div class="how">Vraies notifications : avec l'appli iPhone (Capacitor)</div></div>
+    <div class="idea"><h3><span class="ico">👍</span>Tout au pouce</h3><p>Les actions importantes en bas de l'écran, de gros boutons, et un retour vibrant à chaque validation. Utilisable en courant ou les mains froides.</p><div class="how">Sans compte · ajustements d'interface</div></div>
+  </div>
+</div></section>
+
+<section id="adapte"><div class="wrap">
+  <div class="duo">
+    <div>
+      <h2>2 · Adaptations : le programme suit ta vraie vie</h2>
+      <p class="lead">Un plan figé ne survit pas à une mauvaise nuit, une canicule ou une semaine chargée. L'appli propose, tu gardes la main.</p>
+      <div class="ideas" style="grid-template-columns:minmax(0,1fr)">
+        <div class="idea"><h3><span class="ico">🚦</span>Check-in du matin</h3><p>Deux questions (sommeil, jambes) donnent un feu. Orange : la séance dure est raccourcie. Rouge : footing léger ou repos proposé. Essaie à droite.</p></div>
+        <div class="idea"><h3><span class="ico">🌡️</span>Météo</h3><p>Au-dessus de 25 °C, les allures cibles ralentissent de quelques secondes et on te conseille de boire. Vent fort : fractionné déplacé en piste ou en boucle abritée.</p><div class="how">Service météo gratuit sans clé (Open-Meteo)</div></div>
+        <div class="idea"><h3><span class="ico">🩹</span>Douleur prise en compte</h3><p>Le genou signalé dans la silhouette ? Le renfo du jour passe sur les hanches et le gainage, et la course est remplacée par du vélo ou du repos si la douleur est forte.</p></div>
+        <div class="idea"><h3><span class="ico">🔁</span>Semaine ratée, pas de panique</h3><p>Deux séances manquées : l'appli ne les empile pas sur le week-end. Elle garde la plus importante et décale le reste intelligemment.</p></div>
+        <div class="idea"><h3><span class="ico">🏀</span>Hybride encore plus fin</h3><p>Match de basket très intense ? Tu notes l'effort et la séance du lendemain devient plus douce automatiquement.</p></div>
+        <div class="idea"><h3><span class="ico">🌙</span>Cycle menstruel (optionnel)</h3><p>Pour celles qui le souhaitent : suivi discret, gardé sur le téléphone, avec des conseils d'intensité selon la phase. Désactivé par défaut.</p></div>
+      </div>
+    </div>
+    <div class="phone" aria-label="Maquette du check-in du matin">
+      <div class="scr">
+        <div class="sm">Jeudi 17 décembre · 7 h 10</div>
+        <h4>Comment ça va ?</h4>
+        <div class="tile"><div class="sm">Ta nuit</div>
+          <div class="light3" id="sleep" role="group" aria-label="Qualité du sommeil"><button data-v="2">Bonne</button><button data-v="1">Moyenne</button><button data-v="0">Mauvaise</button></div>
+          <div class="sm">Tes jambes</div>
+          <div class="light3" id="legs" role="group" aria-label="État des jambes"><button data-v="2">Fraîches</button><button data-v="1">Lourdes</button><button data-v="0">Douleur</button></div>
+        </div>
+        <div class="verdict" id="verdict" aria-live="polite" style="background:#1b1f29">Réponds aux deux questions.</div>
+        <div class="navbar"><span class="on">Aujourd'hui</span><span>Semaine</span><span>Progrès</span><span>Moi</span></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section id="matos"><div class="wrap">
+  <h2>3 · Matos et parcours : ton idée, en détail</h2>
+  <p class="lead">Un espace dans Moi, accessible aussi depuis chaque séance. Tu choisis la chaussure et le parcours en notant la séance, et tout se calcule tout seul.</p>
+  <div class="grid" style="margin-top:22px">
+    <div class="card"><span class="tag t4">Chaussures</span><h3>Usure et rotation</h3><p>Photo, modèle, date d'achat et limite (souvent 600 à 800 km). Une jauge se remplit à chaque séance. À 80 %, une alerte ; à 100 %, une petite cérémonie « jeune retraitée ». L'appli te dit aussi quelle paire convient à quelle séance (plaque pour le fractionné, amorti pour le long).</p></div>
+    <div class="card"><span class="tag t4">Tenues</span><h3>Quoi mettre ce matin</h3><p>Tu ranges tes habits par couche (base, chaud, coupe-vent, accessoires). Selon la température et la séance, l'appli compose la tenue : « 3 °C et du vent : collant, manches longues, coupe-vent fin, gants ». Ta tenue porte-bonheur de course est mise de côté.</p></div>
+    <div class="card"><span class="tag t4">Parcours</span><h3>Tes boucles favorites</h3><p>Importe un tracé de ta montre ou dessine-le sur la carte. Distance, dénivelé, surface (route, chemin, piste), éclairé ou non. L'appli propose le bon parcours : « Boucle du parc × 3 pour ta sortie de 50 min ». Tes records par parcours, comme un segment.</p></div>
+    <div class="card"><span class="tag t4">Statistiques</span><h3>Le matos dans Progrès</h3><p>Kilomètres par chaussure, parcours le plus couru, carte de chaleur de tes sorties dans ta ville. Le coût au kilomètre de chaque paire, pour les curieux.</p></div>
+  </div>
+  <p class="sm" style="color:var(--mute);margin-top:14px">La carte des parcours demande un fond de carte en ligne (par exemple OpenStreetMap). Tout le reste fonctionne sans compte.</p>
+</div></section>
+
+<section id="studio"><div class="wrap">
+  <div class="studio">
+    <div>
+      <h2>4 · Studio story : ta semaine ou ta séance en visuel</h2>
+      <p class="mine">Ton idée, développée</p>
+      <p class="lead">Un bouton « Créer ma story » sur chaque séance et chaque semaine. Tu choisis un contenu, un style, et l'image est prête pour Instagram (format 1080 × 1920), avec ou sans ta photo.</p>
+      <div><b>Contenu</b></div>
+      <div class="seg" id="kind" role="group" aria-label="Contenu de la story"><button aria-pressed="true" data-k="seance">Séance</button><button aria-pressed="false" data-k="semaine">Semaine</button><button aria-pressed="false" data-k="record">Record</button><button aria-pressed="false" data-k="course">Avant la course</button></div>
+      <div><b>Style</b></div>
+      <div class="seg" id="style" role="group" aria-label="Style de la story"><button aria-pressed="true" data-s="photo">Photo</button><button aria-pressed="false" data-s="neon">Néon</button><button aria-pressed="false" data-s="mini">Minimal</button><button aria-pressed="false" data-s="bib">Dossard</button></div>
+      <p style="color:var(--mute);font-size:15px">Idées en plus : le tracé du parcours qui se dessine (en vidéo courte), un autocollant « allure moyenne » à poser sur ta propre photo, et un modèle « avant / après » qui compare ton chrono d'il y a 3 mois.</p>
+    </div>
+    <div><div class="sto photo" id="sto" aria-live="polite"></div><p class="lbl" style="color:var(--mute);font-weight:500;font-size:14px">Aperçu · touche un style pour changer</p></div>
+  </div>
+</div></section>
+
+<section id="wow"><div class="wrap">
+  <h2>5 · Autres effets wow</h2>
+  <p class="lead">Des fonctions que les autres applis n'ont pas, ou pas aussi simplement.</p>
+  <div class="ideas">
+    <div class="idea"><h3><span class="ico">👻</span>Duel contre ton ancien toi</h3><p>Pendant ou après une séance, un « fantôme » de toi il y a 4 semaines sur le même parcours : « Tu as 38 s d'avance au km 5 ».</p></div>
+    <div class="idea"><h3><span class="ico">🎽</span>Dossard virtuel</h3><p>Ta course objectif reçoit un dossard avec ton numéro. Il se remplit de tampons à chaque séance clé, et le jour J il devient ton plan de course : allure par kilomètre, où boire, quand accélérer.</p></div>
+    <div class="idea"><h3><span class="ico">🎬</span>Récap du mois, façon « Wrapped »</h3><p>Le 1er du mois, une suite d'écrans animés : kilomètres, séance préférée, jour le plus courageux, chaussure la plus usée. Chaque écran se partage en story.</p></div>
+    <div class="idea"><h3><span class="ico">🏅</span>Médailles</h3><p>Premier 10 km, 4 semaines d'affilée, 100 km avec la même paire, 10 séances de renfo… Une vitrine dans Progrès, une médaille qui tombe quand on la gagne.</p></div>
+    <div class="idea"><h3><span class="ico">🥁</span>Métronome de cadence</h3><p>Un bip discret à 170–180 pas par minute pendant les éducatifs ou les footings, pour travailler la foulée. Le rythme s'ajuste au doigt.</p></div>
+    <div class="idea"><h3><span class="ico">🧭</span>Mode « Je sors courir »</h3><p>Un seul bouton : l'appli choisit la séance du jour, le parcours, la tenue et la chaussure, puis lance un chrono plein écran avec les allures à tenir.</p></div>
+  </div>
+</div></section>
+
+<section id="anims"><div class="wrap">
+  <h2>6 · Animations et transitions du monde de la course</h2>
+  <p class="lead">Courtes (moins d'une seconde), utiles (elles disent ce qui vient de se passer) et coupées si le téléphone demande moins d'animations. Clique sur « Rejouer ».</p>
+  <div class="anim-grid">
+    <div><div class="stage" id="a-lights"><div class="lights"><i></i><i></i><i></i></div><div class="gotext"></div></div><h3>Feux de départ</h3><p class="sm" style="color:var(--mute)">Lancement d'une séance en direct ou du chrono.</p><button class="btn ghost replay" data-a="lights">Rejouer</button></div>
+    <div><div class="stage" id="a-finish"><div class="tape"><i></i><i></i></div><div class="chrono">00:00</div></div><h3>Ruban d'arrivée</h3><p class="sm" style="color:var(--mute)">« C'est fait » : le chrono s'arrête et le ruban casse.</p><button class="btn ghost replay" data-a="finish">Rejouer</button></div>
+    <div><div class="stage" id="a-lane"><div class="pg" id="pgtxt">Aujourd'hui</div><div class="lane"></div></div><h3>Changement d'espace</h3><p class="sm" style="color:var(--mute)">Les couloirs de la piste balaient l'écran entre deux espaces.</p><button class="btn ghost replay" data-a="lane">Rejouer</button></div>
+    <div><div class="stage"><div class="track"><span class="runner"></span></div></div><h3>Chargement</h3><p class="sm" style="color:var(--mute)">Un coureur fait le tour de la piste pendant le calcul du programme.</p></div>
+    <div><div class="stage" id="a-steps"><div class="steps"></div><div style="z-index:1;font-weight:700">Glisse →</div></div><h3>Traces de pas</h3><p class="sm" style="color:var(--mute)">En glissant d'un espace à l'autre, des empreintes suivent le doigt.</p><button class="btn ghost replay" data-a="steps">Rejouer</button></div>
+    <div><div class="stage" id="a-medal"><div class="medalbox"><span class="ribbon"></span><div class="medal" style="margin-top:44px">10K</div></div></div><h3>Médaille</h3><p class="sm" style="color:var(--mute)">Un record ou un objectif atteint : la médaille tombe et tourne.</p><button class="btn ghost replay" data-a="medal">Rejouer</button></div>
+    <div><div class="stage" id="a-ball"><div class="ball"></div><div class="floor"></div></div><h3>Rebond de basket</h3><p class="sm" style="color:var(--mute)">Pour noter un match ou un entraînement de basket.</p><button class="btn ghost replay" data-a="ball">Rejouer</button></div>
+    <div><div class="stage" id="a-odo"><div class="odo">0,0 km</div></div><h3>Compteur qui défile</h3><p class="sm" style="color:var(--mute)">Les kilomètres de la semaine montent comme un chrono.</p><button class="btn ghost replay" data-a="odo">Rejouer</button></div>
+  </div>
+</div></section>
+
+<section id="ordre"><div class="wrap">
+  <h2>Par où commencer</h2>
+  <p class="lead">Je propose trois lots. Les deux premiers se font tout de suite, sans comptes en ligne.</p>
+  <div class="plan" style="margin-top:20px">
+    <div class="card"><span class="num" style="background:var(--ok)">A</span><div><h3>Tout de suite</h3><p>Espace Matos (chaussures, usure, tenues, parcours sans carte), studio story avec les 4 styles, animations sport, bouton Annuler, notation en 3 secondes, check-in du matin.</p><div class="chips"><span>Sans compte</span><span>Visible dès le prochain test</span></div></div></div>
+    <div class="card"><span class="num" style="background:var(--acc)">B</span><div><h3>Ensuite</h3><p>Météo, semaine ratée replanifiée, douleur prise en compte, import de fichiers GPX ou FIT, carte des parcours, duel contre ton ancien toi, dossard virtuel, médailles, récap du mois, métronome.</p><div class="chips"><span>Sans compte</span><span>Météo et carte en ligne</span></div></div></div>
+    <div class="card"><span class="num" style="background:var(--pink)">C</span><div><h3>Avec les comptes et l'appli iPhone</h3><p>Liaison Strava, notifications de rappel, widget d'écran d'accueil, sauvegarde dans le cloud et synchronisation entre appareils.</p><div class="chips"><span>Supabase</span><span>Capacitor</span></div></div></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">MonSport · propositions, saison 2. Maquettes indicatives.</div></footer>
+
+<script>
+// thème transmis par l'hôte
+(function(){const m=new URLSearchParams(location.search).get('m');if(m==='dark'||m==='light')document.documentElement.dataset.theme=m;})();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// jauges d'usure
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.querySelectorAll('.wear i').forEach(i=>i.style.width=i.dataset.w+'%');io.unobserve(e.target)}}),{threshold:.3});
+document.querySelectorAll('.phone').forEach(p=>io.observe(p));
+document.querySelectorAll('.mtabs span').forEach(s=>s.addEventListener('click',()=>{document.querySelectorAll('.mtabs span').forEach(x=>x.classList.toggle('on',x===s))}));
+// check-in
+const ans={};
+function verdict(){const v=document.getElementById('verdict');if(ans.sleep===undefined||ans.legs===undefined)return;
+  const s=ans.sleep+ans.legs, pain=ans.legs===0;
+  if(pain||s<=1){v.style.background='#ff4d4d';v.style.color='#fff';v.innerHTML='🔴 Repos ou 30 min de vélo très facile.<br><span style="font-weight:400;font-size:12.5px">Le fractionné est décalé à samedi.</span>'}
+  else if(s<=3){v.style.background='#f2c14e';v.style.color='#1b1400';v.innerHTML='🟠 Fractionné raccourci : 5 × 400 m au lieu de 8.<br><span style="font-weight:400;font-size:12.5px">Échauffement plus long, écoute tes sensations.</span>'}
+  else{v.style.background='#2fbf71';v.style.color='#fff';v.innerHTML='🟢 Feu vert : 8 × 400 m comme prévu.<br><span style="font-weight:400;font-size:12.5px">Allure cible 4:05/km.</span>'}}
+['sleep','legs'].forEach(id=>document.querySelectorAll('#'+id+' button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#'+id+' button').forEach(x=>{x.setAttribute('aria-pressed',x===b);x.style.background=x===b?['#ff4d4d','#f2c14e','#2fbf71'][+b.dataset.v]:''});
+  ans[id]=+b.dataset.v;verdict();})));
+// studio story
+const trace='M20 150 C 40 90, 90 120, 100 70 S 160 20, 190 60 S 200 140, 150 150 S 60 170, 20 150';
+const C={
+ seance:{k:'Mercredi · Fractionné',n:'8 × 400',row:[['45:12','durée'],['4:03','/km'],['9,6','km']],trace:true},
+ semaine:{k:'Semaine du 14 déc.',n:'38,4 km',row:[['5','séances'],['4 h 50','au total'],['+12 %','vs moyenne']],bar:true},
+ record:{k:'Nouveau record',n:'44:31',row:[['10 km','distance'],['−0:47','sur l\'ancien'],['4:27','/km']],medal:true},
+ course:{k:'10 km de Lyon · dans',n:'J-24',row:[['44:47','objectif'],['4:29','/km'],['8','séances clés']],bib:true}};
+let K='seance',S='photo';
+function render(){const c=C[K],el=document.getElementById('sto');el.className='sto '+S;
+ const dark=S==='mini'?'#15161a':'#fff';
+ let art='';
+ if(S==='bib'||c.bib){art=`<div class="bibcard"><div style="font-size:11px;font-weight:700;letter-spacing:.12em;color:#ff5d8f">${c.k.toUpperCase()}</div><span class="num">${S==='bib'?'1207':c.n}</span><div style="font-size:12px;color:#555">Alex · MonSport</div></div>`}
+ else if(c.trace){art=`<svg class="trace" viewBox="0 0 210 180" style="margin:auto 0;width:100%"><path d="${trace}" stroke="${S==='neon'?'#c6ff3d':S==='mini'?'#3d7bff':'#fff'}" stroke-width="5" class="${reduce?'':'draw'}" ${S==='neon'?'style="filter:drop-shadow(0 0 6px #c6ff3d)"':''}/><circle cx="20" cy="150" r="6" fill="${S==='mini'?'#15161a':'#fff'}"/></svg>`}
+ else if(c.bar){art=`<div style="margin:auto 0;display:flex;align-items:flex-end;gap:6px;height:120px">${[40,0,70,55,0,90,65].map((h,i)=>`<i style="flex:1;height:${Math.max(h,6)}%;border-radius:6px;background:${h?['#3d7bff','#a86bff','#ff8a3d'][i%3]:'#ffffff22'}"></i>`).join('')}</div>`}
+ else if(c.medal){art=`<div style="margin:auto;display:grid;justify-items:center;position:relative"><span class="ribbon"></span><div class="medal" style="margin-top:44px">PR</div></div>`}
+ el.innerHTML=`<div class="in"><div class="brand" style="color:${dark}">MonSport</div>${art}<div style="position:relative;z-index:1"><div class="k">${c.k}</div><div class="n">${S==='bib'&&!c.bib?c.n:c.n}</div><div class="row">${c.row.map(r=>`<div><b>${r[0]}</b><span>${r[1]}</span></div>`).join('')}</div><div style="margin-top:14px;font-size:11px;opacity:.7">par Alex</div></div></div>`;}
+function seg(id,attr,set){document.querySelectorAll('#'+id+' button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.setAttribute('aria-pressed',x===b));set(b.dataset[attr]);render();}))}
+seg('kind','k',v=>K=v);seg('style','s',v=>S=v);render();
+// animations
+function replay(id){const el=document.getElementById(id);el.classList.remove('go');void el.offsetWidth;el.classList.add('go');}
+const A={
+ lights(){const ls=[...document.querySelectorAll('#a-lights i')],t=document.querySelector('#a-lights .gotext');ls.forEach(l=>l.className='');t.textContent='';
+   ls.forEach((l,i)=>setTimeout(()=>{l.className='r';t.textContent=['À vos marques','Prêts…',''][i]},400*i+200));
+   setTimeout(()=>{ls.forEach(l=>l.className='g');t.textContent='PARTEZ !'},1600);},
+ finish(){const c=document.querySelector('#a-finish .chrono');document.getElementById('a-finish').classList.remove('go');let s=0;const end=2851;const st=performance.now();
+   (function f(now){const p=Math.min(1,(now-st)/900);s=Math.round(end*p);c.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');if(p<1)requestAnimationFrame(f);else replay('a-finish');})(st);},
+ lane(){replay('a-lane');const t=document.getElementById('pgtxt');setTimeout(()=>{t.textContent=t.textContent==="Aujourd'hui"?'Semaine':"Aujourd'hui"},500);},
+ steps(){const box=document.querySelector('#a-steps .steps');box.innerHTML='';for(let i=0;i<8;i++){const s=document.createElement('i');s.style.left=(12+i*10)+'%';s.style.top=(i%2?58:38)+'%';s.style.transform='rotate(90deg)';s.style.animationDelay=(i*.09)+'s';box.appendChild(s)}replay('a-steps');},
+ medal(){replay('a-medal')},ball(){replay('a-ball')},
+ odo(){const o=document.querySelector('#a-odo .odo'),st=performance.now();(function f(now){const p=Math.min(1,(now-st)/1100),e=1-Math.pow(1-p,3);o.textContent=(38.4*e).toFixed(1).replace('.',',')+' km';if(p<1)requestAnimationFrame(f)})(st);}};
+document.querySelectorAll('.replay').forEach(b=>b.addEventListener('click',()=>A[b.dataset.a]()));
+const io2=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){Object.values(A).forEach((f,i)=>setTimeout(f,i*250));io2.disconnect()}}),{threshold:.2});
+io2.observe(document.getElementById('anims'));
+</script>
+</body>
+</html>
