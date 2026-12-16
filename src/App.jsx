@@ -13,6 +13,7 @@ import { STARTER_TEMPLATES } from './lib/exercises.js';
 import { useCollection, usePrefs, useWallpaperImage, useSetting } from './ui/hooks.js';
 import { ProgramPage } from './pages/ProgramPage.jsx';
 import { Onboarding } from './pages/Onboarding.jsx';
+import { LearnPage } from './pages/LearnPage.jsx';
 import { ALL_FEATURES, buildProfile, recommendedFeatures } from './lib/profile.js';
 import { buildAutoProgram } from './lib/program.js';
 import { today } from './lib/dates.js';
@@ -35,9 +36,12 @@ const ALL_TABS = [
   { value: 'reglages', label: 'Réglages', icon: Settings },
 ];
 
+// Pages hors barre d'onglets.
+const EXTRA_PAGES = ['apprendre'];
+
 function initialTab() {
   const h = window.location.hash.slice(1);
-  return ALL_TABS.some((t) => t.value === h) ? h : 'sport';
+  return ALL_TABS.some((t) => t.value === h) || EXTRA_PAGES.includes(h) ? h : 'sport';
 }
 
 export function App() {
@@ -49,7 +53,9 @@ export function App() {
   const [editingProfile, setEditingProfile] = useState(false);
   const features = { ...ALL_FEATURES, ...(prefs.features || {}) };
   const TABS = ALL_TABS.filter((x) => !x.feature || features[x.feature]);
-  const current = TABS.some((x) => x.value === tab) ? tab : 'sport';
+  const [mine, saveMine] = useSetting('my_resources');
+  const [backTo, setBackTo] = useState('sport');
+  const current = TABS.some((x) => x.value === tab) || (EXTRA_PAGES.includes(tab) && features.ressources) ? tab : 'sport';
   const sessions = useCollection('sessions');
   const goals = useCollection('goals');
   const templates = useCollection('templates');
@@ -100,6 +106,7 @@ export function App() {
     if (!editingProfile) setPrefs({ onboarding_skipped: true });
     setEditingProfile(false);
   };
+  const openLearn = () => { setBackTo(current); go('apprendre'); };
   const openProfile = () => { setEditingProfile(true); scroller.current?.scrollTo?.(0, 0); };
   const toggleFeature = (id, on) => setPrefs({ features: { ...features, [id]: on } });
   const sportsOn = ['course', features.basket && 'basket', features.muscu && 'muscu'].filter(Boolean);
@@ -109,12 +116,13 @@ export function App() {
     page = <Onboarding initial={editingProfile ? profile?.answers : null} goals={goals} onFinish={finishOnboarding} onSkip={skipOnboarding} />;
   } else if (ready) {
     if (current === 'sport') page = <SportPage sessions={sessions} goals={goals} features={features} profile={profile} program={program} sports={sportsOn} onOpenProfile={openProfile} onOpenProgram={() => go('programme')} />;
-    else if (current === 'programme') page = <ProgramPage program={program} saveProgram={saveProgram} profile={profile} sessions={sessions} goals={goals} features={features} onOpenProfile={openProfile} />;
+    else if (current === 'programme') page = <ProgramPage program={program} saveProgram={saveProgram} profile={profile} sessions={sessions} goals={goals} features={features} onOpenProfile={openProfile} onOpenLearn={features.ressources ? openLearn : null} />;
+    else if (current === 'apprendre') page = <LearnPage profile={profile} mine={mine} saveMine={saveMine} onBack={() => go(backTo === 'apprendre' ? 'sport' : backTo)} />;
     else if (current === 'planning') page = <PlanningPage sessions={sessions} goals={goals} />;
     else if (current === 'objectifs') page = <GoalsPage goals={goals} />;
     else if (current === 'muscu') page = <MuscuPage sessions={sessions} goals={goals} templates={templates} />;
     else page = <SettingsPage prefs={prefs} setPrefs={setPrefs} sessions={sessions} wallImage={wallImage} setWallImage={setWallImage}
-      profile={profile} features={features} onToggleFeature={toggleFeature} onOpenProfile={openProfile} />;
+      profile={profile} features={features} onToggleFeature={toggleFeature} onOpenProfile={openProfile} onOpenLearn={features.ressources ? openLearn : null} />;
   }
 
   return (

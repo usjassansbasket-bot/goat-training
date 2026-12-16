@@ -16,7 +16,7 @@ import { SelectableCardGroup } from '@astryxdesign/core/SelectableCardGroup';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { ArrowLeft, Sparkles } from 'lucide-react';
 import {
-  QUESTIONS, EMPTY_ANSWERS, DAYS, isAnswered, computeLevel, LEVELS, vdotFromAnswers, computePaces,
+  QUESTIONS, EMPTY_ANSWERS, DAYS, isAnswered, hasOther, computeLevel, LEVELS, vdotFromAnswers, computePaces,
   formatPace, formatTime, RACE_LABELS, recommendedFeatures, FEATURES, defaultTarget,
 } from '../lib/profile.js';
 import { TARGETS } from '../lib/program.js';
@@ -140,7 +140,7 @@ function Summary({ answers, target, setTarget, goals }) {
 }
 
 export function Onboarding({ initial, goals = [], onFinish, onSkip }) {
-  const [answers, setAnswers] = useState({ ...EMPTY_ANSWERS, ...(initial || {}) });
+  const [answers, setAnswers] = useState({ ...EMPTY_ANSWERS, ...(initial || {}), autres: { ...(initial?.autres || {}) } });
   const [step, setStep] = useState(0);
   const firstRace = goals.filter((g) => g.date >= new Date().toISOString().slice(0, 10) && g.priority !== 'C').sort((a, b) => a.date.localeCompare(b.date))[0];
   const [target, setTarget] = useState(null);
@@ -179,6 +179,10 @@ export function Onboarding({ initial, goals = [], onFinish, onSkip }) {
           {q.type === 'multi' && <Options q={q} type="multiple" value={answers[q.id] || []} onChange={set} />}
           {q.type === 'days' && <Days value={answers.jours || []} onChange={set} />}
           {q.type === 'reference' && <Reference value={answers.reference} onChange={set} />}
+          {hasOther(q, answers) && (
+            <TextInput label="Précise" placeholder="Dis-nous en quelques mots" value={answers.autres?.[q.id] || ''}
+              onChange={(v) => setAnswers({ ...answers, autres: { ...(answers.autres || {}), [q.id]: v } })} />
+          )}
           <Button label={step === total - 1 ? 'Voir mon profil' : 'Suivant'} variant="primary" size="lg"
             isDisabled={!isAnswered(q, answers)} onClick={() => setStep(step + 1)} />
         </>

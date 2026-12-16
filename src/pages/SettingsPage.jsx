@@ -14,7 +14,7 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import * as store from '../lib/store.js';
-import { Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal } from 'lucide-react';
+import { Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap } from 'lucide-react';
 import { LEVELS, FEATURES, QUESTIONS, recommendedFeatures, formatPace } from '../lib/profile.js';
 import { Slider } from '@astryxdesign/core/Slider';
 import { normalizeWall, shrinkImage } from '../lib/wallpaper.js';
@@ -125,7 +125,7 @@ function WallpaperSettings({ prefs, setPrefs, image, setImage }) {
   );
 }
 
-const answerLabel = (id, v) => QUESTIONS.find((q) => q.id === id)?.options?.find((o) => o.value === v)?.label || '—';
+const answerLabel = (id, v, a) => (v === 'autre' && a?.autres?.[id]) || QUESTIONS.find((q) => q.id === id)?.options?.find((o) => o.value === v)?.label || '—';
 
 function ProfileTile({ profile, onOpenProfile }) {
   if (!profile) {
@@ -138,7 +138,8 @@ function ProfileTile({ profile, onOpenProfile }) {
   }
   const a = profile.answers;
   const rows = [
-    ['Objectif', answerLabel('objectif', a.objectif)],
+    ['Objectif', answerLabel('objectif', a.objectif, a)],
+    a.sexe && a.sexe !== 'non_dit' && ['Sexe', answerLabel('sexe', a.sexe, a).replace(/^Une? /, '')],
     ['Séances / semaine', a.frequence],
     ['Expérience', answerLabel('experience', a.experience)],
     profile.paces && ['VMA estimée', `${String(profile.paces.vma_kmh).replace('.', ',')} km/h`],
@@ -268,12 +269,18 @@ function Demo({ sessions }) {
   );
 }
 
-export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImage, profile, features = {}, onToggleFeature, onOpenProfile }) {
+export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImage, profile, features = {}, onToggleFeature, onOpenProfile, onOpenLearn }) {
   return (
     <VStack gap={5}>
       <Heading level={1}>Réglages</Heading>
       <StorageStatus />
       <ProfileTile profile={profile} onOpenProfile={onOpenProfile} />
+      {onOpenLearn && (
+        <Tile icon={GraduationCap} title="Apprendre">
+          <Text color="secondary">Le mode d'emploi de l'appli, le lexique du coureur et des ressources d'autres auteurs.</Text>
+          <HStack><Button label="Ouvrir" onClick={onOpenLearn} /></HStack>
+        </Tile>
+      )}
       <FeaturesTile profile={profile} features={features} onToggle={onToggleFeature} setPrefs={setPrefs} />
       <Tile icon={Palette} title="Apparence">
         <AccentPicker value={prefs.accent} onChange={(v) => setPrefs({ accent: v })} />

@@ -9,10 +9,16 @@ const pains = Object.entries(PAIN_AREAS).map(([value, label]) => ({ value, label
 // Le questionnaire, décrit une fois : l'écran le parcourt question par question.
 export const QUESTIONS = [
   { id: 'prenom', type: 'text', title: 'Comment tu t\'appelles ?', help: 'Facultatif : juste pour personnaliser l\'accueil.', isOptional: true },
+  { id: 'sexe', type: 'single', title: 'Tu es…', help: 'Sert à te proposer des ressources adaptées. Les allures, elles, se calculent sur tes chronos.', options: [
+    { value: 'femme', label: 'Une femme' },
+    { value: 'homme', label: 'Un homme' },
+    { value: 'non_dit', label: 'Je préfère ne pas le dire' },
+  ] },
   { id: 'sports', type: 'multi', title: 'Quels sports pratiques-tu ?', help: 'La course à pied est au centre de l\'appli pour l\'instant.', options: [
     { value: 'course', label: 'Course à pied' },
     { value: 'basket', label: 'Basket' },
     { value: 'muscu', label: 'Renforcement / muscu' },
+    { value: 'autre', label: 'Autre', isOther: true },
   ] },
   { id: 'experience', type: 'single', title: 'Depuis quand cours-tu ?', options: [
     { value: 'debut', label: 'Je commence ou je reprends', hint: 'Moins de 6 mois de pratique régulière' },
@@ -51,6 +57,7 @@ export const QUESTIONS = [
     { value: 'montre', label: 'Une autre montre GPS' },
     { value: 'cardio', label: 'Une ceinture cardio' },
     { value: 'telephone', label: 'Mon téléphone ou rien' },
+    { value: 'autre', label: 'Autre', isOther: true },
   ] },
   { id: 'objectif', type: 'single', title: 'Ton objectif principal ?', options: [
     { value: 'forme', label: 'Courir régulièrement, être en forme' },
@@ -58,8 +65,9 @@ export const QUESTIONS = [
     { value: 'chrono', label: 'Améliorer mon chrono', hint: '5 km, 10 km' },
     { value: 'longue', label: 'Préparer un semi ou un marathon' },
     { value: 'trail', label: 'Préparer un trail' },
+    { value: 'autre', label: 'Autre', isOther: true },
   ] },
-  { id: 'blessures', type: 'multi', title: 'Une gêne ou une blessure récente ?', help: 'On en tient compte dans les séances proposées.', isOptional: true, options: pains },
+  { id: 'blessures', type: 'multi', title: 'Une gêne ou une blessure récente ?', help: 'On en tient compte dans les séances proposées.', isOptional: true, options: [...pains, { value: 'autre', label: 'Autre', isOther: true }] },
   { id: 'mode', type: 'single', title: 'Comment veux-tu t\'entraîner ?', options: [
     { value: 'auto', label: 'Propose-moi un programme', hint: 'Construit d\'après tes réponses' },
     { value: 'perso', label: 'Je construis mon programme', hint: 'Tu choisis tes séances et ta progression' },
@@ -68,13 +76,20 @@ export const QUESTIONS = [
 ];
 
 export const EMPTY_ANSWERS = {
-  prenom: '', sports: ['course'], experience: null, volume: null, longue: null, frequence: '3',
+  prenom: '', sexe: null, sports: ['course'], experience: null, volume: null, longue: null, frequence: '3',
   jours: [1, 3, 6], connaissances: null, reference: { kind: 'aucune', distance: '10k', time: '', vma: '' },
-  materiel: [], objectif: null, blessures: [], mode: null,
+  materiel: [], objectif: null, blessures: [], mode: null, autres: {},
 };
+
+// La question propose-t-elle « Autre » et est-il choisi ?
+export function hasOther(q, a) {
+  const v = a[q.id];
+  return Boolean(q.options?.some((o) => o.isOther)) && (Array.isArray(v) ? v.includes('autre') : v === 'autre');
+}
 
 // Une question est-elle répondue (ou facultative) ?
 export function isAnswered(q, a) {
+  if (hasOther(q, a) && !String(a.autres?.[q.id] || '').trim()) return false;
   if (q.isOptional) return true;
   const v = a[q.id];
   if (q.type === 'multi' || q.type === 'days') return Array.isArray(v) && v.length > 0;
@@ -207,6 +222,7 @@ export const FEATURES = [
   { id: 'muscu', label: 'Renforcement / muscu', text: 'Onglet Muscu et séances adaptées.' },
   { id: 'basket', label: 'Basket', text: 'Noter des entraînements et matchs de basket.' },
   { id: 'garmin', label: 'Import Garmin', text: 'Importer tes activités depuis un export Garmin Connect.' },
+  { id: 'ressources', label: 'Apprendre', text: 'Vidéos, PDF et articles choisis, guide de l\'appli et lexique.' },
 ];
 
 // Sans profil : tout est visible, comme avant.
@@ -225,6 +241,7 @@ export function recommendedFeatures(a, level = computeLevel(a)) {
     muscu: sports.includes('muscu'),
     basket: sports.includes('basket'),
     garmin: (a.materiel || []).includes('garmin'),
+    ressources: true,
   };
 }
 

@@ -17,7 +17,7 @@ import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Switch } from '@astryxdesign/core/Switch';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { ChevronLeft, ChevronRight, Sparkles, Wrench, Gauge as GaugeIcon, Plus, CalendarRange } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Sparkles, Wrench, Gauge as GaugeIcon, Plus, CalendarRange, GraduationCap } from 'lucide-react';
 import { Tile, BigNumber } from '../ui/Tile.jsx';
 import { WorkoutRow, WorkoutDialog } from '../ui/Workout.jsx';
 import { SessionForm } from '../ui/SessionForm.jsx';
@@ -89,7 +89,7 @@ function defaultPattern(profile) {
   });
 }
 
-function BuilderDialog({ profile, goals, onClose, onCreate, isReplacing }) {
+function BuilderDialog({ profile, goals, onClose, onCreate, isReplacing, onOpenLearn }) {
   const [target, setTarget] = useState(() => initialTarget(profile, goals));
   const [pattern, setPattern] = useState(() => defaultPattern(profile));
   const [weeks, setWeeks] = useState(8);
@@ -105,6 +105,12 @@ function BuilderDialog({ profile, goals, onClose, onCreate, isReplacing }) {
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} purpose="form" width="min(36rem, 100vw)" maxHeight="92dvh">
       <DialogHeader onOpenChange={(o) => !o && onClose()} title="Construire mon programme" subtitle="Ta semaine type, répétée avec la progression choisie" />
       <VStack gap={4} padding={4}>
+        {onOpenLearn && (
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            <Text type="supporting" color="secondary">Besoin d'idées de séances ?</Text>
+            <Button label="Voir les ressources" variant="ghost" size="sm" onClick={onOpenLearn} />
+          </HStack>
+        )}
         <TextInput label="Nom (facultatif)" placeholder="Prépa 10 km de printemps" value={name} onChange={setName} />
         <RaceFields target={target} setTarget={setTarget} goals={goals} />
         <VStack gap={2}>
@@ -163,7 +169,22 @@ function Paces({ paces }) {
   );
 }
 
-export function ProgramPage({ program, saveProgram, profile, sessions, goals, features, onOpenProfile }) {
+function LearnCard({ onOpenLearn, isBuilding }) {
+  if (!onOpenLearn) return null;
+  return (
+    <Card padding={5}>
+      <VStack gap={3}>
+        <HStack gap={2} vAlign="center"><Icon icon={GraduationCap} color="accent" /><Text weight="semibold" size="lg">Apprendre</Text></HStack>
+        <Text color="secondary">{isBuilding
+          ? 'Pour construire ton programme : vidéos, PDF et plans types d\'autres auteurs (FFA, coachs…), ton propre classeur de liens et le lexique.'
+          : 'Vidéos, PDF et articles choisis selon ton profil, et le mode d\'emploi de l\'appli.'}</Text>
+        <HStack><Button label="Ouvrir les ressources" onClick={onOpenLearn} /></HStack>
+      </VStack>
+    </Card>
+  );
+}
+
+export function ProgramPage({ program, saveProgram, profile, sessions, goals, features, onOpenProfile, onOpenLearn }) {
   const t = today();
   const [dialog, setDialog] = useState(null); // 'propose' | 'build'
   const [open, setOpen] = useState(null);
@@ -183,7 +204,8 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
   const dialogs = (
     <>
       {dialog === 'propose' && profile && <ProposeDialog profile={profile} goals={goals} onClose={() => setDialog(null)} onCreate={create} isReplacing={Boolean(program)} />}
-      {dialog === 'build' && <BuilderDialog profile={profile} goals={goals} onClose={() => setDialog(null)} onCreate={create} isReplacing={Boolean(program)} />}
+      {dialog === 'build' && <BuilderDialog profile={profile} goals={goals} onClose={() => setDialog(null)} onCreate={create} isReplacing={Boolean(program)}
+        onOpenLearn={onOpenLearn ? () => { setDialog(null); onOpenLearn(); } : null} />}
     </>
   );
 
@@ -207,6 +229,7 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
             <HStack><Button label="Construire mon programme" onClick={() => setDialog('build')} /></HStack>
           </VStack>
         </Card>
+        <LearnCard onOpenLearn={onOpenLearn} isBuilding />
         {features.allures && profile?.paces && <Paces paces={profile.paces} />}
         {dialogs}
       </VStack>
@@ -260,6 +283,7 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
       </Tile>
 
       {features.allures && profile?.paces && <Paces paces={profile.paces} />}
+      <LearnCard onOpenLearn={onOpenLearn} isBuilding={program.kind === 'perso'} />
 
       <HStack gap={2} wrap="wrap">
         {profile && <Button label="Nouveau programme proposé" onClick={() => setDialog('propose')} />}

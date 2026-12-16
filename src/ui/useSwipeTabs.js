@@ -30,6 +30,7 @@ export function useSwipeTabs(areaRef, contentRef, tabs, current, onChange) {
       if (!fast || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
       const { tabs: list, current: cur, onChange: go } = state.current;
       const i = list.findIndex((x) => x.value === cur);
+      if (i < 0) return; // page hors onglets (Apprendre)
       const next = i + (dx < 0 ? 1 : -1);
       if (next < 0 || next >= list.length) return;
       dir.current = dx < 0 ? 1 : -1;

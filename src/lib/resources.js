@@ -1,0 +1,144 @@
+// Ressources externes (vidéos, PDF, articles d'autres auteurs) et guide de l'appli.
+// Les liens pointent vers les sites de leurs auteurs ; rien n'est copié ici.
+
+export const RESOURCE_TYPES = {
+  video: 'Vidéo',
+  pdf: 'PDF',
+  article: 'Article',
+  podcast: 'Podcast',
+  site: 'Site',
+  outil: 'Outil',
+};
+
+export const SECTIONS = [
+  {
+    id: 'bases',
+    title: 'Bien débuter',
+    text: 'Les fondamentaux : allure, régularité, progression.',
+    items: [
+      { title: 'Courir : les bases de la course à pied', source: 'mobilesport.ch (Office fédéral du sport, Suisse)', type: 'pdf', url: 'https://mobilesport.ch/assets/lbwp-cdn/mobilesport/files/1737733043/mobilesport-athletisme--courir-les-bases-de-la-course-a-pied.pdf' },
+      { title: 'Running et trail : plans et coaching J\'aime courir', source: 'Fédération française d\'athlétisme', type: 'site', url: 'https://www.athle.fr/contenu/pratique-running-coaching/7076' },
+      { title: 'Plan 10 km débutant', source: 'Brooks Running', type: 'pdf', url: 'https://www.brooksrunning.com/on/demandware.static/-/Library-Sites-BrooksRunningShared/fr_FR/v1679284906588/pdf/Training-Plan-10k-Beginner-FR.pdf' },
+    ],
+  },
+  {
+    id: 'plan',
+    title: 'Construire son plan',
+    text: 'Comment s\'organise une préparation, semaine après semaine.',
+    items: [
+      { title: 'Comment fonctionne un plan d\'entraînement', source: 'Decathlon Conseil sport', type: 'article', url: 'https://conseilsport.decathlon.fr/comment-fonctionne-un-plan-dentrainement' },
+      { title: 'Le fonctionnement d\'un plan d\'entraînement', source: 'Campus Coach', type: 'article', url: 'https://www.campus.coach/blog/fonctionnement-plan-dentrainement' },
+      { title: 'Exemples de plans, du 10 km au 100 km', source: 'Fédération française d\'athlétisme', type: 'site', url: 'https://www.athle.fr/contenu/plans-entrainement-exemples/1025' },
+      { title: 'Plan 20 km de Paris (J\'aime courir)', source: 'FFA · 20 km de Paris', type: 'pdf', url: 'https://harmonie-mutuelle.20kmparis.com/wp-content/uploads/2023/08/plan-entrainement-20km.pdf' },
+      { title: 'Plan 10 km confirmé', source: 'Brooks Running', type: 'pdf', url: 'https://www.brooksrunning.com/on/demandware.static/-/Library-Sites-BrooksRunningShared/fr_FR/v1679284906588/pdf/Training-Plan-10k-Advanced-FR.pdf' },
+    ],
+  },
+  {
+    id: 'vma',
+    title: 'VMA et allures',
+    text: 'Mesurer sa VMA et s\'en servir pour régler ses séances.',
+    items: [
+      { title: 'Le test demi-Cooper', source: 'Campus Coach', type: 'article', url: 'https://www.campus.coach/blog/test-demi-cooper' },
+      { title: 'Comment faire un test VMA', source: 'Decathlon Conseil sport', type: 'article', url: 'https://conseilsport.decathlon.fr/comment-faire-un-test-vma' },
+      { title: 'VMA : la calculer et l\'utiliser pour progresser', source: 'Marathons.com', type: 'article', url: 'https://www.marathons.com/fr/conseils/vma-comment-la-calculer-et-l-utiliser-pour-progresser-en-course-a-pied_73y3' },
+      { title: 'La VMA, fiche pratique', source: 'Ministère des Armées', type: 'pdf', url: 'https://emslb.defense.gouv.fr/content/uploads/sites/16/2024/11/vma.pdf' },
+      { title: 'VDOT Running Calculator (Jack Daniels)', source: 'The Run SMART Project · en anglais', type: 'outil', url: 'https://apps.apple.com/app/id973571014' },
+    ],
+  },
+  {
+    id: 'technique',
+    title: 'Technique et échauffement',
+    text: 'Gammes, éducatifs et échauffement avant les séances rapides.',
+    items: [
+      { title: 'Travaillez votre explosivité de pied', source: 'Fédération française d\'athlétisme', type: 'video', url: 'https://www.athle.fr/actualites/en-video-4e-partie-travaillez-votre-explosivite-de-pied/16841' },
+      { title: 'À quoi servent les gammes en course à pied ?', source: 'Campus Coach', type: 'article', url: 'https://www.campus.coach/blog/gammes-en-course-a-pied' },
+      { title: '6 conseils pour bien s\'échauffer', source: 'Decathlon Conseil sport', type: 'article', url: 'https://conseilsport.decathlon.fr/6-conseils-pour-bien-sechauffer-en-course-a-pied' },
+      { title: 'Échauffement et éducatifs : pourquoi ne plus les zapper', source: 'BPM by RunMotion Coach', type: 'podcast', url: 'https://podcast.ausha.co/bpm-by-runmotion-coach/echauffement-educatifs-pourquoi-ne-plus-jamais-les-zapper-avant-de-courir' },
+    ],
+  },
+  {
+    id: 'prevention',
+    title: 'Renforcement et blessures',
+    text: 'Se renforcer pour encaisser l\'entraînement et éviter les blessures.',
+    items: [
+      { title: 'Le décathlon de la prévention des blessures', source: 'Fédération française d\'athlétisme', type: 'video', url: 'https://www.athle.fr/contenu/suivi-medical-outils-pedagogiques/4175' },
+      { title: 'Se muscler pour mieux courir', source: 'Decathlon Conseil sport', type: 'article', url: 'https://conseilsport.decathlon.fr/se-muscler-pour-mieux-courir' },
+      { title: 'Prévenir les blessures : 10 règles', source: 'Campus Coach', type: 'article', url: 'https://www.campus.coach/blog/prevenir-les-blessures-en-course-10-regles' },
+      { title: 'Blessures, renforcement, étirements : un kiné du sport répond', source: 'BPM by RunMotion Coach', type: 'podcast', url: 'https://podcast.ausha.co/bpm-by-runmotion-coach/blessures-renforcement-et-etirements-julien-coudert-kine-du-sport-repond-a-toutes-vos-questions' },
+    ],
+  },
+  {
+    id: 'nutrition',
+    title: 'Nutrition et hydratation',
+    text: 'Manger et boire avant, pendant et après les longues courses.',
+    items: [
+      { title: 'Comment bien préparer son marathon', source: 'Decathlon Conseil sport', type: 'article', url: 'https://conseilsport.decathlon.fr/comment-bien-preparer-son-marathon' },
+      { title: 'Plan nutrition marathon', source: 'Campus Coach', type: 'article', url: 'https://www.campus.coach/blog/plan-nutrition-marathon' },
+      { title: 'Bien s\'hydrater pendant un marathon', source: 'Ville de Paris', type: 'article', url: 'https://www.paris.fr/pages/les-secrets-pour-bien-s-hydrater-lors-du-marathon-de-paris-2026-34440' },
+    ],
+  },
+  {
+    id: 'femmes',
+    title: 'Sportives : cycle et performance',
+    text: 'Comprendre le cycle menstruel et adapter son entraînement.',
+    items: [
+      { title: 'Cycle menstruel, périnée, puberté : les leviers de performance de la sportive', source: 'Ministère des Sports', type: 'site', url: 'https://www.sports.gouv.fr/cycle-menstruel-perinee-puberte-les-leviers-de-performance-de-la-sportive-9946' },
+      { title: 'Guide Cycles menstruels', source: 'Ligue féminine de handball · La Culotte Rouge', type: 'pdf', url: 'https://ligue-feminine-handball.fr/app/uploads/2024/05/Guide-Cycles-Menstruels-VF.pdf' },
+      { title: 'Le cycle menstruel en infographie', source: 'Swiss Olympic', type: 'pdf', url: 'https://www.swissolympic.ch/dam/jcr:691af3ab-5a1c-4398-b92a-3868c1a4febf/Infografik_Zyklus_f.pdf' },
+    ],
+  },
+];
+
+// Ordre des rubriques selon le profil : ce qui sert le plus en premier.
+export function rankSections(profile) {
+  const a = profile?.answers || {};
+  const score = {};
+  SECTIONS.forEach((s, i) => { score[s.id] = -i * 0.01; });
+  const bump = (id, n) => { score[id] += n; };
+  if (profile?.level === 'debutant') { bump('bases', 5); bump('prevention', 2); }
+  if (a.mode === 'perso') { bump('plan', 6); bump('vma', 3); }
+  if (a.connaissances === 'novice') bump('bases', 3);
+  if (a.connaissances === 'avance') bump('vma', 1);
+  if (a.objectif === 'chrono') { bump('vma', 4); bump('technique', 2); }
+  if (a.objectif === 'longue' || a.objectif === 'trail') { bump('nutrition', 3); bump('plan', 2); }
+  if ((a.blessures || []).length) bump('prevention', 5);
+  if (a.sexe === 'femme') bump('femmes', 4);
+  return [...SECTIONS].sort((x, y) => score[y.id] - score[x.id]);
+}
+
+// Lien saisi par l'athlète : http(s) seulement.
+export function cleanUrl(str) {
+  const v = String(str || '').trim();
+  if (!v) return null;
+  try {
+    const u = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+// Le guide de l'appli : comment chaque partie marche, en mots simples.
+export const APP_GUIDE = [
+  { title: 'La charge d\'une séance', text: 'Charge = durée en minutes × effort ressenti (de 1 à 10). Un footing de 40 min à 3/10 vaut 120 ; un fractionné de 50 min à 8/10 vaut 400. C\'est ce chiffre qu\'on additionne dans les graphiques.' },
+  { title: 'La jauge de forme', text: 'Elle compare ta charge des 7 derniers jours à ta moyenne par semaine sur les 4 semaines d\'avant. Sous 80 % : semaine allégée. Entre 80 et 130 % : équilibrée. Au-dessus : forte hausse, attention à la fatigue.' },
+  { title: 'Ton niveau et tes allures', text: 'Le niveau vient de tes réponses (ancienneté, kilomètres, sortie longue, vocabulaire). Les allures viennent d\'un chrono ou de ta VMA, avec le modèle de Jack Daniels (VDOT) : footing, seuil, allure 10 km, VMA…' },
+  { title: 'Le programme proposé', text: 'Il commence par une phase de fondation (côtes, fartlek), puis une phase de développement (fractionné, seuil, allure course). Toutes les 4 semaines, une semaine allégée. La dernière semaine est un affûtage : moins de volume pour arriver frais.' },
+  { title: 'Construire ton programme', text: 'Tu choisis le type et la durée de chaque jour de ta semaine type, puis une progression (+5 % ou +10 % par semaine). L\'appli répète la semaine jusqu\'à ta course. Chaque séance se modifie ensuite à la main.' },
+  { title: 'Séance faite ou pas faite', text: 'Quand tu notes une séance de course le même jour qu\'une séance prévue, elle est cochée. L\'assiduité, c\'est la part des séances prévues jusqu\'à aujourd\'hui que tu as faites.' },
+  { title: 'Les objectifs A, B et C', text: 'A : la course de la saison. B : une course importante. C : une course pour le plaisir ou de préparation. Les objectifs A et B proches allègent les séances de muscu proposées.' },
+  { title: 'La séance de muscu proposée', text: 'Elle suit tes modèles à tour de rôle. Une douleur forte remplace l\'exercice, une légère baisse la charge de 30 %. Si la dernière séance était complète et pas trop dure, on ajoute 2,5 kg.' },
+  { title: 'Les options', text: 'Dans Réglages → Fonctionnalités, active seulement ce qui t\'intéresse. Les onglets et les cartes de l\'accueil suivent. « Revenir aux réglages recommandés » remet les choix calculés d\'après ton profil.' },
+];
+
+export const GLOSSARY = [
+  ['Footing', 'Course lente, en aisance : tu peux parler en phrases complètes.'],
+  ['Sortie longue', 'La séance la plus longue de la semaine, à allure tranquille.'],
+  ['Fractionné', 'Alternance de portions rapides et de récupérations.'],
+  ['Fartlek', 'Fractionné au ressenti, sans allure imposée.'],
+  ['Seuil', 'Allure soutenue que l\'on peut tenir environ une heure en course.'],
+  ['VMA', 'Vitesse maximale aérobie : la vitesse que l\'on tient environ 6 minutes.'],
+  ['Allure spécifique', 'L\'allure prévue le jour de la course.'],
+  ['Affûtage', 'Baisse du volume avant une course pour arriver reposé.'],
+  ['Effort ressenti (RPE)', 'Ta note de 1 (très facile) à 10 (maximal) pour une séance.'],
+];
