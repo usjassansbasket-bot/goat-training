@@ -95,7 +95,7 @@ export function LearnPage({ profile, mine, saveMine, onBack }) {
       )}
 
       {view === 'guide' && (
-        <Tile icon={BookOpen} title="Comment marche MonSport">
+        <Tile icon={BookOpen} title="Comment marche GOAT Training">
           <VStack gap={2}>
             {APP_GUIDE.map((g, i) => (
               <Collapsible key={g.title} label={g.title} defaultIsOpen={i === 0}>

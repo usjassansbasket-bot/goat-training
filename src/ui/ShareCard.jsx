@@ -63,7 +63,7 @@ function drawArt(c, d, style, ink, accent) {
     fit(c, (d.race || d.kicker || '').toUpperCase(), 800, 44, bw - 140); c.fillText((d.race || d.kicker || '').toUpperCase(), W / 2, y + 110);
     c.fillStyle = '#111';
     fit(c, String(d.bibNumber || d.big), 800, 300, bw - 100); c.fillText(String(d.bibNumber || d.big), W / 2, y + 390);
-    c.fillStyle = '#555'; c.font = `600 40px ${FONT}`; c.fillText(`${d.name || 'MonSport'}`, W / 2, y + 480);
+    c.fillStyle = '#555'; c.font = `600 40px ${FONT}`; c.fillText(`${d.name || 'GOAT Training'}`, W / 2, y + 480);
     c.textAlign = 'left';
     return;
   }
@@ -115,7 +115,7 @@ async function draw(canvas, d, style, image) {
   const ink = style === 'mini' ? '#15161a' : '#fff';
   const accent = style === 'neon' ? '#c6ff3d' : style === 'mini' ? '#3d7bff' : '#fff';
 
-  c.fillStyle = ink; c.font = `800 46px ${FONT}`; c.fillText('MonSport', 90, 150);
+  c.fillStyle = ink; c.font = `800 46px ${FONT}`; c.fillText('GOAT Training', 90, 150);
   drawArt(c, d, style, ink, accent);
 
   let y = H - 640;
@@ -153,7 +153,7 @@ async function draw(canvas, d, style, image) {
     }
   }
   c.fillStyle = ink; c.globalAlpha = 0.65; c.font = `500 34px ${FONT}`;
-  c.fillText(d.name ? `par ${d.name} · Fait avec MonSport` : 'Fait avec MonSport', 90, H - 90); c.globalAlpha = 1;
+  c.fillText(d.name ? `par ${d.name} · Fait avec GOAT Training` : 'Fait avec GOAT Training', 90, H - 90); c.globalAlpha = 1;
 }
 
 export function ShareCard({ contents, initial, image, onClose }) {

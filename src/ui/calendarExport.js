@@ -3,7 +3,7 @@
 // et l'iPhone propose « Ajouter tous les événements ».
 import { buildICS } from '../lib/planning.js';
 
-export async function exportToCalendar(items, { name = 'MonSport', fileName = 'monsport.ics' } = {}) {
+export async function exportToCalendar(items, { name = 'GOAT Training', fileName = 'goat-training.ics' } = {}) {
   if (!items.length) return { ok: false, reason: 'Rien à envoyer : aucune séance à venir.' };
   const ics = buildICS(items, { calName: name });
   const file = new File([ics], fileName, { type: 'text/calendar' });
@@ -34,5 +34,5 @@ export async function exportToCalendar(items, { name = 'MonSport', fileName = 'm
 export const toCalItem = (it) => ({
   key: it.key, date: it.date, time: it.time || null, duration: it.duration || 45,
   title: `${it.title}${it.duration ? ` · ${it.duration >= 60 ? `${Math.floor(it.duration / 60)} h ${String(it.duration % 60).padStart(2, '0')}` : `${it.duration} min`}` : ''}`,
-  details: [it.details || it.workout?.details, 'Planifié avec MonSport'].filter(Boolean).join('\n'),
+  details: [it.details || it.workout?.details, 'Planifié avec GOAT Training'].filter(Boolean).join('\n'),
 });

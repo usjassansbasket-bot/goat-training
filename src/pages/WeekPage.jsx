@@ -193,7 +193,7 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
   const addEvent = (date, time) => setEvent({ date, start: time || '18:00', end: time ? `${String(Math.min(23, Number(time.slice(0, 2)) + 1)).padStart(2, '0')}:${time.slice(3)}` : '19:00' });
 
   const sendToCalendar = async (items, label) => {
-    const res = await exportToCalendar(items.map(toCalItem), { name: 'MonSport', fileName: `monsport-${label}.ics` });
+    const res = await exportToCalendar(items.map(toCalItem), { name: 'GOAT Training', fileName: `goat-training-${label}.ics` });
     if (res.ok) showToast({ text: 'Fichier prêt : choisis « Calendrier » pour l\'ajouter.' });
     else if (res.reason) showToast({ text: res.reason, ms: 6000 });
   };

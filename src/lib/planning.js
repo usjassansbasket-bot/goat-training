@@ -138,8 +138,8 @@ const fold = (line) => {
  * Fichier .ics des séances : heure locale « flottante » (comme dans l'appli) si l'heure est connue,
  * sinon un événement sur la journée. items : { key, date, time?, duration?, title, details? }.
  */
-export function buildICS(items, { calName = 'MonSport', now = new Date() } = {}) {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MonSport//Planning//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${esc(calName)}`];
+export function buildICS(items, { calName = 'GOAT Training', now = new Date() } = {}) {
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GOAT-Training//Planning//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${esc(calName)}`];
   for (const it of items) {
     lines.push('BEGIN:VEVENT', `UID:${esc(it.key)}@monsport`, `DTSTAMP:${stamp(now)}`);
     const s = toMin(it.time);

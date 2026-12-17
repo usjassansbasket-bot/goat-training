@@ -1,7 +1,7 @@
 {
   "name": "monsport",
   "version": "1.0.0",
-  "description": "MonSport : suivi de course, basket et musculation (PWA).",
+  "description": "GOAT Training : suivi de course, basket et musculation (PWA).",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
