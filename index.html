@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#17151B" />
+    <meta name="theme-color" content="#1F212A" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="GOAT Training" />
@@ -27,12 +27,17 @@
       #root h2, #root h3 { letter-spacing: -0.02em; font-weight: 650; }
       [data-astryx-theme] { --font-family-body: "Plus Jakarta Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; --font-family-heading: "Plus Jakarta Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
       #root { font-feature-settings: "ss01", "cv11"; }
-      html[data-astryx-scheme="dark"] .astryx-card[data-variant="default"], html:not([data-astryx-scheme]) .astryx-card[data-variant="default"] { background-color: rgba(44,40,50,.62); background-image: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.015) 45%, rgba(255,255,255,0)); border-color: rgba(255,255,255,.09); backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 14px 34px rgba(0,0,0,.28); }
+      html[data-astryx-scheme="dark"] .astryx-card[data-variant="default"], html:not([data-astryx-scheme]) .astryx-card[data-variant="default"] { background-color: rgba(46,49,62,.72); background-image: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.015) 45%, rgba(255,255,255,0)); border-color: rgba(255,255,255,.09); backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 14px 34px rgba(0,0,0,.28); }
       html[data-astryx-scheme="light"] .astryx-card[data-variant="default"] { box-shadow: 0 1px 2px rgba(16,20,30,.04), 0 6px 20px rgba(16,20,30,.05); }
-      html[data-astryx-scheme="dark"] #root, html:not([data-astryx-scheme]) #root { background: radial-gradient(90% 45% at 15% -5%, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent 65%), radial-gradient(80% 40% at 100% 35%, rgba(255,140,60,.16), transparent 70%), radial-gradient(90% 45% at 0% 100%, rgba(150,90,255,.14), transparent 70%), var(--color-background-body); background-attachment: fixed; }
+      html[data-astryx-scheme="dark"] #root, html:not([data-astryx-scheme]) #root { background: radial-gradient(90% 45% at 15% -5%, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent 65%), radial-gradient(80% 40% at 100% 45%, color-mix(in srgb, var(--color-accent) 12%, transparent), transparent 70%), var(--color-background-body); background-attachment: fixed; }
       button { -webkit-tap-highlight-color: transparent; }
-      .ms-light { color-scheme: light; --color-background-card: #FFFFFF; --color-background-surface: #FFFFFF; --color-background-muted: #ECEEF3; --color-border: #12141A12; --color-border-emphasized: #DADDE5; --color-text-primary: #12141A; --color-text-secondary: #5E6472; --color-icon-primary: #12141A; --color-icon-secondary: #5E6472; color: #12141A; }
+      .ms-light { color-scheme: light; --color-background-card: #FFFFFF; --color-background-surface: #FFFFFF; --color-background-muted: #ECEEF3; --color-border: #12141A12; --color-border-emphasized: #DADDE5; --color-text-primary: #12141A; --color-text-secondary: #5E6472; --color-icon-primary: #12141A; --color-icon-secondary: #5E6472; --color-neutral: #0000000F; --color-border-control: #B9BFCC; color: #12141A; }
       .ms-light .astryx-card[data-variant="default"] { background-color: #FFFFFF !important; border-color: transparent !important; backdrop-filter: none !important; background-image: none !important; box-shadow: 0 10px 30px rgba(0,0,0,.28) !important; }
+      .ms-accent { --color-background-card: var(--color-accent); --color-background-muted: rgba(255,255,255,.16); --color-neutral: rgba(255,255,255,.18); --color-border: rgba(255,255,255,.18); --color-text-primary: #FFFFFF; --color-text-secondary: rgba(255,255,255,.78); --color-text-accent: #FFFFFF; --color-icon-primary: #FFFFFF; --color-icon-secondary: rgba(255,255,255,.8); color: #fff; }
+      .ms-accent .astryx-card[data-variant="default"] { background-color: var(--color-accent) !important; background-image: radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,.22), transparent 60%) !important; border-color: transparent !important; backdrop-filter: none !important; box-shadow: 0 14px 34px color-mix(in srgb, var(--color-accent) 40%, transparent) !important; }
+      .ms-accent .astryx-card [style*="color-mix"] { background: rgba(255,255,255,.2) !important; color: #fff !important; }
+      .ms-accent .ms-pill { background: #FFFFFF !important; color: #14161C !important; }
+      .ms-big { letter-spacing: -0.045em; }
       .ms-hero { color: #fff; background: radial-gradient(120% 120% at 0% 0%, rgba(255,255,255,.22), transparent 55%), linear-gradient(135deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 40%, #8b5cf6)); box-shadow: 0 12px 30px color-mix(in srgb, var(--color-accent) 35%, transparent); }
       [data-ms-press]:active, .astryx-card button:active { transform: scale(.98); }
       @keyframes ms-pop { from { opacity: 0; transform: scale(.6) translateY(12px); } to { opacity: 1; transform: none; } }

@@ -25,7 +25,7 @@ import { formatDay, formatShort, diffDays } from '../lib/dates.js';
 const kmh = (v) => `${String(v).replace('.', ',')} km/h`;
 const LV = { ok: '#2fbf71', orange: '#f2a93b', rouge: '#ff5d6e' };
 const Pill = ({ color, children }) => (
-  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: `${color}22`, color }}>{children}</span>
+  <span className="ms-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: `${color}22`, color }}>{children}</span>
 );
 
 // ---------- Niveau estimé ----------
@@ -47,7 +47,7 @@ export function LevelTile({ sessions, profile, saveProfile, program, saveProgram
     setDone(true);
   };
   return (
-    <Tile icon={Gauge} title="Mon niveau" aside="d'après tes sorties">
+    <Tile tone="accent" icon={Gauge} title="Mon niveau" aside="d'après tes sorties">
       <VStack gap={4}>
         <HStack gap={4} vAlign="end" wrap="wrap">
           <VStack gap={0}>

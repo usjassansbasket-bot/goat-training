@@ -5,15 +5,15 @@ import type {TokenValue} from '@astryxdesign/core/theme';
 
 export const monsportTokens: Record<string, TokenValue> = {
   // Fonds
-  '--color-background-body': ['#F2F3F7', '#17151B'],
-  '--color-background-surface': ['#FFFFFF', '#211F27'],
-  '--color-background-card': ['#FFFFFF', '#221F28'],
-  '--color-background-popover': ['#FFFFFF', '#28252F'],
-  '--color-background-muted': ['#ECEEF3', '#2E2B35'],
+  '--color-background-body': ['#F2F3F7', '#1F212A'],
+  '--color-background-surface': ['#FFFFFF', '#282B36'],
+  '--color-background-card': ['#FFFFFF', '#2A2D38'],
+  '--color-background-popover': ['#FFFFFF', '#30333F'],
+  '--color-background-muted': ['#ECEEF3', '#363946'],
 
   // Texte
   '--color-text-primary': ['#12141A', '#F4F5F8'],
-  '--color-text-secondary': ['#636978', '#A6A1AD'],
+  '--color-text-secondary': ['#636978', '#A3A8B6'],
   '--color-text-disabled': ['#9CA2AF', '#555B69'],
   '--color-icon-primary': ['#12141A', '#F4F5F8'],
   '--color-icon-secondary': ['#5E6472', '#8C92A1'],
