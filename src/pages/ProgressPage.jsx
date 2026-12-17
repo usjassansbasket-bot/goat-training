@@ -69,7 +69,7 @@ function History({ sessions, sports, onOpen }) {
   );
 }
 
-export function ProgressPage({ sessions, goals, features, profile, sports, section: initialSection, program, gear, wallImage }) {
+export function ProgressPage({ sessions, goals, features, profile, sports, section: initialSection, program, gear, saveGear, wallImage }) {
   const t = todayFn();
   const tabs = [features.stats && 'charge', features.objectifs && 'objectifs', 'seances'].filter(Boolean);
   const [section, setSection] = useState(tabs.includes(initialSection) ? initialSection : tabs[0]);
@@ -80,7 +80,7 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
   const [bib, setBib] = useState(false);
   const [recap, setRecap] = useState(null);
   const [story, setStory] = useState(null);
-  const medals = earnedMedals(sessions, gear);
+  const medals = earnedMedals(sessions, { gear, profile, program, today: t });
   const won = medals.filter((m) => m.date).sort((a, b) => b.date.localeCompare(a.date));
   const name = profile?.answers?.prenom || '';
   const prevMonth = addMonths(startOfMonth(t), -1);
@@ -127,7 +127,7 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
             <Text color="inherit" style={{ opacity: 0.9 }}>Tes chiffres en écrans animés, à partager en story.</Text>
             <HStack gap={2} wrap="wrap">
               {months.map((m) => (
-                <button key={m} type="button" onClick={() => setRecap(monthRecap(sessions, m, gear))}
+                <button key={m} type="button" onClick={() => setRecap(monthRecap(sessions, m, gear, { goals, medals }))}
                   style={{ minHeight: 44, padding: '0 16px', borderRadius: 14, border: 0, background: m === prevMonth ? '#fff' : 'rgba(255,255,255,.2)', color: m === prevMonth ? '#14266b' : '#fff', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>
                   {`${monthName(m).replace(/^./, (c) => c.toUpperCase())}${m === startOfMonth(t) ? ' (en cours)' : ''}`}
                 </button>
@@ -138,14 +138,19 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
       )}
 
       <Tile icon={Award} title="Médailles" aside={`${won.length} sur ${medals.length}`}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: 12 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 14 }}>
           {[...won, ...medals.filter((m) => !m.date)].map((m) => (
-            <button key={m.id} type="button" disabled={!m.date} onClick={() => setStory({ record: storyRecord(sessions, m, name) })}
+            <button key={m.base} type="button" disabled={!m.date} onClick={() => setStory({ record: storyRecord(sessions, m, name) })}
               aria-label={`${m.name} : ${m.date ? `gagnée le ${formatShort(m.date)}` : m.desc}`}
               style={{ all: 'unset', cursor: m.date ? 'pointer' : 'default', display: 'grid', justifyItems: 'center', gap: 4, textAlign: 'center' }}>
               <Medal short={m.short} size={54} isLocked={!m.date} />
               <Text size="xsm" weight="semibold">{m.name}</Text>
-              <Text size="3xs" color="secondary">{m.date ? formatShort(m.date) : m.desc}</Text>
+              {m.levels > 1 && (
+                <div aria-hidden="true" style={{ display: 'flex', gap: 3 }}>
+                  {Array.from({ length: m.levels }, (_, i) => <span key={i} style={{ width: 8, height: 8, borderRadius: 8, background: i < m.level ? '#f2c14e' : 'var(--color-background-muted)' }} />)}
+                </div>
+              )}
+              <Text size="3xs" color="secondary">{m.date ? (m.next || formatShort(m.date)) : m.desc}</Text>
             </button>
           ))}
         </div>
@@ -172,7 +177,7 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
       {section === 'seances' && <Card padding={4}><History sessions={sessions} sports={sports} onOpen={setEdit} /></Card>}
 
       <SessionForm isOpen={Boolean(edit)} initial={edit} sessions={sessions} onClose={() => setEdit(null)} sports={sports} />
-      {bib && race && <Bib goal={race} profile={profile} program={program} sessions={sessions} today={t} wallImage={wallImage} onClose={() => setBib(false)} />}
+      {bib && race && <Bib goal={race} profile={profile} program={program} sessions={sessions} today={t} wallImage={wallImage} gear={gear} saveGear={saveGear} onClose={() => setBib(false)} />}
       {recap && <Recap recap={recap} onClose={() => setRecap(null)} onShare={() => { setStory({ mois: storyMois(recap, name), record: storyRecord(sessions, null, name) }); setRecap(null); }} />}
       {story && <ShareCard contents={story} initial={Object.keys(story)[0]} image={wallImage} onClose={() => setStory(null)} />}
     </VStack>

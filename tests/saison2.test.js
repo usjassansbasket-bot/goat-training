@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { shoeWear, suggestShoe, outfitFor, genericOutfit, suggestRoute, routeRecord, project, simplify } from '../src/lib/gear.js';
+import { shoeWear, suggestShoe, suggestRoute, routeRecord, project, simplify } from '../src/lib/gear.js';
 import { parseGPX, parseTCX, parseFIT, splits, haversine } from '../src/lib/track.js';
 import { checkinLevel, adaptItem, replanMissed, comparePast, duelText, racePlan, bibNumber, hardYesterday } from '../src/lib/adapt.js';
 import { earnedMedals, monthRecap } from '../src/lib/medals.js';
@@ -22,24 +22,6 @@ describe('chaussures', () => {
     expect(suggestShoe(shoes, sessions, 'fractionne').id).toBe('b');
     expect(suggestShoe(shoes, sessions, 'sortie_longue').id).toBe('a');
     expect(suggestShoe([], sessions, 'footing')).toBeNull();
-  });
-});
-
-describe('tenues', () => {
-  const clothes = [
-    { id: 1, name: 'T-shirt', layer: 'haut', min: 12, max: 40 },
-    { id: 2, name: 'Manches longues', layer: 'haut', min: -10, max: 14 },
-    { id: 3, name: 'Coupe-vent', layer: 'vent', min: -20, max: 25 },
-    { id: 4, name: 'Gants', layer: 'mains', min: -20, max: 6 },
-  ];
-  it('compose la tenue selon le ressenti', () => {
-    expect(outfitFor(clothes, 2, {}).map((c) => c.name)).toEqual(['Manches longues']);
-    expect(outfitFor(clothes, -6, { wind: true }).map((c) => c.name)).toEqual(['Manches longues', 'Coupe-vent', 'Gants']);
-    expect(outfitFor(clothes, 18, {}).map((c) => c.name)).toEqual(['T-shirt']);
-  });
-  it('donne un conseil sans armoire', () => {
-    expect(genericOutfit(-2)).toContain('Gants');
-    expect(genericOutfit(20)).toContain('Short');
   });
 });
 
@@ -200,12 +182,32 @@ describe('duel, dossard, plan de course', () => {
 describe('médailles et récap', () => {
   const ss = [];
   for (let w = 0; w < 6; w++) ss.push(run(`2026-${w < 2 ? '11' : '12'}-${String(w < 2 ? 16 + w * 7 : 1 + (w - 2) * 7).padStart(2, '0')}`, 6 + w, 35 + w * 5));
-  it('médailles gagnées', () => {
-    const m = Object.fromEntries(earnedMedals(ss, null).map((x) => [x.id, x.date]));
-    expect(m['5k']).toBe('2026-11-16');
-    expect(m['10k']).toBe('2026-12-15');
-    expect(m.serie4).toBeTruthy();
-    expect(m.semi).toBeNull();
+  it('médailles gagnées, avec paliers', () => {
+    const m = Object.fromEntries(earnedMedals(ss, {}).map((x) => [x.base, x]));
+    expect(m.distance.id).toBe('distance-10K');
+    expect(m.distance.date).toBe('2026-12-15');
+    expect(m.distance.next).toBe('Prochain palier : semi');
+    expect(m.regulier.level).toBeGreaterThanOrEqual(1);
+    expect(m.record_parcours.date).toBeNull();
+  });
+  it('record sur un parcours déjà couru', () => {
+    const r = [
+      { ...run('2026-12-01', 8, 44), route_id: 'r' },
+      { ...run('2026-12-08', 8, 42), route_id: 'r' },
+    ];
+    const m = Object.fromEntries(earnedMedals(r, {}).map((x) => [x.base, x.date]));
+    expect(m.record_parcours).toBe('2026-12-08');
+  });
+  it('mieux que prévu et semaine parfaite', () => {
+    const race = { ...run('2026-12-06', 10, 40), subtype: 'competition' };
+    const fast = Object.fromEntries(earnedMedals([race], { profile: { paces: { vdot: 45 } } }).map((x) => [x.base, x.date]));
+    expect(fast.mieux_que_prevu).toBe('2026-12-06');
+    const program = { workouts: [
+      { id: 'a', date: '2026-12-07', subtype: 'footing' }, { id: 'b', date: '2026-12-10', subtype: 'seuil' },
+    ] };
+    const done = [{ ...run('2026-12-07', 8, 45), workout_id: 'a' }, { ...run('2026-12-10', 9, 45), workout_id: 'b' }];
+    const p = Object.fromEntries(earnedMedals(done, { program, today: '2026-12-16' }).map((x) => [x.base, x.date]));
+    expect(p.semaine_parfaite).toBe('2026-12-10');
   });
   it('récap du mois', () => {
     const r = monthRecap(ss, '2026-12-16', null);
@@ -214,5 +216,70 @@ describe('médailles et récap', () => {
     expect(r.km).toBe(8 + 9 + 10 + 11);
     expect(r.kmChange).toBe(Math.round(((38 - 13) / 13) * 100));
     expect(r.longest.distance_km).toBe(11);
+  });
+});
+
+describe('séance du programme notée', () => {
+  it('workout_id valide la bonne séance même si une autre course existe le même jour', async () => {
+    const { programStatus } = await import('../src/lib/program.js');
+    const program = { workouts: [{ id: 'w1', date: '2026-12-16', subtype: 'footing', duration_min: 50 }] };
+    const sessions = [
+      { id: 'a', sport: 'course', date: '2026-12-16', duration_min: 30 },
+      { id: 'b', sport: 'course', date: '2026-12-16', duration_min: 50, workout_id: 'w1' },
+    ];
+    const st = programStatus(program, sessions, '2026-12-16');
+    expect(st.items[0].session.id).toBe('b');
+  });
+});
+
+describe('tampons du dossard', () => {
+  it('compte les séances clés déjà faites hors programme', async () => {
+    const { bibStamps } = await import('../src/lib/adapt.js');
+    const sessions = [
+      { id: 'x', sport: 'course', subtype: 'fractionne', date: '2026-12-01' },
+      { id: 'y', sport: 'course', subtype: 'footing', date: '2026-12-02' },
+      { id: 'z', sport: 'course', subtype: 'sortie_longue', date: '2026-09-01' },
+    ];
+    const program = { workouts: [{ id: 'w1', date: '2026-12-20', subtype: 'seuil' }] };
+    const st = bibStamps(program, sessions, '2026-12-16', '2027-01-09');
+    expect(st.map((s) => [s.date, s.done])).toEqual([['2026-12-01', true], ['2026-12-20', false]]);
+  });
+});
+
+describe('mode Simple / Complet', () => {
+  it('range les options de détail en Simple et les montre en Complet', async () => {
+    const { applyMode, recommendedFeatures } = await import('../src/lib/profile.js');
+    const f = applyMode({ programme: true, stats: true, matos: true }, 'simple');
+    expect(f).toMatchObject({ programme: true, stats: false, matos: false, forme: false });
+    expect(applyMode(f, 'complet')).toMatchObject({ stats: true, matos: true, allures: true });
+    const a = { sports: ['course'], mode: 'auto', affichage: 'simple', experience: 'debutant' };
+    expect(recommendedFeatures(a)).toMatchObject({ programme: true, stats: false, conseils: true });
+  });
+});
+
+describe('récap retravaillé', () => {
+  it('meilleure semaine et objectif du mois suivant', () => {
+    const ss = [run('2026-11-03', 8, 45), run('2026-11-05', 10, 55), run('2026-11-20', 6, 35)];
+    const r = monthRecap(ss, '2026-11-10', null, { goals: [{ name: '10 km de Lyon', date: '2027-01-09' }] });
+    expect(r.bestWeek.km).toBe(18);
+    expect(r.nextGoal.month).toBe('décembre');
+    expect(r.nextGoal.title).toBe('Préparer 10 km de Lyon');
+    const r2 = monthRecap(ss, '2026-11-10', null, {});
+    expect(r2.nextGoal.title).toBe('25 km de course');
+  });
+});
+
+describe('plan de course avec dénivelé', () => {
+  it('ralentit dans la côte et garde le temps visé', async () => {
+    const { racePlan, elevationPerKm } = await import('../src/lib/adapt.js');
+    // 3 km : plat, côte de 40 m, descente de 40 m
+    const pts = [[45, 5, 100, 0, 0], [45, 5, 100, 0, 1000], [45, 5, 140, 0, 2000], [45, 5, 100, 0, 3000]];
+    const el = elevationPerKm(pts, 3);
+    expect(el).toEqual([{ up: 0, down: 0 }, { up: 40, down: 0 }, { up: 0, down: 40 }]);
+    const plan = racePlan(3, 900, el);
+    expect(plan[1].pace).toBeGreaterThan(plan[0].pace);
+    expect(plan[2].pace).toBeLessThan(plan[0].pace);
+    expect(plan[2].at).toBe(900);
+    expect(plan[1].note).toContain('Côte');
   });
 });

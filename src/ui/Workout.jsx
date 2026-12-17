@@ -31,11 +31,11 @@ export function sessionFromWorkout(w) {
   if (w.subtype === 'renfo') {
     const tpl = STARTER_TEMPLATES.find((t) => t.starter === w.template);
     return {
-      ...emptySession('muscu', w.date), duration_min: w.duration_min || '', effort: w.effort || 4, note: tpl?.name || w.details || '',
+      ...emptySession('muscu', w.date), workout_id: w.id, duration_min: w.duration_min || '', effort: w.effort || 4, note: tpl?.name || w.details || '',
       exercises: (tpl?.exercises || []).map((x) => ({ exercise_id: x.exercise_id, name: EXERCISE_BY_ID[x.exercise_id]?.name || '', sets: x.sets.map((s) => ({ ...s })) })),
     };
   }
-  return { ...emptySession('course', w.date), subtype: w.subtype, duration_min: w.duration_min || '', effort: w.effort || 5, note: w.details || '' };
+  return { ...emptySession('course', w.date), workout_id: w.id, subtype: w.subtype, duration_min: w.duration_min || '', effort: w.effort || 5, note: w.details || '' };
 }
 
 function StateIcon({ state, subtype }) {

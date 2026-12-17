@@ -10,12 +10,15 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Card } from '@astryxdesign/core/Card';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
-import { Footprints, Dumbbell, Trophy, Bike, HeartPulse, UserRound, ChevronRight, Moon, Flag, CalendarDays, Upload, Music2, PlayCircle, Thermometer, Sunrise } from 'lucide-react';
+import { Footprints, Dumbbell, Trophy, Bike, HeartPulse, UserRound, ChevronRight, Moon, Flag, CalendarDays, Upload, PlayCircle, Thermometer, Sunrise, Sparkles } from 'lucide-react';
 import { QuickRate } from '../ui/QuickRate.jsx';
 import { RunMode } from '../ui/RunMode.jsx';
-import { Metronome } from '../ui/Metronome.jsx';
 import { ImportActivity } from '../ui/ImportActivity.jsx';
 import { Bib } from '../ui/Bib.jsx';
+import { Recap } from '../ui/Recap.jsx';
+import { ShareCard } from '../ui/ShareCard.jsx';
+import { earnedMedals, monthRecap, monthName } from '../lib/medals.js';
+import { storyMois } from '../lib/stories.js';
 import { Chips } from '../ui/Chips.jsx';
 import { CountUp } from '../ui/Anim.jsx';
 import { WeatherPicker } from './GearPage.jsx';
@@ -34,7 +37,7 @@ import { weekDays, otherSportName } from '../lib/hybrid.js';
 import { formRatio } from '../lib/load.js';
 import { upcomingGoals } from '../lib/goals.js';
 import { emptySession, sortByDateDesc, sportLabel, subtypeLabel, weekSummary } from '../lib/sessions.js';
-import { today as todayFn, addDays, startOfWeek, formatDay, formatDuration, diffDays } from '../lib/dates.js';
+import { today as todayFn, addDays, startOfWeek, formatDay, formatDuration, diffDays, startOfMonth, addMonths } from '../lib/dates.js';
 import { DAYS, predictTime, formatTime } from '../lib/profile.js';
 import { STARTER_TEMPLATES } from '../lib/exercises.js';
 
@@ -54,7 +57,7 @@ const GRAD = {
   race: 'radial-gradient(130% 100% at 100% 0%, #ff9bb8 0%, #f0507f 45%, #8a1840 100%)',
 };
 
-export function TodayPage({ sessions, goals, features, profile, program, templates, sports, prefs, setPrefs, onOpenProfile, go, gear, saveGear, wallImage }) {
+export function TodayPage({ sessions, goals, features, profile, program, templates, sports, prefs, setPrefs, onOpenProfile, go, gear, saveGear, wallImage, isSimple = false }) {
   const t = todayFn();
   const monday = startOfWeek(t);
   const [log, setLog] = useState(null);
@@ -63,8 +66,9 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
   const [pain, setPain] = useState(false);
   const [showDetails, setShowDetails] = useState(Boolean(features.conseils));
   const [rate, setRate] = useState(null);
+  const [recap, setRecap] = useState(null);
+  const [story, setStory] = useState(null);
   const [runMode, setRunMode] = useState(false);
-  const [metro, setMetro] = useState(false);
   const [importing, setImporting] = useState(false);
   const [bib, setBib] = useState(false);
   const [editWeather, setEditWeather] = useState(false);
@@ -188,11 +192,20 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
     sports.includes('basket') && { label: 'Basket', icon: Trophy, color: kindColor('basket'), onClick: () => setLog(emptySession('basket', t)) },
     sports.includes('autre') && { label: otherSportName(profile?.answers), icon: Bike, color: kindColor('autre'), onClick: () => setLog(emptySession('autre', t)) },
     { label: 'Une douleur', icon: HeartPulse, color: '#ff4d5e', onClick: () => setPain(true) },
-    { label: 'Importer de ma montre', icon: Upload, color: '#5b6478', onClick: () => setImporting(true) },
-    { label: 'Métronome', icon: Music2, color: '#5b6478', onClick: () => setMetro(true) },
+    !isSimple && { label: 'Importer de ma montre', icon: Upload, color: '#5b6478', onClick: () => setImporting(true) },
   ].filter(Boolean);
 
   const recent = sortByDateDesc(sessions).slice(0, 3);
+
+  // Récap du mois écoulé : il arrive tout seul pendant la première semaine du mois.
+  const lastMonth = addMonths(startOfMonth(t), -1);
+  const showRecap = Number(t.slice(8, 10)) <= 7 && prefs.recap_seen !== lastMonth
+    && sessions.some((s) => s.date >= lastMonth && s.date < startOfMonth(t));
+  const openRecap = () => {
+    const medals = earnedMedals(sessions, { gear, profile, program, today: t });
+    setRecap(monthRecap(sessions, lastMonth, gear, { goals, medals }));
+    setPrefs({ recap_seen: lastMonth });
+  };
 
   return (
     <VStack gap={4}>
@@ -228,9 +241,18 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
         </div>
       )}
 
+      {showRecap && (
+        <button type="button" onClick={openRecap} className="ms-pop"
+          style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderRadius: 18, color: '#fff', background: 'linear-gradient(135deg, #3d7bff, #8b5cf6)' }}>
+          <Icon icon={Sparkles} color="inherit" />
+          <span style={{ flex: 1, fontWeight: 700 }}>{`Ton récap de ${monthName(lastMonth)} est prêt`}</span>
+          <span style={{ fontWeight: 800 }}>Voir</span>
+        </button>
+      )}
+
       <Stories cards={cards} />
 
-      {main && main.kind === 'course' && main.state !== 'faite' && (
+      {!isSimple && main && main.kind === 'course' && main.state !== 'faite' && (
         <Card padding={4}>
           <VStack gap={3}>
             <HStack hAlign="between" vAlign="center">
@@ -238,7 +260,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
               <Button label={editWeather ? 'OK' : weather ? 'Changer' : 'Indiquer'} variant="ghost" size="sm" onClick={() => setEditWeather(!editWeather)} />
             </HStack>
             {editWeather && <WeatherPicker weather={weather || { temp: 10 }} onChange={(w) => setPrefs({ weather: { ...w, date: t, source: 'manuel' } })} />}
-            {weather && <Text type="supporting" color="secondary">La tenue et les conseils de la séance en tiennent compte. Touche « Je sors courir » pour tout voir.</Text>}
+            {weather && <Text type="supporting" color="secondary">La séance du jour en tient compte (chaleur, gel, pluie, vent).</Text>}
           </VStack>
         </Card>
       )}
@@ -290,7 +312,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
         </VStack>
       </Card>
 
-      {recent.length > 0 && (
+      {!isSimple && recent.length > 0 && (
         <Card padding={4}>
           <VStack gap={2}>
             <HStack hAlign="between" vAlign="center">
@@ -314,9 +336,10 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
       {live && <LiveSession {...live} onClose={() => setLive(null)} />}
       {rate && <QuickRate item={rate} profile={profile} gear={gear} sessions={sessions} adapted={rate === main ? adapted : null} onClose={() => setRate(null)} onDetails={(s) => { setRate(null); setLog(s); }} />}
       {runMode && main && <RunMode item={main} adapted={adapted?.changed || adapted?.notes?.length ? adapted : null} profile={profile} gear={gear} sessions={sessions} weather={weather} prefs={prefs} onClose={() => setRunMode(false)} />}
-      {metro && <Metronome prefs={prefs} setPrefs={setPrefs} onClose={() => setMetro(false)} />}
+      {recap && <Recap recap={recap} onClose={() => setRecap(null)} onShare={() => { setStory({ mois: storyMois(recap, profile?.answers?.prenom) }); setRecap(null); }} />}
+      {story && <ShareCard contents={story} initial="mois" image={wallImage} onClose={() => setStory(null)} />}
       {importing && <ImportActivity gear={gear} saveGear={saveGear} sessions={sessions} onClose={() => setImporting(false)} />}
-      {bib && race && <Bib goal={race} profile={profile} program={program} sessions={sessions} today={t} wallImage={wallImage} onClose={() => setBib(false)} />}
+      {bib && race && <Bib goal={race} profile={profile} program={program} sessions={sessions} today={t} wallImage={wallImage} gear={gear} saveGear={saveGear} onClose={() => setBib(false)} />}
       {pain && (
         <Dialog isOpen onOpenChange={(o) => !o && setPain(false)} width="min(26rem, 100vw)" maxHeight="94dvh">
           <DialogHeader onOpenChange={(o) => !o && setPain(false)} title="Où as-tu mal ?" subtitle="Le renfo du jour s'adapte à ce que tu signales" />

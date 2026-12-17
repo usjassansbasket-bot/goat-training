@@ -5,7 +5,7 @@ import { programStatus, WORKOUT_TYPES } from './program.js';
 import { fixedBetween } from './hybrid.js';
 import { PAIN_AREAS } from './exercises.js';
 import { formatPace } from './profile.js';
-import { splits } from './track.js';
+import { splits, haversine } from './track.js';
 
 export const LEVEL_ORDER = ['vert', 'orange', 'rouge'];
 const worst = (...ls) => ls.filter(Boolean).reduce((a, b) => (LEVEL_ORDER.indexOf(b) > LEVEL_ORDER.indexOf(a) ? b : a), 'vert');
@@ -196,23 +196,63 @@ export function bibNumber(goal) {
 
 // Tampons du dossard : les séances clés (qualité et sorties longues) du programme jusqu'à la course.
 export function bibStamps(program, sessions, today, raceDate) {
-  if (!program) return [];
-  return programStatus(program, sessions, today).items
+  // Tampons : séances clés du programme (faites, manquées ou à venir) + séances clés déjà
+  // courues hors programme pendant la préparation (8 dernières semaines).
+  const status = program ? programStatus(program, sessions, today).items : [];
+  const linked = new Set(status.filter((w) => w.session).map((w) => w.session.id));
+  const planned = status
     .filter((w) => (PRIORITY[w.subtype] ?? 0) >= 3 && !w.skipped && (!raceDate || w.date < raceDate))
     .map((w) => ({ id: w.id, date: w.date, title: WORKOUT_TYPES[w.subtype], done: w.state === 'faite', missed: w.state === 'manquee' }));
+  const from = addDays(today, -56);
+  const free = sessions
+    .filter((s) => s.sport === 'course' && !linked.has(s.id) && (PRIORITY[s.subtype] ?? 0) >= 3 && s.date >= from && s.date <= today && (!raceDate || s.date < raceDate))
+    .map((s) => ({ id: `s-${s.id}`, date: s.date, title: WORKOUT_TYPES[s.subtype] || s.subtype, done: true, missed: false }));
+  return [...free, ...planned].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * Dénivelé par kilomètre d'un tracé : [{ up, down }] (mètres), un élément par km entamé.
+ * points : [lat, lon, ele, t, distM] ; la distance cumulée est recalculée si absente.
+ */
+export function elevationPerKm(points, distanceKm) {
+  const pts = (points || []).filter((p) => p && Number.isFinite(p[2]));
+  if (pts.length < 2) return null;
+  let d = 0;
+  const withD = pts.map((p, i) => {
+    if (i) d = Number.isFinite(p[4]) && p[4] > 0 ? p[4] : d + haversine(pts[i - 1], p);
+    return [p[2], d];
+  });
+  const total = withD[withD.length - 1][1] || 1;
+  const n = Math.ceil((distanceKm || total / 1000) - 1e-9);
+  const scale = distanceKm ? (distanceKm * 1000) / total : 1; // recale le tracé sur la distance officielle
+  const out = Array.from({ length: n }, () => ({ up: 0, down: 0 }));
+  for (let i = 1; i < withD.length; i++) {
+    const k = Math.min(n - 1, Math.floor((((withD[i][1] + withD[i - 1][1]) / 2) * scale) / 1000));
+    const de = withD[i][0] - withD[i - 1][0];
+    if (de > 0) out[k].up += de; else out[k].down -= de;
+  }
+  return out.map((x) => ({ up: Math.round(x.up), down: Math.round(x.down) }));
 }
 
 /**
  * Plan de course : allure par kilomètre, départ prudent, accélération sur la fin.
- * Renvoie des lignes { km, pace (s/km), at (temps cumulé), note }.
+ * Avec le dénivelé par km (elevationPerKm), l'allure suit le terrain : environ +3 % par
+ * point de pente en montée, -1,5 % en descente, en gardant le temps visé au total.
+ * Renvoie des lignes { km, pace (s/km), at (temps cumulé), note, up, down }.
  */
-export function racePlan(distanceKm, targetSec) {
+export function racePlan(distanceKm, targetSec, elevation = null) {
   if (!(distanceKm > 0) || !(targetSec > 0)) return [];
   const segs = [];
   for (let k = 1; k <= Math.ceil(distanceKm - 1e-9); k++) segs.push({ km: Math.min(k, distanceKm), len: Math.min(1, distanceKm - (k - 1)) });
+  const terrain = (i) => {
+    const e = elevation?.[i];
+    if (!e) return 1;
+    const len = segs[i].len * 1000;
+    return Math.max(0.9, 1 + (0.03 * (e.up / len) * 100) - (0.015 * (e.down / len) * 100));
+  };
   const weight = (i) => {
     const f = (i + 0.5) / segs.length;
-    return f < 0.4 ? 1.012 : f < 0.8 ? 1 : 0.98;
+    return (f < 0.4 ? 1.012 : f < 0.8 ? 1 : 0.98) * terrain(i);
   };
   const raw = segs.reduce((a, s, i) => a + s.len * weight(i), 0);
   const base = targetSec / raw;
@@ -221,11 +261,14 @@ export function racePlan(distanceKm, targetSec) {
   return segs.map((s, i) => {
     const p = base * weight(i);
     at += p * s.len;
+    const e = elevation?.[i];
     let note = '';
     if (i === 0) note = 'Pars prudemment, ne suis pas la foule.';
+    else if (e && e.up >= 15) note = `Côte : +${e.up} m. Garde l'effort, pas l'allure.`;
+    else if (e && e.down >= 15) note = `Descente : -${e.down} m. Relâche et laisse rouler.`;
     else if (distanceKm > 10 && Math.round(s.km) % 5 === 0 && i < segs.length - 1) note = 'Ravito : quelques gorgées.';
     else if (i === accel) note = 'Si tout va bien, accélère.';
     else if (i === segs.length - 1) note = 'Tout ce qui reste !';
-    return { km: Math.round(s.km * 10) / 10, pace: Math.round(p), at: Math.round(at), note, label: formatPace(p) };
+    return { km: Math.round(s.km * 10) / 10, pace: Math.round(p), at: Math.round(at), note, label: formatPace(p), up: e?.up || 0, down: e?.down || 0 };
   });
 }

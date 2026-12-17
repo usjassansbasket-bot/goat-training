@@ -365,14 +365,19 @@ export function buildCustomProgram({ pattern, weeks, progression = 5, hasRecover
 
 // Une séance prévue est faite si une séance du même genre (course, ou renfo) a été notée le même jour.
 export function programStatus(program, sessions, today) {
+  // Une séance notée depuis le programme porte workout_id : elle valide cette séance-là.
+  // Sinon on rapproche par jour et par sport, sans prendre une séance déjà liée à une autre.
+  const ids = new Set((program?.workouts || []).map((w) => w.id));
+  const byWorkout = new Map();
   const runsByDay = new Map();
   const renfoByDay = new Map();
   for (const s of sessions) {
-    if (s.sport === 'course') runsByDay.set(s.date, s);
-    else if (s.sport === 'muscu') renfoByDay.set(s.date, s);
+    if (s.workout_id && ids.has(s.workout_id)) { byWorkout.set(s.workout_id, s); continue; }
+    const map = s.sport === 'course' ? runsByDay : s.sport === 'muscu' ? renfoByDay : null;
+    if (map && !map.has(s.date)) map.set(s.date, s);
   }
   const items = (program?.workouts || []).map((w) => {
-    const done = (w.subtype === 'renfo' ? renfoByDay : runsByDay).get(w.date) || null;
+    const done = byWorkout.get(w.id) || (w.subtype === 'renfo' ? renfoByDay : runsByDay).get(w.date) || null;
     const state = done ? 'faite' : w.skipped ? 'sautee' : w.date < today ? 'manquee' : w.date === today ? 'aujourdhui' : 'a_venir';
     return { ...w, state, session: done };
   });

@@ -14,7 +14,7 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import * as store from '../lib/store.js';
-import { Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap, Footprints, Watch, CloudSun } from 'lucide-react';
+import { Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap, Footprints, Watch, CloudSun, LayoutGrid } from 'lucide-react';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { ImportActivity } from '../ui/ImportActivity.jsx';
 import { EMPTY_GEAR, shoeWear } from '../lib/gear.js';
@@ -302,7 +302,7 @@ function WeatherPlace({ prefs, setPrefs }) {
   };
   return (
     <Tile icon={CloudSun} title="Météo">
-      <Text color="secondary">Ta ville, pour adapter les séances (chaleur, gel, pluie, vent) et proposer la bonne tenue.</Text>
+      <Text color="secondary">Ta ville, pour adapter les séances (chaleur, gel, pluie, vent).</Text>
       <HStack gap={2} vAlign="end" wrap="wrap">
         <div style={{ flex: '1 1 12rem' }}><TextInput label="Ville" value={q} onChange={setQ} placeholder="Ex. Lyon" /></div>
         <Button label="Valider" isLoading={busy} isDisabled={!q.trim()} onClick={find} />
@@ -317,7 +317,7 @@ function GearTile({ gear, sessions, onOpen, onImport }) {
   const worn = g.shoes.filter((x) => !x.retired && shoeWear(x, sessions).status !== 'ok');
   return (
     <Tile icon={Footprints} title="Mon matos" aside={`${g.shoes.filter((x) => !x.retired).length} paire${g.shoes.length > 1 ? 's' : ''} · ${g.routes.length} parcours`}>
-      <Text color="secondary">{worn.length ? `${worn.map((x) => x.name).join(', ')} : bientôt à changer.` : 'Chaussures et leur usure, tenues selon la météo, tes parcours favoris.'}</Text>
+      <Text color="secondary">{worn.length ? `${worn.map((x) => x.name).join(', ')} : bientôt à changer.` : 'Chaussures et leur usure, tes parcours favoris.'}</Text>
       <HStack gap={2} wrap="wrap">
         <Button label="Ouvrir" variant="primary" onClick={onOpen} />
         <Button label="Importer de ma montre" icon={<Icon icon={Watch} />} onClick={onImport} />
@@ -326,12 +326,23 @@ function GearTile({ gear, sessions, onOpen, onImport }) {
   );
 }
 
-export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImage, profile, features = {}, onToggleFeature, onOpenProfile, onOpenLearn, gear, saveGear, onOpenGear }) {
+export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImage, profile, features = {}, onToggleFeature, onOpenProfile, onOpenLearn, gear, saveGear, onOpenGear, uiMode = 'complet', setUiMode }) {
   const [importing, setImporting] = useState(false);
   return (
     <VStack gap={5}>
       <Heading level={1}>Moi</Heading>
       <ProfileTile profile={profile} onOpenProfile={onOpenProfile} />
+      {setUiMode && (
+        <Tile icon={LayoutGrid} title="Mon appli">
+          <SegmentedControl value={uiMode} onChange={setUiMode} layout="fill">
+            <SegmentedControlItem value="simple" label="Simple" />
+            <SegmentedControlItem value="complet" label="Complet" />
+          </SegmentedControl>
+          <Text color="secondary">{uiMode === 'simple'
+            ? 'La séance du jour, tu la fais, tu la notes. Allures, statistiques, forme, matos et import montre sont rangés.'
+            : 'Tout est visible : allures, statistiques, forme, matos, import montre. Chaque option se règle ci-dessous.'}</Text>
+        </Tile>
+      )}
       {features.matos !== false && <GearTile gear={gear} sessions={sessions} onOpen={onOpenGear} onImport={() => setImporting(true)} />}
       {importing && <ImportActivity gear={gear} saveGear={saveGear} sessions={sessions} onClose={() => setImporting(false)} />}
       <WeatherPlace prefs={prefs} setPrefs={setPrefs} />

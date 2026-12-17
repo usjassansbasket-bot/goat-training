@@ -118,20 +118,27 @@ export function Medal({ short, size = 86, isLocked = false, style }) {
   );
 }
 
-export function MedalDrop({ medal, onDone }) {
+export function MedalDrop({ medal, onDone, onShare }) {
   useEffect(() => {
     buzz([40, 30, 40, 30, 160]);
     beep(784, 140); setTimeout(() => beep(1046, 260), 160);
-    const id = setTimeout(onDone, 3200);
+    const id = setTimeout(onDone, onShare ? 7000 : 3200);
     return () => clearTimeout(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="ms-fade" role="status" onClick={onDone} style={{ ...overlay, cursor: 'pointer' }}>
       <div style={{ textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 10 }}>
         <div data-anim="" style={{ animation: 'ms-drop 1.1s cubic-bezier(.3,1.5,.5,1) both' }}><Medal short={medal.short} size={120} /></div>
-        <div style={{ fontSize: 14, opacity: 0.8, marginTop: 12 }}>Nouvelle médaille</div>
-        <div style={{ fontSize: 30, fontWeight: 800 }}>{medal.name}</div>
+        <div style={{ fontSize: 14, opacity: 0.8, marginTop: 12 }}>{medal.level > 1 ? 'Nouveau palier' : 'Nouvelle médaille'}</div>
+        <div style={{ fontSize: 30, fontWeight: 800, maxWidth: 320 }}>{medal.name}</div>
         <div style={{ opacity: 0.85, maxWidth: 300 }}>{medal.desc}</div>
+        {medal.next && <div style={{ opacity: 0.7, fontSize: 14 }}>{medal.next}</div>}
+        {onShare && (
+          <button type="button" onClick={(e) => { e.stopPropagation(); onShare(); }}
+            style={{ marginTop: 14, minHeight: 48, padding: '0 22px', borderRadius: 99, border: 0, background: '#fff', color: '#14266b', fontWeight: 800, fontSize: 16, cursor: 'pointer' }}>
+            Créer ma story
+          </button>
+        )}
       </div>
     </div>
   );

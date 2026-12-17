@@ -1,4 +1,4 @@
-// « Je sors courir » : l'appli choisit la séance, le parcours, la tenue et la chaussure,
+// « Je sors courir » : l'appli choisit la séance, le parcours et la chaussure,
 // puis feux de départ, chrono plein écran, tours, et ruban d'arrivée.
 import { useEffect, useRef, useState } from 'react';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -6,7 +6,7 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { Text } from '@astryxdesign/core/Text';
 import { Icon } from '@astryxdesign/core/Icon';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
-import { X, Pause, Play, Flag, Timer, Music2 } from 'lucide-react';
+import { X, Pause, Play, Flag, Timer } from 'lucide-react';
 import * as store from '../lib/store.js';
 import { normalizeSession } from '../lib/sessions.js';
 import { suggestShoe, suggestRoute, EMPTY_GEAR } from '../lib/gear.js';
@@ -14,9 +14,7 @@ import { formatDuration } from '../lib/dates.js';
 import { formatPace } from '../lib/profile.js';
 import { comparePast, duelText } from '../lib/adapt.js';
 import { StartLights, FinishTape } from './Anim.jsx';
-import { OutfitList } from '../pages/GearPage.jsx';
 import { baseSession, estimatePace } from './QuickRate.jsx';
-import { useMetronome } from './Metronome.jsx';
 import { showToast } from './Toast.jsx';
 import { beep, buzz } from './sound.js';
 
@@ -43,12 +41,10 @@ export function RunMode({ item, adapted, profile, gear: g, sessions, weather, pr
   const [elapsed, setElapsed] = useState(0);
   const [paused, setPaused] = useState(false);
   const [laps, setLaps] = useState([]);
-  const [metro, setMetro] = useState(false);
   const [dist, setDist] = useState(null);
   const [saved, setSaved] = useState(null);
   const t0 = useRef(0);
   const acc = useRef(0);
-  useMetronome(prefs?.cadence || 172, metro && phase === 'run' && !paused);
 
   useEffect(() => {
     if (phase !== 'run' || paused) return undefined;
@@ -113,14 +109,7 @@ export function RunMode({ item, adapted, profile, gear: g, sessions, weather, pr
               <Text weight="semibold" size="lg" color="inherit">{v}</Text>
             </div>
           ))}
-          <div style={{ padding: 14, borderRadius: 18, background: 'rgba(255,255,255,.14)', color: 'var(--color-text-primary)' }}>
-            <Text size="sm" color="inherit" style={{ opacity: 0.8, color: '#fff' }}>{weather ? `Tenue pour ${Math.round(weather.temp)} °C${weather.rain ? ', pluie' : ''}${weather.wind ? ', vent' : ''}` : 'Tenue (indique la météo sur l\'accueil)'}</Text>
-            <div style={{ marginTop: 8 }}><OutfitList clothes={gear.clothes} weather={weather || { temp: 10 }} intense={item.isQuality} /></div>
-          </div>
           {(adapted?.notes || []).map((n) => <Text key={n} color="inherit" style={{ opacity: 0.9 }}>{n}</Text>)}
-          <button type="button" aria-pressed={metro} onClick={() => setMetro(!metro)} style={{ ...btn(false), justifyContent: 'flex-start', fontWeight: 700, fontSize: 16, background: metro ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.12)' }}>
-            <Icon icon={Music2} size="sm" color="inherit" />{`Métronome ${prefs?.cadence || 172} pas/min : ${metro ? 'oui' : 'non'}`}
-          </button>
           <div style={{ marginTop: 'auto' }}><button type="button" onClick={() => setPhase('lights')} style={{ ...btn(true), width: '100%', fontSize: 22 }}>Go</button></div>
         </VStack>
       )}
@@ -139,12 +128,26 @@ export function RunMode({ item, adapted, profile, gear: g, sessions, weather, pr
         </VStack>
       )}
 
-      {phase === 'end' && (
+      {phase === 'end' && elapsed < 120 && (
+        <VStack gap={4} style={{ flex: 1, paddingTop: 24 }}>
+          <Text size="4xl" weight="bold" color="inherit">{clock(elapsed)}</Text>
+          <Text size="lg" color="inherit">Moins de 2 minutes : c'est trop court pour être une séance, rien n'est enregistré.</Text>
+          <VStack gap={2} style={{ marginTop: 'auto' }}>
+            <button type="button" onClick={() => { setPaused(false); setPhase('run'); }} style={{ ...btn(true), width: '100%' }}>Reprendre la course</button>
+            <button type="button" onClick={onClose} style={{ ...btn(false), width: '100%' }}>Quitter sans enregistrer</button>
+          </VStack>
+        </VStack>
+      )}
+
+      {phase === 'end' && elapsed >= 120 && (
         <VStack gap={4} style={{ flex: 1, paddingTop: 24 }}>
           <Text size="4xl" weight="bold" color="inherit">{clock(elapsed)}</Text>
           <div style={{ background: 'var(--color-background-surface)', borderRadius: 18, padding: 14 }}>
             <NumberInput label="Distance" units="km" value={dist} min={0.1} step={0.1} onChange={setDist} description="Estimée : corrige avec ta montre si besoin." />
           </div>
+          {dist > 0 && (elapsed / dist < 150 || elapsed / dist > 720) && (
+            <Text color="inherit" weight="semibold">{`Ça fait ${formatPace(elapsed / dist)} : vérifie la distance.`}</Text>
+          )}
           <Text weight="semibold" color="inherit">Comment c'était ?</Text>
           <HStack gap={2}>
             {FACES.map((f) => (

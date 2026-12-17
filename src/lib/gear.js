@@ -1,7 +1,7 @@
-// Matos : chaussures (usure), tenues (selon la météo) et parcours (boucles favorites).
+// Matos : chaussures (usure) et parcours (boucles favorites).
 // Tout est rangé dans un seul enregistrement « gear » de la collection settings.
 
-export const EMPTY_GEAR = { id: 'gear', shoes: [], clothes: [], routes: [] };
+export const EMPTY_GEAR = { id: 'gear', shoes: [], routes: [] };
 
 // ---------- Chaussures ----------
 
@@ -46,54 +46,6 @@ export function suggestShoe(shoes, sessions, subtype) {
 export function costPerKm(shoe, sessions) {
   const km = shoeKm(shoe, sessions);
   return shoe.price && km > 0 ? Math.round((shoe.price / km) * 100) / 100 : null;
-}
-
-// ---------- Tenues ----------
-
-export const LAYERS = {
-  haut: 'Haut',
-  bas: 'Bas',
-  chaud: 'Couche chaude',
-  vent: 'Coupe-vent ou pluie',
-  tete: 'Tête',
-  mains: 'Mains',
-};
-
-// Ressenti en courant : on a vite chaud, on s'habille pour ~8 °C de plus (10 en séance intense).
-export function runFeel(temp, { intense = false, wind = false } = {}) {
-  return temp + (intense ? 10 : 8) - (wind ? 4 : 0);
-}
-
-// Conseil générique quand l'armoire est vide.
-export function genericOutfit(temp, { rain = false, wind = false, intense = false } = {}) {
-  const f = runFeel(temp, { intense, wind });
-  const out = [];
-  out.push(f >= 14 ? 'T-shirt' : f >= 6 ? 'Manches longues' : 'Manches longues techniques');
-  out.push(f >= 12 ? 'Short' : f >= 4 ? 'Corsaire ou collant' : 'Collant chaud');
-  if (f < 4) out.push('Couche chaude fine');
-  if (rain || wind) out.push(rain ? 'Veste de pluie légère' : 'Coupe-vent fin');
-  // Les extrémités ne se réchauffent pas en courant : on regarde la vraie température.
-  if (temp <= 4) out.push('Bonnet ou bandeau');
-  if (temp <= 5) out.push('Gants');
-  if (f >= 22) out.push('Casquette, et de quoi boire');
-  return out;
-}
-
-// Tenue tirée de l'armoire : pour chaque couche, la pièce dont la plage de température contient le ressenti.
-export function outfitFor(clothes, temp, { rain = false, wind = false, intense = false } = {}) {
-  const f = runFeel(temp, { intense, wind });
-  const pick = [];
-  for (const layer of Object.keys(LAYERS)) {
-    const items = clothes.filter((c) => c.layer === layer);
-    if (!items.length) continue;
-    if (layer === 'vent' && !rain && !wind) continue;
-    const fits = items.filter((c) => (c.min ?? -30) <= f && f <= (c.max ?? 45));
-    if (!fits.length) continue;
-    // La plus « juste » : plage la plus étroite.
-    fits.sort((a, b) => ((a.max ?? 45) - (a.min ?? -30)) - ((b.max ?? 45) - (b.min ?? -30)));
-    pick.push(fits[0]);
-  }
-  return pick;
 }
 
 // ---------- Parcours ----------

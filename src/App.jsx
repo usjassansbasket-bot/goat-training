@@ -13,7 +13,7 @@ import { useCollection, usePrefs, useWallpaperImage, useSetting } from './ui/hoo
 import { ProgramPage } from './pages/ProgramPage.jsx';
 import { Onboarding } from './pages/Onboarding.jsx';
 import { LearnPage } from './pages/LearnPage.jsx';
-import { ALL_FEATURES, buildProfile, recommendedFeatures } from './lib/profile.js';
+import { ALL_FEATURES, buildProfile, recommendedFeatures, applyMode } from './lib/profile.js';
 import { buildAutoProgram } from './lib/program.js';
 import { today } from './lib/dates.js';
 import { Wallpaper } from './ui/Wallpaper.jsx';
@@ -28,6 +28,8 @@ import { GearPage } from './pages/GearPage.jsx';
 import { ToastHost } from './ui/Toast.jsx';
 import { TrackLoader, Footsteps, MedalDrop } from './ui/Anim.jsx';
 import { earnedMedals } from './lib/medals.js';
+import { storyRecord } from './lib/stories.js';
+import { ShareCard } from './ui/ShareCard.jsx';
 
 // 4 espaces : quoi faire aujourd'hui, ma semaine, est-ce que je progresse, moi.
 const TABS = [
@@ -60,6 +62,7 @@ export function App() {
   const [gear, saveGear] = useSetting('gear');
   const [steps, setSteps] = useState(0);
   const [medal, setMedal] = useState(null);
+  const [medalStory, setMedalStory] = useState(null);
   const [backTo, setBackTo] = useState('aujourdhui');
   const [section, setSection] = useState(window.location.hash === '#objectifs' ? 'objectifs' : null);
   const current = TABS.some((x) => x.value === tab) || (EXTRA_PAGES[tab] && features[EXTRA_PAGES[tab]]) ? tab : 'aujourdhui';
@@ -106,7 +109,8 @@ export function App() {
   useSwipeTabs(scroller, pageRef, TABS, current, go, (dir) => setSteps(dir));
 
   // Nouvelle médaille : elle tombe à l'écran une fois. Au premier lancement, on note celles déjà gagnées sans fête.
-  const medalIds = sessions && gear !== undefined ? earnedMedals(sessions, gear).filter((m) => m.date).map((m) => m.id) : null;
+  const medalCtx = { gear, profile, program, today: today() };
+  const medalIds = sessions && gear !== undefined && profile !== undefined && program !== undefined ? earnedMedals(sessions, medalCtx).filter((m) => m.date).map((m) => m.id) : null;
   const medalKey = medalIds?.join(',');
   useEffect(() => {
     if (!medalIds || !prefsLoaded) return;
@@ -116,7 +120,7 @@ export function App() {
     if (!fresh.length) return;
     setPrefs({ medals_seen: [...seen, ...fresh] });
     // Import de démo ou de masse : pas de pluie de médailles, seulement la dernière.
-    const m = earnedMedals(sessions, gear).find((x) => x.id === fresh[fresh.length - 1]);
+    const m = earnedMedals(sessions, medalCtx).find((x) => x.id === fresh[fresh.length - 1]);
     if (fresh.length <= 2 && m) setMedal(m);
   }, [medalKey, prefsLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -126,7 +130,7 @@ export function App() {
   const finishOnboarding = async (answers, target) => {
     const p = buildProfile(answers);
     await saveProfile(p);
-    await setPrefs({ features: recommendedFeatures(answers, p.level), onboarding_skipped: true });
+    await setPrefs({ features: recommendedFeatures(answers, p.level), onboarding_skipped: true, ...(answers.affichage ? { ui_mode: answers.affichage } : {}) });
     if (answers.mode === 'auto' && !program) await saveProgram(buildAutoProgram(p, target, today()));
     setEditingProfile(false);
     go(answers.mode === 'libre' ? 'aujourdhui' : 'semaine');
@@ -138,6 +142,8 @@ export function App() {
   const openLearn = () => go('apprendre');
   const openProfile = () => { setEditingProfile(true); scroller.current?.scrollTo?.(0, 0); };
   const toggleFeature = (id, on) => setPrefs({ features: { ...features, [id]: on } });
+  const uiMode = prefs.ui_mode || 'complet';
+  const setUiMode = (mode) => setPrefs({ ui_mode: mode, features: applyMode(features, mode) });
   // Sports notés depuis l'accueil ; le renfo se note depuis son onglet ou le programme, mais reste filtrable.
   const sportsOn = ['course', features.basket && 'basket', features.autre && 'autre', features.muscu && 'muscu'].filter(Boolean);
   const back = () => go(backTo && backTo !== current ? backTo : 'aujourdhui');
@@ -147,11 +153,11 @@ export function App() {
     page = <Onboarding initial={editingProfile ? profile?.answers : null} goals={goals} onFinish={finishOnboarding} onSkip={skipOnboarding} />;
   } else if (ready) {
     if (current === 'aujourdhui') page = <TodayPage sessions={sessions} goals={goals} features={features} profile={profile} program={program} templates={templates}
-      sports={sportsOn} prefs={prefs} setPrefs={setPrefs} onOpenProfile={openProfile} go={go} gear={gear} saveGear={saveGear} wallImage={wallImage} />;
+      sports={sportsOn} prefs={prefs} setPrefs={setPrefs} onOpenProfile={openProfile} go={go} gear={gear} saveGear={saveGear} wallImage={wallImage} isSimple={uiMode === 'simple'} />;
     else if (current === 'semaine') page = <WeekPage program={program} saveProgram={saveProgram} profile={profile} sessions={sessions} templates={templates}
       features={features} sports={sportsOn} wallImage={wallImage} go={go} />;
     else if (current === 'progres') page = <ProgressPage key={section || 'p'} sessions={sessions} goals={goals} features={features} profile={profile} sports={sportsOn} section={section}
-      program={features.programme ? program : null} gear={gear} wallImage={wallImage} />;
+      program={features.programme ? program : null} gear={gear} saveGear={saveGear} wallImage={wallImage} />;
     else if (current === 'matos') page = <GearPage gear={gear} saveGear={saveGear} sessions={sessions} prefs={prefs} setPrefs={setPrefs} onBack={back} />;
     else if (current === 'programme') page = <ProgramPage program={program} saveProgram={saveProgram} profile={profile} sessions={sessions} goals={goals} features={features}
       onOpenProfile={openProfile} onOpenLearn={features.ressources ? openLearn : null} onBack={() => go('semaine')} onOpenWeek={() => go('semaine')} />;
@@ -159,7 +165,7 @@ export function App() {
     else if (current === 'apprendre') page = <LearnPage profile={profile} mine={mine} saveMine={saveMine} onBack={back} />;
     else page = <SettingsPage prefs={prefs} setPrefs={setPrefs} sessions={sessions} wallImage={wallImage} setWallImage={setWallImage}
       profile={profile} features={features} onToggleFeature={toggleFeature} onOpenProfile={openProfile} onOpenLearn={features.ressources ? openLearn : null}
-      gear={gear} saveGear={saveGear} onOpenGear={() => go('matos')} />;
+      gear={gear} saveGear={saveGear} onOpenGear={() => go('matos')} uiMode={uiMode} setUiMode={setUiMode} />;
   }
 
   return (
@@ -182,7 +188,8 @@ export function App() {
       />
       <ToastHost />
       {steps !== 0 && <Footsteps dir={steps} onDone={() => setSteps(0)} />}
-      {medal && <MedalDrop medal={medal} onDone={() => setMedal(null)} />}
+      {medal && <MedalDrop medal={medal} onDone={() => setMedal(null)} onShare={() => { setMedalStory(storyRecord(sessions, medal, profile?.answers?.prenom)); setMedal(null); }} />}
+      {medalStory && <ShareCard contents={{ record: medalStory }} initial="record" image={wallImage} onClose={() => setMedalStory(null)} />}
       </div>
     </Theme>
     </InternationalizationProvider>

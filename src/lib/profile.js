@@ -78,6 +78,10 @@ export const QUESTIONS = [
     { value: 'perso', label: 'Je construis mon programme', hint: 'Tu choisis tes séances et ta progression' },
     { value: 'libre', label: 'Pas de programme', hint: 'Je note simplement mes séances' },
   ] },
+  { id: 'affichage', type: 'single', title: 'Comment veux-tu ton appli ?', help: 'Tu pourras changer à tout moment dans Moi.', options: [
+    { value: 'simple', label: 'Simple', hint: 'La séance du jour, je la fais, je la note. L\'appli s\'occupe du reste.' },
+    { value: 'complet', label: 'Complet', hint: 'Allures, statistiques, forme, matos, import montre : tout est visible.' },
+  ] },
 ];
 
 // Questions à poser selon les réponses déjà données.
@@ -86,7 +90,7 @@ export const visibleQuestions = (a) => QUESTIONS.filter((q) => !q.when || q.when
 export const EMPTY_ANSWERS = {
   prenom: '', sexe: null, sports: ['course'], experience: null, volume: null, longue: null, frequence: '3',
   jours: [1, 3, 6], connaissances: null, reference: { kind: 'aucune', distance: '10k', time: '', vma: '' },
-  materiel: [], objectif: null, blessures: [], renfo: null, mode: null, autres: {}, fixes: {},
+  materiel: [], objectif: null, blessures: [], renfo: null, mode: null, affichage: null, autres: {}, fixes: {},
 };
 
 // La question propose-t-elle « Autre » et est-il choisi ?
@@ -230,7 +234,7 @@ export const FEATURES = [
   { id: 'muscu', label: 'Renforcement', text: 'Séances courtes de renfo guidées, chrono en main, placées dans ta semaine.' },
   { id: 'basket', label: 'Basket', text: 'Noter des entraînements et matchs de basket.' },
   { id: 'autre', label: 'Autre sport', text: 'Noter un autre sport (vélo, natation, foot…) et ses créneaux fixes.' },
-  { id: 'matos', label: 'Mon matos', text: 'Usure des chaussures, tenue selon la météo, parcours favoris.' },
+  { id: 'matos', label: 'Mon matos', text: 'Usure des chaussures et parcours favoris.' },
   { id: 'garmin', label: 'Import Garmin', text: 'Importer tes activités depuis un export Garmin Connect.' },
   { id: 'ressources', label: 'Apprendre', text: 'Vidéos, PDF et articles choisis, guide de l\'appli et lexique.' },
 ];
@@ -238,10 +242,19 @@ export const FEATURES = [
 // Sans profil : tout est visible, comme avant.
 export const ALL_FEATURES = Object.fromEntries(FEATURES.map((f) => [f.id, true]));
 
+// Options rangées par le mode d'affichage : cachées en Simple, visibles en Complet.
+export const DETAIL_FEATURES = ['allures', 'forme', 'stats', 'matos', 'garmin'];
+
+export function applyMode(features, mode) {
+  const out = { ...features };
+  for (const id of DETAIL_FEATURES) out[id] = mode === 'complet';
+  return out;
+}
+
 export function recommendedFeatures(a, level = computeLevel(a)) {
   const r = levelRank(level);
   const sports = a.sports || [];
-  return {
+  const base = {
     programme: a.mode !== 'libre',
     allures: r >= 1 || vdotFromAnswers(a) != null,
     conseils: r <= 1 || a.connaissances === 'novice',
@@ -255,6 +268,9 @@ export function recommendedFeatures(a, level = computeLevel(a)) {
     matos: true,
     ressources: true,
   };
+  if (a.affichage === 'simple') return { ...applyMode(base, 'simple'), conseils: true };
+  if (a.affichage === 'complet') return { ...base, ...applyMode(base, 'complet'), garmin: base.garmin || (a.materiel || []).some((m) => m !== 'telephone') };
+  return base;
 }
 
 // Profil complet enregistré.

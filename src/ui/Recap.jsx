@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Text } from '@astryxdesign/core/Text';
 import { Icon } from '@astryxdesign/core/Icon';
 import { X } from 'lucide-react';
-import { formatDuration, formatDay } from '../lib/dates.js';
+import { formatDuration, formatDay, formatShort } from '../lib/dates.js';
 import { CountUp } from './Anim.jsx';
 import { reduceMotion } from './sound.js';
 
@@ -17,17 +17,19 @@ const BG = [
 ];
 
 export function recapSlides(r) {
+  const vs = r.kmChange != null ? `${r.kmChange > 0 ? '+' : ''}${r.kmChange} % par rapport à ${r.prevName}.` : null;
   const slides = [
-    { k: `Ton mois de ${r.name}`, big: r.km ? <CountUp value={r.km} format={(v) => `${km(v)} km`} /> : <CountUp value={r.count} format={(v) => `${Math.round(v)} séances`} />, t: r.km ? 'de course à pied, tous terrains confondus.' : 'notées ce mois-ci.' },
+    { k: `Ton mois de ${r.name}`, big: r.km ? <CountUp value={r.km} format={(v) => `${km(v)} km`} /> : <CountUp value={r.count} format={(v) => `${Math.round(v)} séances`} />,
+      t: [r.km ? 'de course à pied.' : 'notées ce mois-ci.', vs].filter(Boolean).join(' ') },
     { k: 'Tu as bougé', big: <CountUp value={r.count} format={(v) => `${Math.round(v)} fois`} />, t: `${formatDuration(r.minutes)} au total, sur ${r.activeDays} jours.` },
   ];
-  if (r.favorite) slides.push({ k: 'Ta séance préférée', big: r.favorite.label, t: `${r.favorite.count} fois ce mois-ci.` });
-  if (r.favoriteDay) slides.push({ k: 'Ton jour', big: r.favoriteDay.replace(/^./, (c) => c.toUpperCase()), t: 'Le jour où tu t\'entraînes le plus.' });
-  if (r.bravest) slides.push({ k: 'Ton jour le plus courageux', big: formatDay(r.bravest.session.date), t: `${formatDuration(r.bravest.session.duration_min)} à ${r.bravest.session.effort}/10 d'effort. Respect.` });
+  if (r.bestWeek && r.count > 1) {
+    slides.push({ k: 'Ta meilleure semaine', big: `Semaine du ${formatShort(r.bestWeek.start)}`,
+      t: `${r.bestWeek.km ? `${km(r.bestWeek.km)} km, ` : ''}${r.bestWeek.count} séance${r.bestWeek.count > 1 ? 's' : ''}. C'est ta référence.` });
+  }
   if (r.longest) slides.push({ k: 'Ta plus longue sortie', big: <CountUp value={r.longest.distance_km} format={(v) => `${km(v)} km`} />, t: formatDay(r.longest.date) });
-  if (r.elevation > 200) slides.push({ k: 'Tu as grimpé', big: <CountUp value={r.elevation} format={(v) => `${Math.round(v)} m`} />, t: `Soit ${Math.round((r.elevation / 330) * 10) / 10} tours Eiffel.` });
-  if (r.shoe) slides.push({ k: 'Ta fidèle paire', big: r.shoe.name, t: `${km(r.shoe.km)} km ensemble ce mois-ci.` });
-  if (r.kmChange != null) slides.push({ k: 'Par rapport au mois d\'avant', big: `${r.kmChange > 0 ? '+' : ''}${r.kmChange} %`, t: r.kmChange >= 0 ? 'Belle progression. Garde un œil sur la récupération.' : 'Mois plus calme : parfait pour repartir frais.' });
+  if (r.medals?.length) slides.push({ k: r.medals.length > 1 ? `${r.medals.length} médailles ce mois-ci` : 'Médaille du mois', big: r.medals[r.medals.length - 1].name, t: r.medals.map((x) => x.name).slice(0, -1).join(' · ') || 'Bien gagnée.' });
+  if (r.nextGoal) slides.push({ k: `Pour ${r.nextGoal.month}`, big: r.nextGoal.title, t: r.nextGoal.text });
   return slides;
 }
 

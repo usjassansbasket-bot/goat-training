@@ -1,4 +1,4 @@
-// Mon matos : chaussures (usure, rotation), tenues (selon la météo) et parcours (boucles favorites).
+// Mon matos : chaussures (usure, rotation) et parcours (boucles favorites).
 import { useState } from 'react';
 import { VStack } from '@astryxdesign/core/VStack';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -23,19 +23,14 @@ import { Chips } from '../ui/Chips.jsx';
 import { RouteTrace, ElevationProfile } from '../ui/RouteTrace.jsx';
 import { showToast } from '../ui/Toast.jsx';
 import { CountUp } from '../ui/Anim.jsx';
-import { EMPTY_GEAR, SHOE_USES, shoeWear, costPerKm, WEAR_COLORS, WEAR_LABELS, LAYERS, outfitFor, genericOutfit, SURFACES, routeRecord } from '../lib/gear.js';
+import { EMPTY_GEAR, SHOE_USES, shoeWear, costPerKm, WEAR_COLORS, WEAR_LABELS, SURFACES, routeRecord } from '../lib/gear.js';
 import { parseActivityFile } from '../lib/track.js';
 import { formatPace } from '../lib/profile.js';
 import { newId } from '../lib/store.js';
 import { today as todayFn } from '../lib/dates.js';
-import { manualWeather } from '../lib/weather.js';
 
 const km = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 export const SHOE_ICON = { quotidien: Footprints, rapide: Zap, long: RouteIcon, trail: Mountain };
-const STARTER_CLOTHES = [
-  ['T-shirt technique', 'haut', 12, 40], ['Manches longues', 'haut', -10, 15], ['Short', 'bas', 11, 40], ['Collant', 'bas', -15, 12],
-  ['Polaire fine', 'chaud', -20, 4], ['Coupe-vent', 'vent', -20, 22], ['Casquette', 'tete', 20, 40], ['Bonnet', 'tete', -20, 6], ['Gants', 'mains', -20, 7],
-];
 
 function ShoeCard({ shoe, sessions, onEdit }) {
   const w = shoeWear(shoe, sessions);
@@ -87,33 +82,6 @@ function ShoeDialog({ shoe, onSave, onDelete, onClose }) {
           <HStack gap={2}>
             <Button label="Annuler" variant="ghost" onClick={onClose} />
             <Button label="Enregistrer" variant="primary" isDisabled={!String(s.name || '').trim()} onClick={() => { onSave({ ...s, id: s.id || newId(), name: s.name.trim() }); onClose(); }} />
-          </HStack>
-        </HStack>
-      </VStack>
-    </Dialog>
-  );
-}
-
-function ClothDialog({ item, onSave, onDelete, onClose }) {
-  const [c, setC] = useState(item);
-  const set = (p) => setC({ ...c, ...p });
-  return (
-    <Dialog isOpen onOpenChange={(o) => !o && onClose()} purpose="form" width="min(28rem, 100vw)">
-      <DialogHeader onOpenChange={(o) => !o && onClose()} title={item.id ? 'Modifier' : 'Nouvelle pièce'} />
-      <VStack gap={4} padding={4}>
-        <TextInput label="Nom" value={c.name || ''} onChange={(v) => set({ name: v })} placeholder="Ex. Veste orange" />
-        <Selector label="Couche" value={c.layer || 'haut'} onChange={(v) => set({ layer: v })} options={Object.entries(LAYERS).map(([value, label]) => ({ value, label }))} />
-        <HStack gap={3}>
-          <NumberInput label="De" units="°C" value={c.min ?? 0} min={-30} max={45} onChange={(v) => set({ min: v })} />
-          <NumberInput label="À" units="°C" value={c.max ?? 20} min={-30} max={45} onChange={(v) => set({ max: v })} />
-        </HStack>
-        <Text type="supporting" color="secondary">Températures ressenties en courant (environ 8 °C de plus que dehors).</Text>
-        <Switch label="Tenue porte-bonheur de course" value={Boolean(c.lucky)} onChange={(v) => set({ lucky: v })} />
-        <HStack gap={2} hAlign="between">
-          {item.id ? <Button label="Supprimer" variant="ghost" onClick={() => { onDelete(item); onClose(); }} /> : <span />}
-          <HStack gap={2}>
-            <Button label="Annuler" variant="ghost" onClick={onClose} />
-            <Button label="Enregistrer" variant="primary" isDisabled={!String(c.name || '').trim()} onClick={() => { onSave({ ...c, id: c.id || newId(), layer: c.layer || 'haut', name: c.name.trim() }); onClose(); }} />
           </HStack>
         </HStack>
       </VStack>
@@ -175,27 +143,11 @@ export function WeatherPicker({ weather, onChange }) {
   );
 }
 
-export function OutfitList({ clothes, weather, intense }) {
-  const w = weather || { temp: 10 };
-  const mine = outfitFor(clothes, w.temp, { ...w, intense });
-  const items = mine.length ? mine.map((c) => `${c.name}`) : genericOutfit(w.temp, { ...w, intense });
-  return (
-    <HStack gap={1.5} wrap="wrap">
-      {items.map((t) => (
-        <span key={t} className="ms-pop" style={{ padding: '6px 12px', borderRadius: 99, background: 'var(--color-background-muted)', fontWeight: 600, fontSize: 14 }}>{t}</span>
-      ))}
-    </HStack>
-  );
-}
-
 export function GearPage({ gear: stored, saveGear, sessions, prefs, setPrefs, onBack }) {
   const gear = { ...EMPTY_GEAR, ...(stored || {}) };
   const [tab, setTab] = useState('chaussures');
   const [shoe, setShoe] = useState(null);
-  const [cloth, setCloth] = useState(null);
   const [route, setRoute] = useState(null);
-  const t = todayFn();
-  const weather = manualWeather(prefs, t) || { temp: 10 };
 
   const put = (key, item) => {
     const before = gear[key];
@@ -221,7 +173,6 @@ export function GearPage({ gear: stored, saveGear, sessions, prefs, setPrefs, on
       <Heading level={1}>Mon matos</Heading>
       <SegmentedControl value={tab} onChange={setTab} layout="fill">
         <SegmentedControlItem value="chaussures" label="Chaussures" />
-        <SegmentedControlItem value="tenues" label="Tenues" />
         <SegmentedControlItem value="parcours" label="Parcours" />
       </SegmentedControl>
 
@@ -231,39 +182,6 @@ export function GearPage({ gear: stored, saveGear, sessions, prefs, setPrefs, on
           {shoes.map((s) => <ShoeCard key={s.id} shoe={s} sessions={sessions} onEdit={() => setShoe(s)} />)}
           <HStack><Button label="Ajouter une paire" variant="primary" icon={<Icon icon={Plus} />} onClick={() => setShoe({ limit_km: 700, start_km: 0, uses: ['quotidien'] })} /></HStack>
           {shoes.filter((s) => !s.retired).length === 1 && <Text type="supporting" color="secondary">Conseil : alterner deux paires laisse à chacune le temps de récupérer, et les fait durer plus longtemps.</Text>}
-        </VStack>
-      )}
-
-      {tab === 'tenues' && (
-        <VStack gap={3}>
-          <Tile icon={Thermometer} title="Quoi mettre ce matin">
-            <WeatherPicker weather={weather} onChange={(w) => setPrefs({ weather: { ...w, date: t, source: 'manuel' } })} />
-            <OutfitList clothes={gear.clothes} weather={weather} />
-            {!gear.clothes.length && <Text type="supporting" color="secondary">Conseil général. Ajoute tes habits pour une tenue tirée de ton armoire.</Text>}
-          </Tile>
-          <Tile icon={Shirt} title="Mon armoire" aside={`${gear.clothes.length} pièce${gear.clothes.length > 1 ? 's' : ''}`}>
-            {Object.entries(LAYERS).map(([layer, label]) => {
-              const items = gear.clothes.filter((c) => c.layer === layer);
-              if (!items.length) return null;
-              return (
-                <VStack key={layer} gap={1.5}>
-                  <Text size="sm" weight="semibold" color="secondary">{label}</Text>
-                  <HStack gap={1.5} wrap="wrap">
-                    {items.map((c) => (
-                      <button key={c.id} type="button" onClick={() => setCloth(c)}
-                        style={{ minHeight: 40, padding: '0 12px', borderRadius: 12, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-text-primary)', font: 'inherit', cursor: 'pointer' }}>
-                        {`${c.lucky ? '★ ' : ''}${c.name} · ${c.min}…${c.max} °C`}
-                      </button>
-                    ))}
-                  </HStack>
-                </VStack>
-              );
-            })}
-            <HStack gap={2} wrap="wrap">
-              <Button label="Ajouter une pièce" icon={<Icon icon={Plus} />} onClick={() => setCloth({ layer: 'haut', min: 5, max: 20 })} />
-              {!gear.clothes.length && <Button label="Armoire type" variant="ghost" onClick={() => saveGear({ ...gear, clothes: STARTER_CLOTHES.map(([name, layer, min, max]) => ({ id: newId(), name, layer, min, max })) })} />}
-            </HStack>
-          </Tile>
         </VStack>
       )}
 
@@ -303,7 +221,6 @@ export function GearPage({ gear: stored, saveGear, sessions, prefs, setPrefs, on
       )}
 
       {shoe && <ShoeDialog shoe={shoe} onClose={() => setShoe(null)} onSave={(x) => put('shoes', x)} onDelete={(x) => del('shoes', x, 'Paire')} />}
-      {cloth && <ClothDialog item={cloth} onClose={() => setCloth(null)} onSave={(x) => put('clothes', x)} onDelete={(x) => del('clothes', x, 'Pièce')} />}
       {route && <RouteDialog route={route} onClose={() => setRoute(null)} onSave={(x) => put('routes', x)} onDelete={(x) => del('routes', x, 'Parcours')} />}
     </VStack>
   );
