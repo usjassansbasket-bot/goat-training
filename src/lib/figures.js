@@ -64,7 +64,14 @@ const push = (P, th, o) => { const l = line(P, th, 1); return { ...l, ...o }; };
 const pushTop = push([-128, -19], 19.5, { aAt: [4, -5], bAt: [2, -5] });
 const pushLow = push([-128, -19], 3, { aAt: [4, -5], bAt: [2, -5] });
 const plank = push([-128, -19], 6.6, { aAt: [26, -5], bAt: [24, -5], pole: { a: [0, 1], b: [0, 1] } });
-const kneeTop = { ...push([-80, -16], 33, {}), aAt: [6, -5], bAt: [4, -5] };
+// Pompes sur les genoux : pivot au genou, tibias au sol.
+function kneeLine(K, th, o = {}) {
+  const u = [Math.cos(rd(th)), -Math.sin(rd(th))];
+  const hip = [K[0] + u[0] * 43, K[1] + u[1] * 43];
+  const thA = (Math.atan2(-u[0], -u[1]) * 180) / Math.PI;
+  return { t: 90 - th, hipAt: [r1(hip[0]), r1(hip[1])], n: [r1(thA), r1(thA + 112), -70], f: [r1(thA), r1(thA + 112), -70], ...o };
+}
+const kneeTop = kneeLine([-66, -7], 30, { aAt: [6, -5], bAt: [4, -5] });
 const side1 = sideLine([-110, -6], 12.2, { b: [180, 0] });
 
 export const FIGURES = {
@@ -171,8 +178,8 @@ export const FIGURES = {
   copenhague: {
     view: 'front',
     poses: [
-      { ...sideLine([-70, -50], -6, {}), nAt: [-30, -8], aAt: [40, -5], b: [180, 0], pole: { a: [0, 1] } },
-      { ...sideLine([-70, -50], -6, {}), nAt: [-62, -34], aAt: [40, -5], b: [180, 0], pole: { a: [0, 1] } },
+      { ...sideLine([-70, -50], -6, {}), nAt: [-30, -8], aAt: [40, -5], b: [-95, 40], pole: { a: [0, 1] } },
+      { ...sideLine([-70, -50], -6, {}), nAt: [-62, -34], aAt: [40, -5], b: [-95, 40], pole: { a: [0, 1] } },
     ],
     props: [{ k: 'bench', at: 'ankleF', dy: 6, w: 50 }],
     period: 3, m: ['adducteurs'], m2: ['obliques'],
@@ -357,7 +364,7 @@ export const FIGURES = {
     avoid: 'Laisser les hanches s\'affaisser.',
   },
   pompes_genoux: {
-    poses: [kneeTop, { ...push([-80, -16], 12, {}), aAt: [6, -5], bAt: [4, -5] }],
+    poses: [kneeTop, kneeLine([-66, -7], 10, { aAt: [6, -5], bAt: [4, -5] })],
     period: 2.2, m: ['pectoraux', 'triceps'], m2: ['abdos'],
     how: ['Genoux au sol, corps droit des genoux à la tête.', 'Descends la poitrine entre les mains.', 'Remonte en poussant fort.'],
     avoid: 'Plier les hanches et lever les fesses.',
@@ -372,7 +379,7 @@ export const FIGURES = {
   developpe_halteres: {
     poses: [
       { ...UP, t: -90, hipAt: [-42, -12], nAt: [3, -6], fAt: [0, -6], nFoot: 90, fFoot: 90, aAt: [-78, -40], bAt: [-80, -40], pole: { a: [0.3, 1], b: [0.3, 1], n: [0.3, -1], f: [0.3, -1] } },
-      { t: -90, hipAt: [-42, -12], nAt: [3, -6], fAt: [0, -6], nFoot: 90, fFoot: 90, aAt: [-90, -66], bAt: [-92, -66], pole: { a: [0.3, 1], b: [0.3, 1] } },
+      { t: -90, hipAt: [-42, -12], nAt: [3, -6], fAt: [0, -6], nFoot: 90, fFoot: 90, aAt: [-90, -66], bAt: [-92, -66], pole: { a: [0.3, 1], b: [0.3, 1], n: [0.3, -1], f: [0.3, -1] } },
     ],
     props: [{ k: 'dumbbell', at: 'handN' }],
     period: 2.4, m: ['pectoraux', 'triceps'],
@@ -491,9 +498,9 @@ export const FIGURES = {
   },
   dead_bug: {
     poses: [
-      { t: -90, hipAt: [0, -11], n: [100, 0, 0], f: [178, 92, 0], a: [178, 0], b: [-95, 0] },
+      { t: -90, hipAt: [0, -11], n: [100, 0, 0], f: [178, 92, 0], a: [178, 0], b: [265, 0] },
       { t: -90, hipAt: [0, -11], n: [178, 92, 0], f: [178, 92, 0], a: [178, 0], b: [178, 0] },
-      { t: -90, hipAt: [0, -11], n: [178, 92, 0], f: [100, 0, 0], a: [-95, 0], b: [178, 0] },
+      { t: -90, hipAt: [0, -11], n: [178, 92, 0], f: [100, 0, 0], a: [265, 0], b: [178, 0] },
     ],
     period: 2.4, m: ['abdos'], m2: ['psoas'],
     how: ['Sur le dos, bras vers le plafond, genoux au-dessus des hanches.', 'Allonge un bras et la jambe opposée sans toucher le sol.', 'Le bas du dos reste collé au sol.'],
@@ -501,9 +508,9 @@ export const FIGURES = {
   },
   bird_dog: {
     poses: [
-      { t: 82, hipAt: [0, -49], n: [0, 90, -60], f: [-92, 0, -80], aAt: [50, -5], b: [100, 0], pole: { a: [-1, 0] } },
-      { t: 82, hipAt: [0, -49], n: [0, 90, -60], f: [0, 90, -60], aAt: [50, -5], bAt: [48, -5], pole: { a: [-1, 0], b: [-1, 0] } },
-      { t: 82, hipAt: [0, -49], n: [-92, 0, -80], f: [0, 90, -60], a: [100, 0], bAt: [48, -5], pole: { b: [-1, 0] } },
+      { t: 82, hipAt: [0, -49], n: [0, 90, -60], f: [-92, 0, -80], a: [2, 0], b: [100, 0] },
+      { t: 82, hipAt: [0, -49], n: [0, 90, -60], f: [0, 90, -60], a: [2, 0], b: [0, 0] },
+      { t: 82, hipAt: [0, -49], n: [-92, 0, -80], f: [0, 90, -60], a: [100, 0], b: [0, 0] },
     ],
     period: 2.6, m: ['lombaires', 'fessiers'], m2: ['abdos', 'epaules'],
     how: ['À quatre pattes, dos plat.', 'Tends un bras et la jambe opposée, à l\'horizontale.', 'Reviens et change de côté, sans bouger le bassin.'],
@@ -512,7 +519,7 @@ export const FIGURES = {
   superman: {
     poses: [
       { t: 90, hipAt: [-30, -10], n: [-90, 0, -90], f: [-90, 0, -90], a: [96, 0], b: [96, 0] },
-      { t: 78, hd: -6, hipAt: [-30, -10], n: [-80, 0, -90], f: [-80, 0, -90], a: [112, 0], b: [112, 0] },
+      { t: 78, hd: -6, bend: -16, hipAt: [-30, -10], n: [-80, 0, -90], f: [-80, 0, -90], a: [112, 0], b: [112, 0] },
     ],
     period: 2.4, m: ['lombaires', 'fessiers'], m2: ['haut_dos'],
     how: ['Allongé sur le ventre, bras devant.', 'Décolle bras, poitrine et jambes de quelques centimètres.', 'Regarde le sol, tiens 2 s, redescends.'],
@@ -643,15 +650,15 @@ const MOB = {
   },
   m_enfant: {
     poses: [
-      { t: 104, hd: -14, hipAt: [-10, -30], n: [62, 152, -60], f: [62, 152, -60], aAt: [96, -5], bAt: [94, -5], pole: { a: [0, -1], b: [0, -1] } },
-      { t: 101, hd: -12, hipAt: [-12, -33], n: [62, 150, -60], f: [62, 150, -60], aAt: [96, -5], bAt: [94, -5], pole: { a: [0, -1], b: [0, -1] } },
+      { t: 104, hd: -14, bend: 18, hipAt: [-10, -30], n: [62, 152, -60], f: [62, 152, -60], aAt: [96, -5], bAt: [94, -5], pole: { a: [0, -1], b: [0, -1] } },
+      { t: 101, hd: -12, bend: 14, hipAt: [-12, -33], n: [62, 150, -60], f: [62, 150, -60], aAt: [96, -5], bAt: [94, -5], pole: { a: [0, -1], b: [0, -1] } },
     ],
     period: 5, m: ['lombaires', 'dorsaux'],
   },
   m_chat_vache: {
     poses: [
-      { t: 76, hd: -40, hipAt: [0, -50], n: [-4, 88, -60], f: [-4, 88, -60], aAt: [50, -5], bAt: [48, -5], pole: { a: [-1, 0], b: [-1, 0] } },
-      { t: 86, hd: 32, hipAt: [0, -47], n: [2, 92, -60], f: [2, 92, -60], aAt: [50, -5], bAt: [48, -5], pole: { a: [-1, 0], b: [-1, 0] } },
+      { t: 76, hd: -40, bend: 26, hipAt: [0, -50], n: [-4, 88, -60], f: [-4, 88, -60], aAt: [50, -5], bAt: [48, -5], pole: { a: [-1, 0], b: [-1, 0] } },
+      { t: 86, hd: 32, bend: -22, hipAt: [0, -47], n: [2, 92, -60], f: [2, 92, -60], aAt: [50, -5], bAt: [48, -5], pole: { a: [-1, 0], b: [-1, 0] } },
     ],
     period: 4, m: ['lombaires', 'abdos'],
   },
@@ -680,15 +687,16 @@ const MOB = {
   m_9090: {
     view: 'front',
     poses: [
-      { t: 6, hipAt: [0, -12], n: [70, 110, 0], f: [-110, -90, 0], a: [20, 30], b: [-20, -30] },
-      { t: -6, hipAt: [0, -12], n: [110, 90, 0], f: [-70, -110, 0], a: [20, 30], b: [-20, -30] },
+      { t: 8, hipAt: [0, -13], n: [82, 172, 0], f: [-80, 20, 0], a: [40, 10], b: [-30, 0] },
+      { t: 0, hipAt: [0, -14], n: [150, 140, 0], f: [-150, -140, 0], a: [30, 0], b: [-30, 0] },
+      { t: -8, hipAt: [0, -13], n: [80, -20, 0], f: [-82, -172, 0], a: [30, 0], b: [-40, 10] },
     ],
     period: 3.2, m: ['fessiers', 'adducteurs'],
   },
   m_pigeon: {
     poses: [
       { t: 18, hipAt: [0, -18], n: [80, 150, 0], f: [-86, 0, -90], a: [50, 0], b: [45, 0] },
-      { t: 66, hd: -10, hipAt: [0, -16], n: [80, 150, 0], f: [-86, 0, -90], aAt: [70, -5], bAt: [68, -5], pole: { a: [0, 1], b: [0, 1] } },
+      { t: 66, hd: -10, hipAt: [0, -16], n: [80, 150, 0], f: [-86, 0, -90], a: [-8, 100], b: [-10, 100] },
     ],
     period: 5, m: ['fessiers'], m2: ['psoas'],
   },
@@ -701,8 +709,8 @@ const MOB = {
   },
   m_torsion: {
     poses: [
-      { t: -90, hipAt: [0, -11], n: [150, 100, 0], f: [92, 0, 0], a: [-180, 0], b: [-90, 0] },
-      { t: -90, hipAt: [0, -11], n: [120, 100, 0], f: [92, 0, 0], a: [-180, 0], b: [-90, 0] },
+      { t: -90, hipAt: [0, -11], n: [150, 100, 0], f: [92, 0, 0], a: [-100, 0], b: [-92, 0] },
+      { t: -90, hipAt: [0, -11], n: [105, 95, 0], f: [92, 0, 0], a: [-100, 0], b: [-92, 0] },
     ],
     period: 4, m: ['lombaires', 'fessiers'], m2: ['obliques'],
   },
@@ -737,7 +745,10 @@ for (const k of ['m_genoux', 'm_talons_fesses', 'm_balance_av', 'm_balance_lat',
   FIGURES[k].stretch = false;
 }
 
-// Nettoyage : une clé « undefined » ne doit pas être interpolée.
+// Nettoyage : une clé « undefined » ne doit pas être interpolée ; un même « pôle » (sens de pliage
+// du genou ou du coude) pour toutes les poses, sinon l'articulation bascule d'un coup en cours de mouvement.
 for (const f of Object.values(FIGURES)) {
+  const pole = Object.assign({}, ...f.poses.map((p) => p.pole || {}).reverse());
+  f.poses = f.poses.map((p) => ({ ...p, pole }));
   f.poses = f.poses.map((p) => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined && !(Array.isArray(v) && v === p.sh) && !(Array.isArray(v) && v === p.shN))));
 }
