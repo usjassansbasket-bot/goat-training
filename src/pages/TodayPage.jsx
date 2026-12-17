@@ -10,7 +10,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Card } from '@astryxdesign/core/Card';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
-import { Footprints, Dumbbell, Trophy, Bike, HeartPulse, UserRound, ChevronRight, Moon, Flag, CalendarDays, Upload, PlayCircle, Thermometer, Sunrise, Sparkles, Flame, Wind, Check, CalendarPlus, PauseCircle, Plus } from 'lucide-react';
+import { Footprints, Dumbbell, Trophy, Bike, HeartPulse, UserRound, ChevronRight, Moon, Flag, CalendarDays, Upload, PlayCircle, Thermometer, Sunrise, Sparkles, Flame, Wind, Check, CalendarPlus, PauseCircle } from 'lucide-react';
 import { QuickRate } from '../ui/QuickRate.jsx';
 import { GuardBanner, PauseBanner, PauseDialog, CycleEndCard, FuelDialog, PainTrends, raceMinutes } from '../ui/Coach.jsx';
 import { injuryGuard, logPains, cyclePhase } from '../lib/guard.js';
@@ -31,9 +31,6 @@ import { manualWeather, fetchWeather } from '../lib/weather.js';
 import { Stories, StoryButton } from '../ui/Stories.jsx';
 import { FabMenu } from '../ui/FabMenu.jsx';
 import { Ring } from '../ui/Ring.jsx';
-import { WeekHero, GoalCard } from '../ui/WeekHero.jsx';
-import { ChronoForecast } from '../ui/ChronoForecast.jsx';
-import { weekIndexOf } from '../lib/program.js';
 import { BodyMap } from '../ui/BodyMap.jsx';
 import { FinishLine } from '../ui/FinishLine.jsx';
 import { LiveSession } from '../ui/LiveSession.jsx';
@@ -85,7 +82,6 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
   const [editWeather, setEditWeather] = useState(false);
   const [pausing, setPausing] = useState(false);
   const [fuel, setFuel] = useState(null);
-  const [chrono, setChrono] = useState(false);
   const days = useMemo(() => weekDays({ program: features.programme ? program : null, profile, sessions, monday, today: t, planning }), [program, profile, sessions, monday, t, features.programme, planning]);
   const todayItems = days.find((d) => d.date === t).items;
   const tomorrow = useMemo(() => {
@@ -235,14 +231,12 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
     setPrefs({ recap_seen: lastMonth });
   };
 
-  const heroProg = features.programme && program?.weeks && program?.start ? program : null;
-
   return (
     <VStack gap={4}>
-      <WeekHero monday={monday} prenom={profile?.answers?.prenom}
-        doneMin={wk.duration_min || 0} plannedMin={planned.reduce((n, x) => n + (x.duration || 0), 0)}
-        doneCount={planned.length ? planned.filter((x) => x.state === 'faite').length : wk.count} plannedCount={planned.length}
-        weekNo={heroProg ? Math.min(heroProg.weeks, Math.max(1, weekIndexOf(heroProg, t) + 1)) : null} weeks={heroProg?.weeks} />
+      <VStack gap={1}>
+        <Text type="supporting" color="secondary">{formatDay(t)}</Text>
+        <Heading level={1}>{profile?.answers?.prenom ? `Salut ${profile.answers.prenom}` : 'Aujourd\'hui'}</Heading>
+      </VStack>
 
       {!profile && (
         <Card padding={4}>
@@ -295,8 +289,6 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
       )}
 
       <Stories cards={cards} />
-      {race && <GoalCard goal={race} today={t} onForecast={() => setChrono(true)} onOpen={features.programme && program ? () => go('programme') : () => go('progres', 'objectifs')} />}
-      {chrono && race && <ChronoForecast goal={race} profile={profile} onClose={() => setChrono(false)} onPlan={features.programme && program ? () => { setChrono(false); go('programme'); } : null} />}
       {main && main.state !== 'faite' && !main.isRace && ['course', 'basket', 'autre'].includes(main.kind) && level !== 'rouge' && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
           {[['echauffement', 'Avant', Flame], ['retour', 'Après', Wind]].map(([k, when, Ic]) => (
@@ -308,19 +300,6 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
             </button>
           ))}
         </div>
-      )}
-
-      {!isSimple && main && main.kind === 'course' && main.state !== 'faite' && (
-        <Card padding={4}>
-          <VStack gap={3}>
-            <HStack hAlign="between" vAlign="center">
-              <HStack gap={2} vAlign="center"><Icon icon={Thermometer} color="accent" /><Text weight="semibold">{weather ? `${Math.round(weather.temp)} °C${weather.rain ? ' · pluie' : ''}${weather.wind ? ' · vent' : ''}` : 'Quel temps fait-il ?'}</Text></HStack>
-              <Button label={editWeather ? 'OK' : weather ? 'Changer' : 'Indiquer'} variant="ghost" size="sm" onClick={() => setEditWeather(!editWeather)} />
-            </HStack>
-            {editWeather && <WeatherPicker weather={weather || { temp: 10 }} onChange={(w) => setPrefs({ weather: { ...w, date: t, source: 'manuel' } })} />}
-            {weather && <Text type="supporting" color="secondary">La séance du jour en tient compte (chaleur, gel, pluie, vent).</Text>}
-          </VStack>
-        </Card>
       )}
 
       {toConfirm.map((x) => (
@@ -378,29 +357,6 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
           </div>
         </VStack>
       </Card></div>
-
-      <button type="button" className="ms-add" onClick={() => (savePlanning ? setPlanEdit({ sport: 'course', date: t }) : setLog(emptySession('course', t)))}
-        style={{ minHeight: 56, borderRadius: 18, border: '1px solid var(--color-border)', background: 'var(--color-background-card)', color: 'var(--color-text-primary)', font: 'inherit', fontWeight: 700, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer' }}>
-        <Icon icon={Plus} color="inherit" /> Ajouter une séance
-      </button>
-
-      {!isSimple && recent.length > 0 && (
-        <Card padding={4}>
-          <VStack gap={2}>
-            <HStack hAlign="between" vAlign="center">
-              <Text weight="semibold" size="lg">Dernières séances</Text>
-              <Button label="Tout voir" variant="ghost" size="sm" onClick={() => go('progres', 'seances')} />
-            </HStack>
-            <List hasDividers edge="flush" density="compact">
-              {recent.map((s) => (
-                <ListItem key={s.id} itemKey={s.id} onClick={() => setLog(s)} startContent={<Dot kind={s.sport} />}
-                  label={s.sport === 'muscu' ? `Renfo${s.note ? ` · ${s.note}` : ''}` : `${sportLabel(s)} · ${subtypeLabel(s)}`}
-                  description={`${formatDay(s.date)} · ${formatDuration(s.duration_min)}${s.distance_km ? ` · ${km(s.distance_km)} km` : ''}`} />
-              ))}
-            </List>
-          </VStack>
-        </Card>
-      )}
 
       <FabMenu actions={fab} />
       <SessionForm isOpen={Boolean(log)} initial={log} sessions={sessions} onClose={() => setLog(null)} sports={sports} />

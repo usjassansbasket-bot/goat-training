@@ -14,7 +14,7 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import * as store from '../lib/store.js';
-import { Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap, Footprints, Watch, CloudSun, LayoutGrid, Moon } from 'lucide-react';
+import { ChevronDown, Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap, Footprints, Watch, CloudSun, LayoutGrid, Moon } from 'lucide-react';
 import { DateInput } from '@astryxdesign/core/DateInput';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { cyclePhase } from '../lib/guard.js';
@@ -354,10 +354,25 @@ function GearTile({ gear, sessions, onOpen, onImport }) {
 
 export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImage, profile, features = {}, onToggleFeature, onOpenProfile, onOpenLearn, gear, saveGear, onOpenGear, uiMode = 'complet', setUiMode }) {
   const [importing, setImporting] = useState(false);
+  const [more, setMore] = useState(false);
   return (
-    <VStack gap={5}>
+    <VStack gap={4}>
       <Heading level={1}>Moi</Heading>
       <ProfileTile profile={profile} onOpenProfile={onOpenProfile} />
+      {features.matos !== false && <GearTile gear={gear} sessions={sessions} onOpen={onOpenGear} onImport={() => setImporting(true)} />}
+      {importing && <ImportActivity gear={gear} saveGear={saveGear} sessions={sessions} onClose={() => setImporting(false)} />}
+      {onOpenLearn && (
+        <Tile icon={GraduationCap} title="Apprendre">
+          <Text color="secondary">Les questions fréquentes (douleurs, entraînement, récup), le mode d'emploi, le lexique et des ressources d'autres auteurs.</Text>
+          <HStack><Button label="Ouvrir" onClick={onOpenLearn} /></HStack>
+        </Tile>
+      )}
+      <button type="button" onClick={() => setMore(!more)} aria-expanded={more}
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, padding: '0 18px', borderRadius: 18, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-text-primary)', font: 'inherit', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>
+        Réglages
+        <ChevronDown size={20} style={{ transform: more ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
+      </button>
+      {more && (<>
       <AccountTile />
       {setUiMode && (
         <Tile icon={LayoutGrid} title="Mon appli">
@@ -370,17 +385,9 @@ export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImag
             : 'Tout est visible : allures, statistiques, forme, matos, import montre. Chaque option se règle ci-dessous.'}</Text>
         </Tile>
       )}
-      {features.matos !== false && <GearTile gear={gear} sessions={sessions} onOpen={onOpenGear} onImport={() => setImporting(true)} />}
-      {importing && <ImportActivity gear={gear} saveGear={saveGear} sessions={sessions} onClose={() => setImporting(false)} />}
       <WeatherPlace prefs={prefs} setPrefs={setPrefs} />
       {(profile?.answers?.sexe !== 'homme' || prefs.cycle?.enabled) && <CycleTile prefs={prefs} setPrefs={setPrefs} />}
       <StorageStatus />
-      {onOpenLearn && (
-        <Tile icon={GraduationCap} title="Apprendre">
-          <Text color="secondary">Les questions fréquentes (douleurs, entraînement, récup), le mode d'emploi, le lexique et des ressources d'autres auteurs.</Text>
-          <HStack><Button label="Ouvrir" onClick={onOpenLearn} /></HStack>
-        </Tile>
-      )}
       <FeaturesTile profile={profile} features={features} onToggle={onToggleFeature} setPrefs={setPrefs} />
       <Tile icon={Palette} title="Apparence">
         <AccentPicker value={prefs.accent} onChange={(v) => setPrefs({ accent: v })} />
@@ -400,6 +407,7 @@ export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImag
         <Text color="secondary">Vos données restent sur cet appareil. Exportez-les de temps en temps.</Text>
         <HStack><Button label="Exporter mes données (JSON)" onClick={exportData} /></HStack>
       </Tile>
+      </>)}
     </VStack>
   );
 }

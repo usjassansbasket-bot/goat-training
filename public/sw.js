@@ -1,6 +1,6 @@
 // Service worker : l'appli marche hors connexion.
 // Les pages sont servies réseau d'abord (pour recevoir les mises à jour), les fichiers en cache d'abord.
-const CACHE = 'monsport-v2';
+const CACHE = 'monsport-v3';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest'])));

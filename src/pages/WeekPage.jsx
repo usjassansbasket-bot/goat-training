@@ -11,7 +11,6 @@ import { Card } from '@astryxdesign/core/Card';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { ChevronLeft, ChevronRight, Scale, Lightbulb, Share2, Settings2, Check, Flag, Lock, RefreshCw, CalendarPlus, Plus, Move } from 'lucide-react';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
-import { WeekOverview, SessionCards } from '../ui/WeekSessions.jsx';
 import { MoveBoard } from '../ui/MoveBoard.jsx';
 import { AgendaList, HourGrid, ItemSheet, DaySheet, EventDialog } from '../ui/Planner.jsx';
 import { PlanDialog } from '../ui/PlanDialog.jsx';
@@ -99,7 +98,7 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
   const planning = { ...EMPTY_PLANNING, ...(storedPlanning || {}) };
   const [monday, setMonday] = useState(startOfWeek(t));
   const [level, setLevel] = useState('semaine');
-  const [view, setView] = useState('seances');
+  const [view, setView] = useState('liste');
   const [day, setDay] = useState(t);
   const [open, setOpen] = useState(null); // séance du programme à modifier / ajouter
   const [editing, setEditing] = useState(false);
@@ -262,7 +261,6 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
             <Button label="Semaine suivante" isIconOnly variant="ghost" icon={<Icon icon={ChevronRight} />} onClick={() => setWeek(addDays(monday, 7))} />
           </HStack>
           <SegmentedControl value={view} onChange={setView} layout="fill" size="sm">
-            <SegmentedControlItem value="seances" label="Séances" />
             <SegmentedControlItem value="liste" label="Jours" />
             <SegmentedControlItem value="heures" label="Heures" />
             <SegmentedControlItem value="roue" label="Roue" />
@@ -274,12 +272,6 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
               ? <Button label="Annuler l'allègement" size="sm" variant="ghost" icon={<Icon icon={Undo2} />} onClick={() => change(undoCompress(prog), 'Semaine remise comme prévu')} />
               : <Button label="Semaine chargée" size="sm" icon={<Icon icon={Zap} />} onClick={busyWeek} />)}
           </HStack>
-          {view === 'seances' && (
-            <VStack gap={3}>
-              <WeekOverview sessions={sessions} monday={monday} />
-              <SessionCards days={days} onOpen={openItem} />
-            </VStack>
-          )}
           {view === 'liste' && (
             <>
               <AgendaList days={days} today={t} onOpenItem={openItem} onOpenEvent={setEvent} onOpenDay={(date) => setDaySheet({ date })} onMove={moveItem} />
