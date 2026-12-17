@@ -1,4 +1,5 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
+import { showToast } from './Toast.jsx';
 import * as store from '../lib/store.js';
 
 // Liste d'une collection, mise à jour à chaque changement.
@@ -83,7 +84,26 @@ export function useWallpaperImage() {
 // Un enregistrement de la collection « settings » (profil, programme…).
 export function useSetting(id) {
   const all = useCollection('settings');
-  const value = all ? all.find((s) => s.id === id) || null : undefined;
-  const save = (v) => (v ? store.save('settings', { ...v, id }) : store.remove('settings', id));
+  const stored = all ? all.find((s) => s.id === id) || null : undefined;
+  // Le changement s'affiche tout de suite, même si le stockage du téléphone est lent ou refuse.
+  const [local, setLocal] = useState(undefined);
+  const saved = useRef(false);
+  useEffect(() => {
+    if (saved.current) { saved.current = false; setLocal(undefined); }
+  }, [stored]);
+  const value = local !== undefined ? local : stored;
+  const save = async (v) => {
+    const next = v ? { ...v, id } : null;
+    saved.current = false;
+    setLocal(next);
+    try {
+      if (next) await store.save('settings', next);
+      else await store.remove('settings', id);
+      saved.current = true;
+    } catch (e) {
+      console.warn('Non enregistré :', e);
+      showToast({ text: 'Changement fait, mais ton téléphone a refusé de l\'enregistrer : il sera perdu en fermant l\'appli.', ms: 6000 });
+    }
+  };
   return [value, save, all !== null];
 }

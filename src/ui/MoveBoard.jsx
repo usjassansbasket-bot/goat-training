@@ -23,6 +23,7 @@ export function MoveBoard({ days, monday, today, onWeek, onMove, onClose }) {
   const dragRef = useRef(null);
   dragRef.current = drag;
   const start = useRef(null);
+  const dragged = useRef(0); // heure du dernier glisser : le « clic » qui suit est ignoré
 
   const dayAt = (x, y) => document.elementFromPoint(x, y)?.closest('[data-move-day]')?.getAttribute('data-move-day') || null;
 
@@ -54,10 +55,8 @@ export function MoveBoard({ days, monday, today, onWeek, onMove, onClose }) {
       const d = dragRef.current;
       if (d) {
         if (d.over && d.over !== d.item.date) onMove(d.item, d.over);
+        dragged.current = Date.now();
         setDrag(null);
-      } else if (s) {
-        // Simple toucher : on soulève la séance (ou on la repose).
-        setPicked((cur) => (cur?.key === s.item.key ? null : s.item));
       }
     };
     window.addEventListener('touchmove', move, { passive: false });
@@ -80,8 +79,13 @@ export function MoveBoard({ days, monday, today, onWeek, onMove, onClose }) {
     start.current = { item, x: p.clientX, y: p.clientY };
   };
 
+  // Toucher une séance la soulève (vrai bouton : marche partout, même si le glisser est bloqué).
+  const tapItem = (it) => {
+    if (Date.now() - dragged.current < 500) return;
+    setPicked((cur) => (cur?.key === it.key ? null : it));
+  };
   const tapDay = (date) => {
-    if (!picked || drag) return;
+    if (!picked || drag || Date.now() - dragged.current < 500) return;
     if (date !== picked.date) onMove(picked, date);
     setPicked(null);
   };
@@ -112,8 +116,8 @@ export function MoveBoard({ days, monday, today, onWeek, onMove, onClose }) {
           const st = d.status ? DAY_STATUS[d.status] : null;
           const past = d.date < today;
           return (
-            <div key={d.date} data-move-day={d.date} onClick={() => tapDay(d.date)}
-              style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '4px 10px', borderRadius: 16, cursor: picked ? 'pointer' : 'default',
+            <div key={d.date} data-move-day={d.date} role={picked ? 'button' : undefined} aria-label={picked ? `Mettre au ${DAYS[i]} ${Number(d.date.slice(8))}` : undefined} onClick={() => tapDay(d.date)}
+              style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '4px 10px', borderRadius: 16, cursor: 'pointer',
                 background: isOver ? 'color-mix(in srgb, var(--color-accent) 22%, transparent)' : 'var(--color-background-muted)',
                 outline: target ? '2px dashed var(--color-accent)' : st ? `2px solid ${STATUS_COLOR[d.status]}` : d.date === today ? '2px solid var(--color-accent)' : 'none',
                 outlineOffset: -2, opacity: past && !target ? 0.6 : 1, transition: 'background .12s' }}>
@@ -126,12 +130,12 @@ export function MoveBoard({ days, monday, today, onWeek, onMove, onClose }) {
                   const can = isMovable(it);
                   const lifted = picked?.key === it.key || drag?.item.key === it.key;
                   return (
-                    <div key={it.key} role={can ? 'button' : undefined} aria-label={can ? `${it.title}, à déplacer` : it.title}
+                    <button key={it.key} type="button" disabled={!can} aria-label={can ? `${it.title}, à déplacer` : it.title} aria-pressed={can ? picked?.key === it.key : undefined}
                       onTouchStart={can ? grab(it) : undefined} onPointerDown={can ? grab(it) : undefined}
-                      onClick={(e) => e.stopPropagation()}
-                      style={{ touchAction: can ? 'none' : 'auto', display: 'flex', alignItems: 'center', gap: 6, padding: '9px 12px', borderRadius: 12, minHeight: 40,
+                      onClick={(e) => { e.stopPropagation(); if (can) tapItem(it); }}
+                      style={{ font: 'inherit', touchAction: can ? 'none' : 'auto', display: 'flex', alignItems: 'center', gap: 6, padding: '9px 12px', borderRadius: 12, minHeight: 40,
                         background: can ? kindColor(it.kind) : 'transparent', color: can ? '#fff' : 'var(--color-text-secondary)',
-                        border: can ? 'none' : `1.5px solid ${kindColor(it.kind)}`, fontWeight: 600, fontSize: 14, cursor: can ? 'grab' : 'default',
+                        border: can ? 'none' : `1.5px solid ${kindColor(it.kind)}`, fontWeight: 600, fontSize: 14, cursor: can ? 'pointer' : 'default', WebkitTapHighlightColor: 'transparent',
                         opacity: drag?.item.key === it.key ? 0.35 : 1, transform: lifted && !drag ? 'scale(1.06)' : 'none',
                         boxShadow: lifted && !drag ? '0 8px 20px rgba(0,0,0,.35), 0 0 0 2px #fff' : 'none', transition: 'transform .12s, box-shadow .12s' }}>
                       {!can && it.state === 'faite' && <Icon icon={Check} size="sm" />}
@@ -139,7 +143,7 @@ export function MoveBoard({ days, monday, today, onWeek, onMove, onClose }) {
                       <span>{shortTitle(it)}</span>
                       {it.time && <span style={{ fontWeight: 400, opacity: 0.85 }}>{timeLabel(it.time)}</span>}
                       {!it.time && it.duration > 0 && <span style={{ fontWeight: 400, opacity: 0.85 }}>{formatDuration(it.duration)}</span>}
-                    </div>
+                    </button>
                   );
                 })}
                 {d.events.slice(0, 2).map((ev) => (
