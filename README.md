@@ -1,4 +1,4 @@
-# MonSport
+# GoaTraining
 
 Application d'entraînement (course, basket, musculation), installable comme une appli sur téléphone (PWA).
 Les données restent sur l'appareil (IndexedDB).
