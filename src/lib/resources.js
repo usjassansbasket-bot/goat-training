@@ -158,3 +158,28 @@ export const GLOSSARY = [
   ['Affûtage', 'Baisse du volume avant une course pour arriver reposé.'],
   ['Effort ressenti (RPE)', 'Ta note de 1 (très facile) à 10 (maximal) pour une séance.'],
 ];
+
+// Questions fréquentes (onglet Questions d'Apprendre). Conseils généraux :
+// ils ne remplacent pas l'avis d'un médecin ou d'un kiné.
+export const FAQ = [
+  { group: 'Douleurs et blessures', items: [
+    ['J\'ai mal, je cours quand même ?', 'Règle simple : une gêne légère (2-3/10) qui ne s\'aggrave pas pendant la séance et disparaît le lendemain est en général acceptable. Une douleur qui augmente en courant, qui te fait boiter, ou qui est plus forte le lendemain : on arrête et on remplace par du vélo, de la natation ou du repos. Note-la dans l\'appli, le garde-fou adaptera ta semaine.'],
+    ['Courbatures ou blessure, comment faire la différence ?', 'Les courbatures sont diffuses, des deux côtés, apparaissent 24 à 48 h après l\'effort et diminuent quand on bouge. Une blessure est souvent localisée (un point précis), d\'un seul côté, présente au repos ou à l\'appui, et ne s\'améliore pas en s\'échauffant.'],
+    ['Quand consulter ?', 'Consulte un médecin ou un kiné si la douleur dure plus d\'une semaine, t\'empêche de marcher normalement, s\'accompagne d\'un gonflement, d\'un bleu ou d\'une douleur vive sur l\'os, ou te réveille la nuit. Douleur à la poitrine, malaise ou essoufflement anormal : arrêt immédiat et appel aux secours (15 ou 112).'],
+    ['Mal au genou en courant ?', 'Souvent lié à une hausse trop rapide du volume, au dénivelé ou à des hanches et fessiers peu solides. Réduis le volume quelques jours, évite les descentes, et garde le renfo (fessiers, quadriceps). Si ça persiste, un kiné pourra trouver la cause.'],
+    ['Douleur au tibia (périostite) ?', 'Typique quand on augmente vite le volume ou qu\'on court beaucoup sur sol dur. Baisse la charge, alterne avec du vélo, vérifie l\'usure de tes chaussures. Une douleur très localisée sur l\'os doit être vue par un médecin (risque de fracture de fatigue).'],
+    ['Tendon d\'Achille ou plantes de pied douloureuses le matin ?', 'Signe classique d\'un tendon ou d\'un fascia surchargé. Diminue le fractionné et les côtes, garde des footings faciles si ça ne s\'aggrave pas, et travaille les mollets en renfo (montées sur pointes lentes). Consulte si ça ne s\'améliore pas en 2 semaines.'],
+  ] },
+  { group: 'Entraînement', items: [
+    ['Pourquoi courir aussi lentement en footing ?', 'L\'endurance fondamentale développe le cœur, les capillaires et l\'économie de course sans fatiguer. C\'est elle qui permet d\'encaisser les séances rapides. La plupart des coureurs courent leurs footings trop vite.'],
+    ['De combien augmenter mon volume ?', 'Progressivement : environ 10 % de plus par semaine au maximum, avec une semaine plus légère toutes les 3 ou 4 semaines. Le programme le fait pour toi.'],
+    ['J\'ai raté une séance, je la rattrape ?', 'Non, on ne double pas. Reprends le programme là où il en est. Si tu as raté une séance clé (fractionné ou sortie longue), déplace-la dans la semaine si tu as un jour libre, sinon laisse tomber.'],
+    ['Pourquoi faire du renfo et de la mobilité ?', 'Des muscles et tendons solides encaissent mieux les chocs de la course et limitent les blessures. 2 séances courtes par semaine suffisent.'],
+    ['Basket ou autre sport la même semaine, ça compte ?', 'Oui : c\'est de la fatigue en plus, surtout pour les jambes. L\'appli tient compte de tes créneaux fixes pour placer les séances dures loin des matchs.'],
+  ] },
+  { group: 'Récup et nutrition', items: [
+    ['Combien de jours de repos ?', 'Au moins 1 jour sans course par semaine, 2 si tu débutes ou si tu fais un autre sport. Le sommeil est la meilleure récupération : vise 7 à 9 h.'],
+    ['Que manger avant et après une séance ?', 'Avant : un repas digeste 2 à 3 h avant, ou une petite collation (banane, pain) 30 à 60 min avant. Après : glucides et protéines dans l\'heure ou les deux heures qui suivent (par ex. yaourt et fruit, ou un vrai repas), plus de l\'eau.'],
+    ['Quand prendre des gels ou une boisson d\'effort ?', 'En dessous d\'1 h, l\'eau suffit en général. Au-delà d\'1 h à 1 h 30, prévois des glucides (gel, pâte de fruit, boisson) environ toutes les 30 à 45 min, et teste-les à l\'entraînement avant une course. Le bouton Ravito de l\'appli calcule un plan.'],
+  ] },
+];

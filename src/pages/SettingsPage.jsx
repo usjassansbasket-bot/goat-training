@@ -377,7 +377,7 @@ export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImag
       <StorageStatus />
       {onOpenLearn && (
         <Tile icon={GraduationCap} title="Apprendre">
-          <Text color="secondary">Le mode d'emploi de l'appli, le lexique du coureur et des ressources d'autres auteurs.</Text>
+          <Text color="secondary">Les questions fréquentes (douleurs, entraînement, récup), le mode d'emploi, le lexique et des ressources d'autres auteurs.</Text>
           <HStack><Button label="Ouvrir" onClick={onOpenLearn} /></HStack>
         </Tile>
       )}

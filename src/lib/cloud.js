@@ -101,16 +101,3 @@ export function stopAutoSync() {
   unsubs = [];
 }
 
-// Coach IA (onglet Questions) : passe par la fonction Supabase « coach »,
-// qui garde la clé Anthropic côté serveur. Il faut être connecté.
-export async function askCoach(messages, context) {
-  const c = await client();
-  if (!c) throw new Error('nocloud');
-  const { data, error } = await c.functions.invoke('coach', { body: { messages, context } });
-  if (error) {
-    let msg = 'Le coach ne répond pas pour le moment.';
-    try { const b = await error.context?.json?.(); if (b?.error) msg = b.error; } catch { /* corps illisible */ }
-    throw new Error(msg);
-  }
-  return data.text;
-}

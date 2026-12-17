@@ -13,7 +13,7 @@ import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { ArrowLeft, ExternalLink, PlayCircle, FileText, Newspaper, Mic, Globe, Calculator, BookmarkPlus, Trash2, BookOpen } from 'lucide-react';
 import { Tile } from '../ui/Tile.jsx';
-import { SECTIONS, RESOURCE_TYPES, rankSections, APP_GUIDE, GLOSSARY, cleanUrl } from '../lib/resources.js';
+import { SECTIONS, RESOURCE_TYPES, rankSections, APP_GUIDE, GLOSSARY, FAQ, cleanUrl } from '../lib/resources.js';
 
 const TYPE_ICONS = { video: PlayCircle, pdf: FileText, article: Newspaper, podcast: Mic, site: Globe, outil: Calculator };
 
@@ -74,6 +74,7 @@ export function LearnPage({ profile, mine, saveMine, onBack }) {
       </VStack>
       <SegmentedControl value={view} onChange={setView} layout="fill">
         <SegmentedControlItem value="ressources" label="Ressources" />
+        <SegmentedControlItem value="questions" label="Questions" />
         <SegmentedControlItem value="guide" label="L'appli" />
         <SegmentedControlItem value="lexique" label="Lexique" />
       </SegmentedControl>
@@ -104,6 +105,23 @@ export function LearnPage({ profile, mine, saveMine, onBack }) {
             ))}
           </VStack>
         </Tile>
+      )}
+
+      {view === 'questions' && (
+        <>
+          <Text type="supporting" color="secondary">Les questions qu'on se pose le plus. Conseils généraux : en cas de doute sur une douleur, vois un médecin ou un kiné.</Text>
+          {FAQ.map((g) => (
+            <Tile key={g.group} icon={BookOpen} title={g.group}>
+              <VStack gap={2}>
+                {g.items.map(([q, a]) => (
+                  <Collapsible key={q} label={q}>
+                    <Text color="secondary">{a}</Text>
+                  </Collapsible>
+                ))}
+              </VStack>
+            </Tile>
+          ))}
+        </>
       )}
 
       {view === 'lexique' && (
