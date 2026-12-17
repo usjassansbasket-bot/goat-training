@@ -128,7 +128,7 @@ export function cycleReview(program, sessions, today) {
   const end = programEnd(program);
   if (!end) return null;
   const st = programStatus(program, sessions, today).items;
-  const planned = st.filter((w) => w.subtype !== 'competition' && w.state !== 'sautee');
+  const planned = st.filter((w) => w.subtype !== 'competition' && w.state !== 'sautee' && w.date <= today);
   const done = planned.filter((w) => w.state === 'faite');
   const runs = sessions.filter((s) => s.sport === 'course' && s.date >= program.start && s.date <= end);
   const km = runs.reduce((a, s) => a + (Number(s.distance_km) || 0), 0);

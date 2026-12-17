@@ -200,3 +200,27 @@ describe('suivi programme', () => {
     expect(st.items.filter((w) => w.date >= T && w.subtype !== 'competition').every((w) => w.state === 'sautee')).toBe(true);
   });
 });
+
+describe('visuels coach', () => {
+  it('le garde-fou donne un score 0–100 cohérent avec sa couleur', async () => {
+    const { injuryGuard } = await import('../src/lib/guard.js');
+    const today = '2026-12-17';
+    const calm = [];
+    for (let i = 1; i <= 34; i += 2) calm.push({ date: addDaysT(today, -i), sport: 'course', distance_km: 6, duration_min: 35, effort: 4 });
+    const g = injuryGuard(calm, today);
+    expect(g.score).toBeGreaterThanOrEqual(0);
+    expect(g.score).toBeLessThan(50);
+    const heavy = [...calm.filter((s) => s.date < addDaysT(today, -6))];
+    for (let i = 0; i < 6; i++) heavy.push({ date: addDaysT(today, -i), sport: 'course', distance_km: 14, duration_min: 80, effort: 8 });
+    const h = injuryGuard(heavy, today);
+    expect(h.level).toBe('rouge');
+    expect(h.score).toBeGreaterThanOrEqual(75);
+  });
+  it('chaque aliment a son illustration', async () => {
+    const { FOODS, RECIPES } = await import('../src/lib/fuel.js');
+    for (const f of Object.values(FOODS)) expect(f.art).toBeTruthy();
+    for (const r of RECIPES) expect(r.ingredients.length).toBeGreaterThan(2);
+  });
+});
+
+function addDaysT(d, n) { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }

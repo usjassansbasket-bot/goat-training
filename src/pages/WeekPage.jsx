@@ -23,7 +23,7 @@ import { sortByDateDesc } from '../lib/sessions.js';
 import { Tile } from '../ui/Tile.jsx';
 import { WeekWheel, BalanceBar, Rules, Legend, Dot, kindColor } from '../ui/Hybrid.jsx';
 import { ShareCard } from '../ui/ShareCard.jsx';
-import { PauseDialog, PauseBanner } from '../ui/Coach.jsx';
+import { PauseDialog, PauseBanner, CycleTrack, CycleReviewDialog } from '../ui/Coach.jsx';
 import { IntervalsDialog, upcomingQuality } from '../ui/Intervals.jsx';
 import { pauseProgram, resumeProgram, compressWeek, undoCompress } from '../lib/pause.js';
 import { PauseCircle, Timer, Zap, Undo2 } from 'lucide-react';
@@ -93,7 +93,7 @@ function DayDetail({ day, onOpen, onDo }) {
   );
 }
 
-export function WeekPage({ program, saveProgram, profile, sessions, templates, features, sports, wallImage, go, planning: storedPlanning, savePlanning, prefs = {} }) {
+export function WeekPage({ program, saveProgram, profile, sessions, templates, features, sports, wallImage, go, planning: storedPlanning, savePlanning, prefs = {}, goals = [] }) {
   const t = todayFn();
   const planning = { ...EMPTY_PLANNING, ...(storedPlanning || {}) };
   const [monday, setMonday] = useState(startOfWeek(t));
@@ -179,6 +179,7 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
     change(replan.program, parts.join(' · ') || 'Semaine réorganisée');
   };
 
+  const [review, setReview] = useState(false);
   const [pausing, setPausing] = useState(false);
   const [intervals, setIntervals] = useState(false);
   const isThisWeek = monday === startOfWeek(t);
@@ -221,7 +222,8 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
           <Button label="Créer ma story" isIconOnly variant="ghost" icon={<Icon icon={Share2} />} tooltip="Créer ma story" onClick={() => setShare(true)} />
         </HStack>
       </HStack>
-      <PauseBanner program={prog} onOpen={() => setPausing(true)} />
+      {prog?.reprise && <PauseBanner program={{ reprise: prog.reprise }} onOpen={() => setPausing(true)} />}
+      {prog && features.programme && <CycleTrack program={prog} today={t} onPause={() => setPausing(true)} onReview={() => setReview(true)} />}
       {replan && (
         <Card padding={4}>
           <VStack gap={3}>
@@ -304,10 +306,11 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
 
       <HStack gap={2} wrap="wrap">
         {features.programme && <Button label={prog ? 'Gérer mon programme' : 'Créer mon programme'} icon={<Icon icon={Settings2} />} onClick={() => go('programme')} />}
-        {prog && <Button label={prog.pause ? 'Reprendre' : 'Pause'} variant="ghost" icon={<Icon icon={PauseCircle} />} onClick={() => setPausing(true)} />}
         <Button label="Mes fractionnés" variant="ghost" icon={<Icon icon={Timer} />} onClick={() => setIntervals(true)} />
         <Button label="Créneau perso" variant="ghost" icon={<Icon icon={Plus} />} onClick={() => addEvent(selDay.date)} />
       </HStack>
+      {review && prog && <CycleReviewDialog program={prog} sessions={sessions} goals={goals} profile={profile} today={t} onClose={() => setReview(false)}
+        onChain={(np) => change(np, `Nouveau programme : ${np.name}`)} />}
       {pausing && prog && <PauseDialog program={prog} today={t} onClose={() => setPausing(false)}
         onPause={(d, r) => change(pauseProgram(prog, d, r), 'Programme en pause')}
         onResume={(d) => { const p = resumeProgram(prog, d); change(p, p.reprise ? `Reprise progressive sur ${p.reprise.steps.length} semaine${p.reprise.steps.length > 1 ? 's' : ''}` : 'Programme repris'); }} />}

@@ -19,7 +19,7 @@ import { Switch } from '@astryxdesign/core/Switch';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { ChevronLeft, ChevronRight, Sparkles, Wrench, Gauge as GaugeIcon, Plus, CalendarRange, GraduationCap } from 'lucide-react';
 import { Tile, BigNumber } from '../ui/Tile.jsx';
-import { PauseDialog, PauseBanner, CycleEndCard } from '../ui/Coach.jsx';
+import { PauseDialog, PauseBanner, CycleEndCard, CycleTrack, CycleReviewDialog } from '../ui/Coach.jsx';
 import { IntervalsDialog, upcomingQuality } from '../ui/Intervals.jsx';
 import { pauseProgram, resumeProgram, isCycleOver, raceDuringReprise } from '../lib/pause.js';
 import { upsertPlan } from '../lib/planning.js';
@@ -200,6 +200,7 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
   const [pausing, setPausing] = useState(false);
   const [intervals, setIntervals] = useState(false);
   const [cycleHidden, setCycleHidden] = useState(false);
+  const [review, setReview] = useState(false);
   const status = useMemo(() => (program ? programStatus(program, sessions, t) : null), [program, sessions, t]);
   const currentWeek = program ? Math.min(program.weeks - 1, Math.max(0, weekIndexOf(program, t))) : 0;
   const [week, setWeek] = useState(null);
@@ -264,6 +265,7 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
       </HStack>
 
       <PauseBanner program={program} onOpen={() => setPausing(true)} />
+      <CycleTrack program={program} today={t} onPause={() => setPausing(true)} onReview={() => setReview(true)} />
       {raceDuringReprise(program) && <Text color="secondary">Ta course tombe pendant la reprise : vise un objectif plus prudent que prévu.</Text>}
       {isCycleOver(program, t) && !cycleHidden && (
         <CycleEndCard program={program} sessions={sessions} goals={goals} profile={profile} today={t}
@@ -289,7 +291,6 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
       )}
       <HStack gap={2} wrap="wrap">
         <Button label="Voir ma semaine" variant="primary" onClick={onOpenWeek} />
-        <Button label={program.pause ? 'Reprendre' : 'Mettre en pause'} icon={<Icon icon={PauseCircle} />} onClick={() => setPausing(true)} />
         <Button label="Mes fractionnés" variant="ghost" icon={<Icon icon={Timer} />} onClick={() => setIntervals(true)} />
       </HStack>
 
@@ -312,6 +313,8 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
       <AlertDialog isOpen={confirmDelete} onOpenChange={setConfirmDelete} title="Supprimer le programme ?"
         description="Les séances déjà notées sont conservées." actionLabel="Supprimer" cancelLabel="Annuler"
         onAction={async () => { await saveProgram(null); setConfirmDelete(false); }} />
+      {review && <CycleReviewDialog program={program} sessions={sessions} goals={goals} profile={profile} today={t} onClose={() => setReview(false)}
+        onChain={async (p) => { await saveProgram(p); showToast({ text: `Nouveau programme : ${p.name}` }); }} />}
       {pausing && <PauseDialog program={program} today={t} onClose={() => setPausing(false)}
         onPause={(d, r) => { saveProgram(pauseProgram(program, d, r)); showToast({ text: 'Programme en pause' }); }}
         onResume={(d) => { const p = resumeProgram(program, d); saveProgram(p); showToast({ text: p.reprise ? `Reprise progressive sur ${p.reprise.steps.length} semaine${p.reprise.steps.length > 1 ? 's' : ''}` : 'Programme repris' }); }} />}

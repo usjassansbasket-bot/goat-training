@@ -18,6 +18,7 @@ import { DAYS, DAYS_LONG } from '../lib/profile.js';
 import { addDays, formatDay, formatDuration } from '../lib/dates.js';
 import { toMin, toTime, timeLabel, DAY_STATUS, EVENT_KINDS, clashWith } from '../lib/planning.js';
 import { newId } from '../lib/store.js';
+import { FuelButton } from './Coach.jsx';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export const isMovable = (it) => it.state !== 'faite' && !it.isRace && (it.source === 'programme' || it.source === 'fixe' || it.source === 'prevu');
@@ -350,6 +351,7 @@ export function ItemSheet({ item, days14, onClose, onSetTime, onMove, onDo, onEd
         {!done && !it.isRace && (
           <Button label={it.kind === 'muscu' ? 'Démarrer en direct' : 'C\'est fait : noter'} variant="primary" onClick={() => { onDo(it); onClose(); }} />
         )}
+        {!done && it.kind === 'course' && <FuelButton title={it.title} minutes={it.duration ?? it.workout?.duration_min} subtype={it.workout?.subtype || it.subtype} />}
         {done && it.session && <Button label="Voir la séance notée" variant="primary" onClick={() => { onDo(it); onClose(); }} />}
 
         {movable && (

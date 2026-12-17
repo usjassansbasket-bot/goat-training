@@ -158,7 +158,7 @@ export function App() {
     if (current === 'aujourdhui') page = <TodayPage sessions={sessions} goals={goals} features={features} profile={profile} program={program} templates={templates}
       sports={sportsOn} prefs={prefs} setPrefs={setPrefs} onOpenProfile={openProfile} go={go} gear={gear} saveProgram={saveProgram} saveGear={saveGear} wallImage={wallImage} isSimple={uiMode === 'simple'} planning={planning} savePlanning={savePlanning} />;
     else if (current === 'semaine') page = <WeekPage program={program} saveProgram={saveProgram} profile={profile} sessions={sessions} templates={templates}
-      features={features} sports={sportsOn} wallImage={wallImage} go={go} planning={planning} savePlanning={savePlanning} prefs={prefs} />;
+      features={features} sports={sportsOn} wallImage={wallImage} go={go} planning={planning} savePlanning={savePlanning} prefs={prefs} goals={goals} />;
     else if (current === 'progres') page = <ProgressPage key={section || 'p'} sessions={sessions} goals={goals} features={features} profile={profile} sports={sportsOn} section={section}
       program={features.programme ? program : null} gear={gear} saveGear={saveGear} wallImage={wallImage}
       saveProfile={saveProfile} saveProgram={saveProgram} prefs={prefs} />;

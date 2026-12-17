@@ -17,6 +17,7 @@ import { emptySession } from '../lib/sessions.js';
 import { STARTER_TEMPLATES, EXERCISE_BY_ID } from '../lib/exercises.js';
 import { formatDay, formatDuration } from '../lib/dates.js';
 import { explainWorkout } from '../lib/guard.js';
+import { FuelButton } from './Coach.jsx';
 
 export const STATE_LABELS = { faite: 'Faite', manquee: 'Pas faite', aujourdhui: 'Aujourd\'hui', a_venir: 'À venir' };
 
@@ -101,6 +102,7 @@ export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave
               </VStack>
             )}
             {extra}
+            <FuelButton title={workoutTitle(w)} minutes={w.duration_min} subtype={w.subtype} />
             {w.subtype !== 'competition' && <Text type="supporting" color="secondary">{`Effort visé : ${w.effort}/10`}</Text>}
             <VStack gap={2}>
               {w.state !== 'faite' && w.subtype !== 'competition' && (

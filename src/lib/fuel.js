@@ -3,20 +3,23 @@
 
 // Glucides (g) et prix indicatifs par unité.
 export const FOODS = {
-  gel: { gamme: 'commerce', name: 'Gel énergétique', carbs: 25, cost: 2, unit: 'gel', note: 'À prendre avec quelques gorgées d\'eau.' },
-  gel_sel: { gamme: 'commerce', name: 'Gel avec sodium', carbs: 25, cost: 2.5, unit: 'gel', note: 'Pour la chaleur ou au-delà de 2 h.' },
-  boisson: { gamme: 'commerce', name: 'Boisson d\'effort (poudre)', carbs: 30, cost: 1, unit: 'bidon de 500 ml', note: 'Apporte glucides et sel en même temps.' },
-  pate: { gamme: 'commerce', name: 'Pâte de fruits d\'effort', carbs: 25, cost: 1.5, unit: 'pâte', note: 'Facile à mâcher, bien en trail.' },
-  gel_maison: { gamme: 'maison', name: 'Gel maison miel-citron', carbs: 30, cost: 0.4, unit: 'dose (petite flasque)', note: 'Recette ci-dessous.' },
-  boisson_maison: { gamme: 'maison', name: 'Boisson maison', carbs: 30, cost: 0.2, unit: 'bidon de 500 ml', note: 'Recette ci-dessous.' },
-  dattes: { gamme: 'maison', name: 'Dattes', carbs: 30, cost: 0.5, unit: '2 dattes', note: 'Dénoyautées avant de partir.' },
-  compote: { gamme: 'maison', name: 'Compote à boire', carbs: 20, cost: 0.4, unit: 'gourde', note: 'Douce pour l\'estomac.' },
-  banane: { gamme: 'maison', name: 'Banane', carbs: 25, cost: 0.25, unit: 'banane', note: 'Plutôt aux ravitos ou en début de sortie.' },
+  gel: { key: 'gel', art: 'gel', gamme: 'commerce', name: 'Gel énergétique', carbs: 25, cost: 2, unit: 'gel', note: 'À prendre avec quelques gorgées d\'eau.' },
+  gel_sel: { key: 'gel_sel', art: 'gel_sel', gamme: 'commerce', name: 'Gel avec sodium', carbs: 25, cost: 2.5, unit: 'gel', note: 'Pour la chaleur ou au-delà de 2 h.' },
+  boisson: { key: 'boisson', art: 'bottle', gamme: 'commerce', name: 'Boisson d\'effort (poudre)', carbs: 30, cost: 1, unit: 'bidon de 500 ml', note: 'Apporte glucides et sel en même temps.' },
+  pate: { key: 'pate', art: 'chew', gamme: 'commerce', name: 'Pâte de fruits d\'effort', carbs: 25, cost: 1.5, unit: 'pâte', note: 'Facile à mâcher, bien en trail.' },
+  gel_maison: { key: 'gel_maison', art: 'flask', gamme: 'maison', name: 'Gel maison miel-citron', carbs: 30, cost: 0.4, unit: 'dose (petite flasque)', note: 'Recette ci-dessous.' },
+  boisson_maison: { key: 'boisson_maison', art: 'bottle_maison', gamme: 'maison', name: 'Boisson maison', carbs: 30, cost: 0.2, unit: 'bidon de 500 ml', note: 'Recette ci-dessous.' },
+  dattes: { key: 'dattes', art: 'dates', gamme: 'maison', name: 'Dattes', carbs: 30, cost: 0.5, unit: '2 dattes', note: 'Dénoyautées avant de partir.' },
+  compote: { key: 'compote', art: 'pouch', gamme: 'maison', name: 'Compote à boire', carbs: 20, cost: 0.4, unit: 'gourde', note: 'Douce pour l\'estomac.' },
+  banane: { key: 'banane', art: 'banana', gamme: 'maison', name: 'Banane', carbs: 25, cost: 0.25, unit: 'banane', note: 'Plutôt aux ravitos ou en début de sortie.' },
 };
 
+// Exemples de marques courantes (texte seulement), pour s'y retrouver en magasin.
+export const BRAND_EXAMPLES = ['Maurten', 'SiS', 'Aptonia (Decathlon)', 'Overstims', 'Näak', 'Powerbar'];
+
 export const RECIPES = [
-  { id: 'gel_maison', name: 'Gel maison miel-citron (2 doses)', items: ['4 c. à soupe de miel (ou sirop d\'érable)', '2 c. à soupe d\'eau chaude', 'Le jus d\'un demi-citron', '1 pincée de sel'], how: 'Mélange, verse dans une petite flasque souple. Environ 30 g de glucides par dose.' },
-  { id: 'boisson_maison', name: 'Boisson d\'effort maison (500 ml)', items: ['500 ml d\'eau', '30 g de sucre ou 3 c. à soupe de sirop', 'Le jus d\'un demi-citron ou d\'une orange', '1 petite pincée de sel (environ 0,5 g)'], how: 'Secoue bien. Environ 30 g de glucides et 200 mg de sodium par bidon.' },
+  { id: 'gel_maison', name: 'Gel maison miel-citron (2 doses)', art: 'flask', ingredients: [['miel', '4 c. à s. de miel'], ['eau', '2 c. à s. d\'eau chaude'], ['citron', '½ citron'], ['sel', '1 pincée de sel']], items: ['4 c. à soupe de miel (ou sirop d\'érable)', '2 c. à soupe d\'eau chaude', 'Le jus d\'un demi-citron', '1 pincée de sel'], how: 'Mélange, verse dans une petite flasque souple. Environ 30 g de glucides par dose.' },
+  { id: 'boisson_maison', name: 'Boisson d\'effort maison (500 ml)', art: 'bottle_maison', ingredients: [['eau', '500 ml d\'eau'], ['sucre', '30 g de sucre'], ['orange', '½ orange ou citron'], ['sel', '1 petite pincée de sel']], items: ['500 ml d\'eau', '30 g de sucre ou 3 c. à soupe de sirop', 'Le jus d\'un demi-citron ou d\'une orange', '1 petite pincée de sel (environ 0,5 g)'], how: 'Secoue bien. Environ 30 g de glucides et 200 mg de sodium par bidon.' },
 ];
 
 // Les deux gammes : ce qu'on emporte, dans l'ordre de rotation.

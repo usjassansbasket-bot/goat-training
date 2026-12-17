@@ -128,7 +128,7 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
       )}
 
       <LevelTile sessions={sessions} profile={profile} saveProfile={saveProfile} program={program} saveProgram={saveProgram} today={t} />
-      <GuardTile guard={guard} />
+      <GuardTile guard={guard} log={prefs.pain_log} today={t} />
       <PainTrends log={prefs.pain_log} today={t} />
 
       {months.length > 0 && (

@@ -10,7 +10,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Card } from '@astryxdesign/core/Card';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
-import { Footprints, Dumbbell, Trophy, Bike, HeartPulse, UserRound, ChevronRight, Moon, Flag, CalendarDays, Upload, PlayCircle, Thermometer, Sunrise, Sparkles, Flame, Wind, Check, CalendarPlus } from 'lucide-react';
+import { Footprints, Dumbbell, Trophy, Bike, HeartPulse, UserRound, ChevronRight, Moon, Flag, CalendarDays, Upload, PlayCircle, Thermometer, Sunrise, Sparkles, Flame, Wind, Check, CalendarPlus, PauseCircle } from 'lucide-react';
 import { QuickRate } from '../ui/QuickRate.jsx';
 import { GuardBanner, PauseBanner, PauseDialog, CycleEndCard, FuelDialog, PainTrends, raceMinutes } from '../ui/Coach.jsx';
 import { injuryGuard, logPains, cyclePhase } from '../lib/guard.js';
@@ -215,6 +215,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
     savePlanning && { label: 'Séance à prévoir', icon: CalendarPlus, color: 'var(--color-accent)', children: sportEntries((sp) => setPlanEdit({ sport: sp, date: addDays(t, 1) })) },
     features.muscu && { label: 'Renfo guidé', icon: PlayCircle, color: kindColor('muscu'), onClick: () => startRenfo(todayItems.find((x) => x.kind === 'muscu')?.workout) },
     { label: 'Une douleur', icon: HeartPulse, color: '#ff4d5e', onClick: () => setPain(true) },
+    program && saveProgram && features.programme && { label: program.pause ? 'Reprendre mon programme' : 'Mettre en pause', icon: program.pause ? PlayCircle : PauseCircle, color: '#5d6680', onClick: () => setPausing(true) },
     !isSimple && { label: 'Importer de ma montre', icon: Upload, color: '#5b6478', onClick: () => setImporting(true) },
   ].filter(Boolean);
 
@@ -276,7 +277,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
           onChain={async (p) => { await saveProgram(p); setPrefs({ cycle_seen: programEnd(program) }); showToast({ text: `Nouveau programme : ${p.name}` }); }}
           onDismiss={() => setPrefs({ cycle_seen: programEnd(program) })} />
       )}
-      <GuardBanner guard={guard} />
+      <GuardBanner guard={guard} log={prefs.pain_log} today={t} />
 
       {showRecap && (
         <button type="button" onClick={openRecap} className="ms-pop"
