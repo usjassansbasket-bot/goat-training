@@ -6,7 +6,7 @@ import frFR from '@astryxdesign/core/locales/fr-FR.generated.js';
 import { Layout, LayoutContent } from '@astryxdesign/core/Layout';
 import { VStack } from '@astryxdesign/core/VStack';
 import { Center } from '@astryxdesign/core/Center';
-import { Sun, CalendarDays, TrendingUp, UserRound, Dumbbell } from 'lucide-react';
+import { Sun, CalendarDays, TrendingUp, UserRound, Dumbbell, MessageCircle } from 'lucide-react';
 import { themes } from './astryx-themes.js';
 import * as store from './lib/store.js';
 import { STARTER_TEMPLATES, LEGACY_STARTERS } from './lib/exercises.js';
@@ -22,6 +22,7 @@ import { TodayPage } from './pages/TodayPage.jsx';
 import { WeekPage } from './pages/WeekPage.jsx';
 import { ProgressPage } from './pages/ProgressPage.jsx';
 import { RenfoPage } from './pages/RenfoPage.jsx';
+import { QuestionsPage } from './pages/QuestionsPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
 import { BottomNav } from './ui/BottomNav.jsx';
 import { useSwipeTabs } from './ui/useSwipeTabs.js';
@@ -38,6 +39,7 @@ const TABS = [
   { value: 'semaine', label: 'Semaine', icon: CalendarDays },
   { value: 'renfo', label: 'Renfo', icon: Dumbbell },
   { value: 'progres', label: 'Progrès', icon: TrendingUp },
+  { value: 'questions', label: 'Questions', icon: MessageCircle },
   { value: 'moi', label: 'Moi', icon: UserRound },
 ];
 
@@ -179,6 +181,7 @@ export function App() {
       saveProfile={saveProfile} planning={planning} savePlanning={savePlanning} />;
     else if (current === 'renfo') page = <RenfoPage sessions={sessions} goals={goals} templates={templates} prefs={prefs} setPrefs={setPrefs} profile={profile}
       program={program} saveProgram={saveProgram} features={features} sports={sportsOn} planning={planning} />;
+    else if (current === 'questions') page = <QuestionsPage profile={profile} program={program} sessions={sessions} />;
     else if (current === 'apprendre') page = <LearnPage profile={profile} mine={mine} saveMine={saveMine} onBack={back} />;
     else page = <SettingsPage prefs={prefs} setPrefs={setPrefs} sessions={sessions} wallImage={wallImage} setWallImage={setWallImage}
       profile={profile} features={features} onToggleFeature={toggleFeature} onOpenProfile={openProfile} onOpenLearn={features.ressources ? openLearn : null}

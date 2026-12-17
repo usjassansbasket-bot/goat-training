@@ -156,7 +156,7 @@ function ProfileTile({ profile, onOpenProfile }) {
     profile.paces && ['Footing', `${formatPace(profile.paces.facile[0]).replace('/km', '')}–${formatPace(profile.paces.facile[1])}`],
   ].filter(Boolean);
   return (
-    <Tile icon={UserRound} title={a.prenom || 'Mon profil'} aside={LEVELS[profile.level]?.label}>
+    <Tile light icon={UserRound} title={a.prenom || 'Mon profil'} aside={LEVELS[profile.level]?.label}>
       <VStack gap={2}>
         {rows.map(([k, v]) => (
           <HStack key={k} hAlign="between" gap={3}><Text color="secondary">{k}</Text><Text weight="semibold" hasTabularNumbers style={{ textAlign: 'right' }}>{String(v)}</Text></HStack>

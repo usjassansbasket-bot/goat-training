@@ -248,7 +248,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
       )}
 
       {main && main.state !== 'faite' && !main.isRace && (!checkin || checkin.sleep == null || checkin.legs == null) && (
-        <Card padding={4}>
+        <div className="ms-light"><Card padding={4}>
           <VStack gap={3}>
             <HStack gap={2} vAlign="center"><Icon icon={Sunrise} color="accent" /><Text weight="semibold" size="lg">Comment ça va ce matin ?</Text></HStack>
             <Chips label="Ta nuit" value={checkin?.sleep ?? null} onChange={(v) => setCheck({ sleep: v })}
@@ -262,7 +262,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
               </HStack>
             )}
           </VStack>
-        </Card>
+        </Card></div>
       )}
       {level && (
         <div className="ms-pop" role="status" style={{ padding: '12px 16px', borderRadius: 16, fontWeight: 600, color: level === 'orange' ? '#1b1400' : '#fff', background: { vert: '#2fbf71', orange: '#f2c14e', rouge: '#ff5d6e' }[level], display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'space-between' }}>
@@ -340,7 +340,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
         </Card>
       )}
 
-      <Card padding={4}>
+      <div className="ms-light"><Card padding={4}>
         <VStack gap={3}>
           <HStack hAlign="between" vAlign="center">
             <Text weight="semibold" size="lg">Ma semaine</Text>
@@ -369,7 +369,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
             })}
           </div>
         </VStack>
-      </Card>
+      </Card></div>
 
       {!isSimple && recent.length > 0 && (
         <Card padding={4}>
