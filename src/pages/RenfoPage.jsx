@@ -1,6 +1,7 @@
 // Onglet Renfo : le renfo et la mobilité font partie de l'entraînement.
 // Semaine de renfo placée selon tes séances clés, séance construite selon ton matériel et tes douleurs,
 // routines de mobilité guidées (avant / après séance, matin, soir).
+import { logPains } from '../lib/guard.js';
 import { useMemo, useState } from 'react';
 import { VStack } from '@astryxdesign/core/VStack';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -67,7 +68,7 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
   const settings = { equip: [], perWeek: 2, ...(prefs.renfo || {}) };
   const setSettings = (patch) => setPrefs?.({ renfo: { ...settings, ...patch } });
   const pains = prefs.pains?.date === t ? prefs.pains.zones : {};
-  const setPains = (z) => setPrefs?.({ pains: { date: t, zones: z } });
+  const setPains = (z) => setPrefs?.(logPains(prefs, t, z));
   const prog = features.programme ? program : null;
   const level = profile?.level || 'intermediaire';
 

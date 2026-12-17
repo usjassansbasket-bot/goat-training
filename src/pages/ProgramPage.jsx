@@ -19,6 +19,12 @@ import { Switch } from '@astryxdesign/core/Switch';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { ChevronLeft, ChevronRight, Sparkles, Wrench, Gauge as GaugeIcon, Plus, CalendarRange, GraduationCap } from 'lucide-react';
 import { Tile, BigNumber } from '../ui/Tile.jsx';
+import { PauseDialog, PauseBanner, CycleEndCard } from '../ui/Coach.jsx';
+import { IntervalsDialog, upcomingQuality } from '../ui/Intervals.jsx';
+import { pauseProgram, resumeProgram, isCycleOver, raceDuringReprise } from '../lib/pause.js';
+import { upsertPlan } from '../lib/planning.js';
+import { showToast } from '../ui/Toast.jsx';
+import { PauseCircle, Timer } from 'lucide-react';
 import { Rules } from '../ui/Hybrid.jsx';
 import { WorkoutRow, WorkoutDialog } from '../ui/Workout.jsx';
 import { SessionForm } from '../ui/SessionForm.jsx';
@@ -185,12 +191,15 @@ function LearnCard({ onOpenLearn, isBuilding }) {
   );
 }
 
-export function ProgramPage({ program, saveProgram, profile, sessions, goals, features, onOpenProfile, onOpenLearn, onBack, onOpenWeek }) {
+export function ProgramPage({ program, saveProgram, profile, sessions, goals, features, onOpenProfile, onOpenLearn, onBack, onOpenWeek, planning = null, savePlanning = null }) {
   const t = today();
   const [dialog, setDialog] = useState(null); // 'propose' | 'build'
   const [open, setOpen] = useState(null);
   const [logging, setLogging] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [pausing, setPausing] = useState(false);
+  const [intervals, setIntervals] = useState(false);
+  const [cycleHidden, setCycleHidden] = useState(false);
   const status = useMemo(() => (program ? programStatus(program, sessions, t) : null), [program, sessions, t]);
   const currentWeek = program ? Math.min(program.weeks - 1, Math.max(0, weekIndexOf(program, t))) : 0;
   const [week, setWeek] = useState(null);
@@ -254,6 +263,13 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
         </VStack>
       </HStack>
 
+      <PauseBanner program={program} onOpen={() => setPausing(true)} />
+      {raceDuringReprise(program) && <Text color="secondary">Ta course tombe pendant la reprise : vise un objectif plus prudent que prévu.</Text>}
+      {isCycleOver(program, t) && !cycleHidden && (
+        <CycleEndCard program={program} sessions={sessions} goals={goals} profile={profile} today={t}
+          onChain={async (p) => { await saveProgram(p); showToast({ text: `Nouveau programme : ${p.name}` }); }} onDismiss={() => setCycleHidden(true)} />
+      )}
+
       <Card padding={5}>
         <VStack gap={4}>
           <HStack hAlign="between" vAlign="end">
@@ -271,7 +287,11 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
           <Rules rules={program.rules} />
         </Tile>
       )}
-      <HStack><Button label="Voir ma semaine" variant="primary" onClick={onOpenWeek} /></HStack>
+      <HStack gap={2} wrap="wrap">
+        <Button label="Voir ma semaine" variant="primary" onClick={onOpenWeek} />
+        <Button label={program.pause ? 'Reprendre' : 'Mettre en pause'} icon={<Icon icon={PauseCircle} />} onClick={() => setPausing(true)} />
+        <Button label="Mes fractionnés" variant="ghost" icon={<Icon icon={Timer} />} onClick={() => setIntervals(true)} />
+      </HStack>
 
       {features.allures && profile?.paces && <Paces paces={profile.paces} />}
       <LearnCard onOpenLearn={onOpenLearn} isBuilding={program.kind === 'perso'} />
@@ -283,7 +303,7 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
       </HStack>
 
       {open && (
-        <WorkoutDialog workout={open} hasExplanations={features.conseils} onClose={() => setOpen(null)}
+        <WorkoutDialog workout={open} hasExplanations={features.conseils} program={program} onClose={() => setOpen(null)}
           onLog={setLogging}
           onSave={(w) => saveProgram(w.id ? updateWorkout(program, w.id, w) : addWorkout(program, w))}
           onRemove={(w) => saveProgram(removeWorkout(program, w.id))} />
@@ -292,6 +312,12 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
       <AlertDialog isOpen={confirmDelete} onOpenChange={setConfirmDelete} title="Supprimer le programme ?"
         description="Les séances déjà notées sont conservées." actionLabel="Supprimer" cancelLabel="Annuler"
         onAction={async () => { await saveProgram(null); setConfirmDelete(false); }} />
+      {pausing && <PauseDialog program={program} today={t} onClose={() => setPausing(false)}
+        onPause={(d, r) => { saveProgram(pauseProgram(program, d, r)); showToast({ text: 'Programme en pause' }); }}
+        onResume={(d) => { const p = resumeProgram(program, d); saveProgram(p); showToast({ text: p.reprise ? `Reprise progressive sur ${p.reprise.steps.length} semaine${p.reprise.steps.length > 1 ? 's' : ''}` : 'Programme repris' }); }} />}
+      {intervals && <IntervalsDialog paces={profile?.paces} quality={upcomingQuality(program, t)} onClose={() => setIntervals(false)}
+        onPlan={(pl) => { if (savePlanning) { savePlanning(upsertPlan(planning, pl)); showToast({ text: `Séance prévue le ${formatDay(pl.date)}` }); } }}
+        onReplace={(q, patch) => { saveProgram(updateWorkout(program, q.id, patch)); showToast({ text: `Séance du ${formatDay(q.date)} remplacée` }); }} />}
       {dialogs}
     </VStack>
   );

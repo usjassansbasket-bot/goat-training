@@ -11,6 +11,8 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { CalendarDays, Gauge as GaugeIcon, Award, Sparkles } from 'lucide-react';
 import { Medal } from '../ui/Anim.jsx';
+import { LevelTile, GuardTile, PainTrends, FuelDialog, raceMinutes } from '../ui/Coach.jsx';
+import { injuryGuard } from '../lib/guard.js';
 import { Bib } from '../ui/Bib.jsx';
 import { Recap } from '../ui/Recap.jsx';
 import { ShareCard } from '../ui/ShareCard.jsx';
@@ -69,7 +71,7 @@ function History({ sessions, sports, onOpen }) {
   );
 }
 
-export function ProgressPage({ sessions, goals, features, profile, sports, section: initialSection, program, gear, saveGear, wallImage }) {
+export function ProgressPage({ sessions, goals, features, profile, sports, section: initialSection, program, gear, saveGear, wallImage, saveProfile, saveProgram, prefs = {} }) {
   const t = todayFn();
   const tabs = [features.stats && 'charge', features.objectifs && 'objectifs', 'seances'].filter(Boolean);
   const [section, setSection] = useState(tabs.includes(initialSection) ? initialSection : tabs[0]);
@@ -78,6 +80,8 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
   const race = features.objectifs ? upcomingGoals(goals, t)[0] : null;
   const vdot = profile?.paces?.vdot;
   const [bib, setBib] = useState(false);
+  const [fuel, setFuel] = useState(false);
+  const guard = injuryGuard(sessions, t, { painLog: prefs.pain_log });
   const [recap, setRecap] = useState(null);
   const [story, setStory] = useState(null);
   const medals = earnedMedals(sessions, { gear, profile, program, today: t });
@@ -113,12 +117,19 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
                 <Text size="4xl" weight="bold" color="inherit">{race.date === t ? 'Jour J' : `J-${diffDays(t, race.date)}`}</Text>
                 <Text color="inherit" style={{ opacity: 0.9 }}>{[formatDay(race.date), race.distance_km && `${km(race.distance_km)} km`].filter(Boolean).join(' · ')}</Text>
                 {vdot && race.distance_km && !race.elevation_m && <Text color="inherit" weight="semibold">{`Chrono possible : ${formatTime(predictTime(vdot, race.distance_km * 1000))}`}</Text>}
-                <HStack><button type="button" onClick={() => setBib(true)} style={{ marginTop: 6, minHeight: 40, padding: '0 14px', borderRadius: 12, border: 0, background: '#fff', color: '#8a1840', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>Mon dossard et mon plan</button></HStack>
+                <HStack gap={2} wrap="wrap">
+                  <button type="button" onClick={() => setBib(true)} style={{ marginTop: 6, minHeight: 40, padding: '0 14px', borderRadius: 12, border: 0, background: '#fff', color: '#8a1840', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>Mon dossard et mon plan</button>
+                  <button type="button" onClick={() => setFuel(true)} style={{ marginTop: 6, minHeight: 40, padding: '0 14px', borderRadius: 12, border: 0, background: 'rgba(255,255,255,.22)', color: '#fff', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>Mes ravitos</button>
+                </HStack>
               </VStack>
             </Card>
           )}
         </HStack>
       )}
+
+      <LevelTile sessions={sessions} profile={profile} saveProfile={saveProfile} program={program} saveProgram={saveProgram} today={t} />
+      <GuardTile guard={guard} />
+      <PainTrends log={prefs.pain_log} today={t} />
 
       {months.length > 0 && (
         <Card padding={4} style={{ background: 'radial-gradient(130% 100% at 100% 0%, #6f9dff 0%, #3d7bff 40%, #14266b 100%)', color: '#fff' }}>
@@ -177,6 +188,7 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
       {section === 'seances' && <Card padding={4}><History sessions={sessions} sports={sports} onOpen={setEdit} /></Card>}
 
       <SessionForm isOpen={Boolean(edit)} initial={edit} sessions={sessions} onClose={() => setEdit(null)} sports={sports} />
+      {fuel && race && <FuelDialog title={race.name} minutes={raceMinutes(race, profile)} intensity="course" onClose={() => setFuel(false)} />}
       {bib && race && <Bib goal={race} profile={profile} program={program} sessions={sessions} today={t} wallImage={wallImage} gear={gear} saveGear={saveGear} onClose={() => setBib(false)} />}
       {recap && <Recap recap={recap} onClose={() => setRecap(null)} onShare={() => { setStory({ mois: storyMois(recap, name), record: storyRecord(sessions, null, name) }); setRecap(null); }} />}
       {story && <ShareCard contents={story} initial={Object.keys(story)[0]} image={wallImage} onClose={() => setStory(null)} />}

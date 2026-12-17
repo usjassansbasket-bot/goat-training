@@ -16,6 +16,7 @@ import { WORKOUT_TYPES, PHASES } from '../lib/program.js';
 import { emptySession } from '../lib/sessions.js';
 import { STARTER_TEMPLATES, EXERCISE_BY_ID } from '../lib/exercises.js';
 import { formatDay, formatDuration } from '../lib/dates.js';
+import { explainWorkout } from '../lib/guard.js';
 
 export const STATE_LABELS = { faite: 'Faite', manquee: 'Pas faite', aujourdhui: 'Aujourd\'hui', a_venir: 'À venir' };
 
@@ -56,7 +57,7 @@ export function WorkoutRow({ w, onClick, hasDate = true }) {
   );
 }
 
-export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave, onRemove, isReadOnly = false, moveDays = null, isEditing = false }) {
+export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave, onRemove, isReadOnly = false, moveDays = null, isEditing = false, program = null, adapted = null, guard = null, cycle = null, extra = null }) {
   const [edit, setEdit] = useState(null);
   useEffect(() => setEdit(isEditing && workout ? { ...workout } : null), [workout, isEditing]);
   if (!workout) return null;
@@ -88,12 +89,18 @@ export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave
           <>
             {w.state && <Text weight="semibold" color={w.state === 'faite' ? 'accent' : 'secondary'}>{STATE_LABELS[w.state]}</Text>}
             <Text size="lg">{w.details}</Text>
-            {hasExplanations && w.why && (
-              <VStack gap={1} padding={3} style={{ background: 'var(--color-background-muted)', borderRadius: 'var(--radius-element)' }}>
-                <Text weight="semibold" size="sm">Pourquoi cette séance ?</Text>
-                <Text size="sm" color="secondary">{w.why}</Text>
+            {hasExplanations && (
+              <VStack gap={3} padding={3} style={{ background: 'var(--color-background-muted)', borderRadius: 'var(--radius-element)' }}>
+                <Text weight="semibold">Pourquoi cette séance ?</Text>
+                {explainWorkout(w, { program, adapted, guard, cycle }).map((x) => (
+                  <VStack key={x.title} gap={0.5}>
+                    <Text weight="semibold" size="sm" color="accent">{x.title}</Text>
+                    <Text size="sm" color="secondary">{x.text}</Text>
+                  </VStack>
+                ))}
               </VStack>
             )}
+            {extra}
             {w.subtype !== 'competition' && <Text type="supporting" color="secondary">{`Effort visé : ${w.effort}/10`}</Text>}
             <VStack gap={2}>
               {w.state !== 'faite' && w.subtype !== 'competition' && (

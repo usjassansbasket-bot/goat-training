@@ -23,6 +23,10 @@ import { sortByDateDesc } from '../lib/sessions.js';
 import { Tile } from '../ui/Tile.jsx';
 import { WeekWheel, BalanceBar, Rules, Legend, Dot, kindColor } from '../ui/Hybrid.jsx';
 import { ShareCard } from '../ui/ShareCard.jsx';
+import { PauseDialog, PauseBanner } from '../ui/Coach.jsx';
+import { IntervalsDialog, upcomingQuality } from '../ui/Intervals.jsx';
+import { pauseProgram, resumeProgram, compressWeek, undoCompress } from '../lib/pause.js';
+import { PauseCircle, Timer, Zap, Undo2 } from 'lucide-react';
 import { LiveSession } from '../ui/LiveSession.jsx';
 import { SessionForm } from '../ui/SessionForm.jsx';
 import { WorkoutDialog, sessionFromWorkout } from '../ui/Workout.jsx';
@@ -175,6 +179,16 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
     change(replan.program, parts.join(' · ') || 'Semaine réorganisée');
   };
 
+  const [pausing, setPausing] = useState(false);
+  const [intervals, setIntervals] = useState(false);
+  const isThisWeek = monday === startOfWeek(t);
+  const compressed = prog?.compressed?.monday === startOfWeek(t);
+  const busyWeek = () => {
+    const res = compressWeek(prog, sessions, t);
+    if (!res) return showToast({ text: 'Rien à alléger : il reste trop peu de séances cette semaine.' });
+    change(res.program, `Semaine allégée : ${res.kept} gardée${res.kept > 1 ? 's' : ''}, ${res.dropped} en moins`);
+  };
+
   const addEvent = (date, time) => setEvent({ date, start: time || '18:00', end: time ? `${String(Math.min(23, Number(time.slice(0, 2)) + 1)).padStart(2, '0')}:${time.slice(3)}` : '19:00' });
 
   const sendToCalendar = async (items, label) => {
@@ -207,6 +221,7 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
           <Button label="Créer ma story" isIconOnly variant="ghost" icon={<Icon icon={Share2} />} tooltip="Créer ma story" onClick={() => setShare(true)} />
         </HStack>
       </HStack>
+      <PauseBanner program={prog} onOpen={() => setPausing(true)} />
       {replan && (
         <Card padding={4}>
           <VStack gap={3}>
@@ -250,6 +265,9 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
           </SegmentedControl>
 
           <Button label="Déplacer mes séances" variant="primary" icon={<Icon icon={Move} />} onClick={() => setMoving(true)} />
+          {prog && isThisWeek && !prog.pause && (compressed
+            ? <Button label="Annuler la semaine chargée" variant="ghost" icon={<Icon icon={Undo2} />} onClick={() => change(undoCompress(prog), 'Semaine remise comme prévu')} />
+            : <Button label="Semaine chargée : garder l'essentiel" icon={<Icon icon={Zap} />} onClick={busyWeek} />)}
           {view === 'liste' && (
             <>
               <Text type="supporting" color="secondary">Touche une séance pour l'heure et le reste. « + » pour organiser un jour : créneau perso, note, jour pas dispo.</Text>
@@ -286,8 +304,16 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
 
       <HStack gap={2} wrap="wrap">
         {features.programme && <Button label={prog ? 'Gérer mon programme' : 'Créer mon programme'} icon={<Icon icon={Settings2} />} onClick={() => go('programme')} />}
+        {prog && <Button label={prog.pause ? 'Reprendre' : 'Pause'} variant="ghost" icon={<Icon icon={PauseCircle} />} onClick={() => setPausing(true)} />}
+        <Button label="Mes fractionnés" variant="ghost" icon={<Icon icon={Timer} />} onClick={() => setIntervals(true)} />
         <Button label="Créneau perso" variant="ghost" icon={<Icon icon={Plus} />} onClick={() => addEvent(selDay.date)} />
       </HStack>
+      {pausing && prog && <PauseDialog program={prog} today={t} onClose={() => setPausing(false)}
+        onPause={(d, r) => change(pauseProgram(prog, d, r), 'Programme en pause')}
+        onResume={(d) => { const p = resumeProgram(prog, d); change(p, p.reprise ? `Reprise progressive sur ${p.reprise.steps.length} semaine${p.reprise.steps.length > 1 ? 's' : ''}` : 'Programme repris'); }} />}
+      {intervals && <IntervalsDialog paces={profile?.paces} quality={upcomingQuality(prog, t)} onClose={() => setIntervals(false)}
+        onPlan={(pl) => changePlanning(upsertPlan(planning, pl), `Séance prévue le ${formatDay(pl.date)}`)}
+        onReplace={(q, patch) => change(updateWorkout(prog, q.id, patch), `Séance du ${formatDay(q.date)} remplacée`)} />}
 
       {planEdit && <PlanDialog plan={planEdit} sports={sports} onClose={() => setPlanEdit(null)}
         onSave={(pl) => changePlanning(upsertPlan(planning, pl), `${pl.id === planEdit.id ? 'Séance modifiée' : 'Séance prévue'} le ${formatDay(pl.date)}`)}
@@ -323,7 +349,7 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
         </Dialog>
       )}
       {open && (
-        <WorkoutDialog workout={open} isEditing={editing} hasExplanations={features.conseils} onClose={() => { setOpen(null); setEditing(false); }}
+        <WorkoutDialog workout={open} isEditing={editing} hasExplanations={features.conseils} program={prog} onClose={() => { setOpen(null); setEditing(false); }}
           onLog={(s) => (open.subtype === 'renfo' ? startRenfo(open) : setLog(s))}
           onSave={(w) => (w.id ? change(updateWorkout(prog, w.id, w), w.date !== open.date ? `Séance déplacée au ${formatDay(w.date)}` : 'Séance modifiée') : change(addWorkout(prog, w), 'Séance ajoutée'))}
           onRemove={(w) => change(removeWorkout(prog, w.id), 'Séance retirée du programme')} isReadOnly={!prog} />

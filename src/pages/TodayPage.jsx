@@ -12,6 +12,10 @@ import { List, ListItem } from '@astryxdesign/core/List';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { Footprints, Dumbbell, Trophy, Bike, HeartPulse, UserRound, ChevronRight, Moon, Flag, CalendarDays, Upload, PlayCircle, Thermometer, Sunrise, Sparkles, Flame, Wind, Check, CalendarPlus } from 'lucide-react';
 import { QuickRate } from '../ui/QuickRate.jsx';
+import { GuardBanner, PauseBanner, PauseDialog, CycleEndCard, FuelDialog, PainTrends, raceMinutes } from '../ui/Coach.jsx';
+import { injuryGuard, logPains, cyclePhase } from '../lib/guard.js';
+import { pauseProgram, resumeProgram, isCycleOver, programEnd } from '../lib/pause.js';
+import { needsFuel } from '../lib/fuel.js';
 import { RunMode } from '../ui/RunMode.jsx';
 import { ImportActivity } from '../ui/ImportActivity.jsx';
 import { Bib } from '../ui/Bib.jsx';
@@ -61,7 +65,7 @@ const GRAD = {
   race: 'radial-gradient(130% 100% at 100% 0%, #ff9bb8 0%, #f0507f 45%, #8a1840 100%)',
 };
 
-export function TodayPage({ sessions, goals, features, profile, program, templates, sports, prefs, setPrefs, onOpenProfile, go, gear, saveGear, wallImage, isSimple = false, planning = null, savePlanning = null }) {
+export function TodayPage({ sessions, goals, features, profile, program, templates, sports, prefs, setPrefs, onOpenProfile, go, gear, saveGear, wallImage, isSimple = false, planning = null, savePlanning = null, saveProgram = null }) {
   const t = todayFn();
   const monday = startOfWeek(t);
   const [log, setLog] = useState(null);
@@ -76,6 +80,8 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
   const [importing, setImporting] = useState(false);
   const [bib, setBib] = useState(false);
   const [editWeather, setEditWeather] = useState(false);
+  const [pausing, setPausing] = useState(false);
+  const [fuel, setFuel] = useState(null);
   const days = useMemo(() => weekDays({ program: features.programme ? program : null, profile, sessions, monday, today: t, planning }), [program, profile, sessions, monday, t, features.programme, planning]);
   const todayItems = days.find((d) => d.date === t).items;
   const tomorrow = useMemo(() => {
@@ -96,7 +102,9 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
     fetchWeather(place).then((w) => { if (!off) setPrefs({ weather: { ...w, date: t } }); }).catch(() => {});
     return () => { off = true; };
   }, [prefs.weather_place?.lat, t]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ctx = { checkin, pains, weather, yesterdayHard: hardYesterday(sessions, t, profile) };
+  const guard = useMemo(() => injuryGuard(sessions, t, { painLog: prefs.pain_log }), [sessions, t, prefs.pain_log]);
+  const cycle = cyclePhase(prefs.cycle, t);
+  const ctx = { checkin, pains, weather, yesterdayHard: hardYesterday(sessions, t, profile), guard: guard.level, cycle };
   const adapted = main ? adaptItem(main, ctx) : null;
   const level = checkinLevel(checkin);
   const setCheck = (patch) => setPrefs({ checkin: { sleep: checkin?.sleep ?? null, legs: checkin?.legs ?? null, ...patch, date: t } });
@@ -130,6 +138,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
     return setLog(it.session);
   };
 
+  const race = features.objectifs ? upcomingGoals(goals, t)[0] : null;
   const cards = [];
   if (main) {
     const done = main.state === 'faite';
@@ -143,6 +152,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
       actions: [
         !done && !main.isRace && main.kind === 'course' && a?.level !== 'rouge' && <StoryButton key="run" label="Je sors courir" onClick={() => setRunMode(true)} />,
         !done && !main.isRace && <StoryButton key="go" isGhost={main.kind === 'course' && a?.level !== 'rouge'} label={main.kind === 'muscu' ? 'Démarrer' : 'C\'est fait'} onClick={() => doItem(main)} />,
+        !done && needsFuel(main, weather?.temp) && <StoryButton key="f" isGhost label="Ravitos" onClick={() => setFuel({ title: main.title, minutes: (a ? a.duration : main.duration) || (main.isRace && race ? raceMinutes(race, profile) : 60), intensity: main.isRace ? 'course' : main.isQuality ? 'soutenu' : 'facile' })} />,
         main.details && <StoryButton key="d" isGhost label={showDetails ? 'Moins' : 'Détails'} onClick={() => setShowDetails(!showDetails)} />,
         main.source === 'programme' && <StoryButton key="w" isGhost label="Pourquoi ?" onClick={() => setOpen(main.workout)} />,
       ].filter(Boolean),
@@ -163,13 +173,12 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
       art: <div style={{ color: '#fff' }}><Ring value={pct == null ? 0 : pct / 100} size={170} color="#fff" track="rgba(255,255,255,.25)" label={pct == null ? '—' : `${Math.round(f.ratio * 100)} %`} /></div>,
     });
   }
-  const race = features.objectifs ? upcomingGoals(goals, t)[0] : null;
   if (race) {
     const pred = profile?.paces?.vdot && race.distance_km && !race.elevation_m ? `objectif possible ${formatTime(predictTime(profile.paces.vdot, race.distance_km * 1000))}` : null;
     cards.push({
       key: 'race', bg: GRAD.race, kicker: race.name, art: <Art kind="race" />, big: race.date === t ? 'Jour J !' : `J-${diffDays(t, race.date)}`,
       text: [formatDay(race.date), race.distance_km && `${km(race.distance_km)} km`, race.elevation_m && `${race.elevation_m} m D+`, pred].filter(Boolean).join(' · '),
-      actions: [<StoryButton key="b" label="Mon dossard" onClick={() => setBib(true)} />, <StoryButton key="g" isGhost label="Mes progrès" onClick={() => go('progres')} />],
+      actions: [<StoryButton key="b" label="Mon dossard" onClick={() => setBib(true)} />, <StoryButton key="f" isGhost label="Ravitos" onClick={() => setFuel({ title: race.name, minutes: raceMinutes(race, profile), intensity: 'course' })} />, <StoryButton key="g" isGhost label="Mes progrès" onClick={() => go('progres')} />],
     });
   }
   const wk = weekSummary(sessions, t);
@@ -245,6 +254,12 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
               options={[{ value: 2, label: 'Bonne', color: '#2fbf71' }, { value: 1, label: 'Moyenne', color: '#f2c14e' }, { value: 0, label: 'Mauvaise', color: '#ff5d6e' }]} />
             <Chips label="Tes jambes" value={checkin?.legs ?? null} onChange={(v) => setCheck({ legs: v })}
               options={[{ value: 2, label: 'Fraîches', color: '#2fbf71' }, { value: 1, label: 'Lourdes', color: '#f2c14e' }, { value: 0, label: 'Douleur', color: '#ff5d6e' }]} />
+            {cycle && (
+              <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
+                <Text size="sm" color="secondary">{`${cycle.label} · jour ${cycle.day}`}</Text>
+                {cycle.key !== 'regles' && <Button label="Mes règles ont commencé" size="sm" variant="ghost" onClick={() => setPrefs({ cycle: { ...prefs.cycle, start: t } })} />}
+              </HStack>
+            )}
           </VStack>
         </Card>
       )}
@@ -254,6 +269,14 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
           <button type="button" onClick={() => setPrefs({ checkin: null })} style={{ border: 0, background: 'rgba(0,0,0,.15)', color: 'inherit', borderRadius: 10, minHeight: 36, padding: '0 10px', font: 'inherit', cursor: 'pointer' }}>Refaire</button>
         </div>
       )}
+
+      {program && features.programme && <PauseBanner program={program} onOpen={() => setPausing(true)} />}
+      {program && features.programme && saveProgram && isCycleOver(program, t) && prefs.cycle_seen !== programEnd(program) && (
+        <CycleEndCard program={program} sessions={sessions} goals={goals} profile={profile} today={t}
+          onChain={async (p) => { await saveProgram(p); setPrefs({ cycle_seen: programEnd(program) }); showToast({ text: `Nouveau programme : ${p.name}` }); }}
+          onDismiss={() => setPrefs({ cycle_seen: programEnd(program) })} />
+      )}
+      <GuardBanner guard={guard} />
 
       {showRecap && (
         <button type="button" onClick={openRecap} className="ms-pop"
@@ -358,7 +381,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
 
       <FabMenu actions={fab} />
       <SessionForm isOpen={Boolean(log)} initial={log} sessions={sessions} onClose={() => setLog(null)} sports={sports} />
-      {open && <WorkoutDialog workout={open} hasExplanations onClose={() => setOpen(null)} onLog={(s) => setLog(s)} onSave={() => {}} onRemove={() => {}} isReadOnly />}
+      {open && <WorkoutDialog workout={open} hasExplanations program={program} adapted={open === main?.workout ? adapted : null} guard={guard} cycle={cycle} onClose={() => setOpen(null)} onLog={(s) => setLog(s)} onSave={() => {}} onRemove={() => {}} isReadOnly />}
       {live && <LiveSession {...live} onClose={() => setLive(null)} />}
       {rate && <QuickRate item={rate} profile={profile} gear={gear} sessions={sessions} adapted={rate === main ? adapted : null} onClose={() => setRate(null)} onDetails={(s) => { setRate(null); setLog(s); }} />}
       {planEdit && <PlanDialog plan={planEdit} sports={sports} onClose={() => setPlanEdit(null)} onDelete={() => {}}
@@ -373,11 +396,16 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
         <Dialog isOpen onOpenChange={(o) => !o && setPain(false)} width="min(26rem, 100vw)" maxHeight="94dvh">
           <DialogHeader onOpenChange={(o) => !o && setPain(false)} title="Où as-tu mal ?" subtitle="Le renfo du jour s'adapte à ce que tu signales" />
           <VStack gap={4} padding={4}>
-            <BodyMap value={pains} onChange={(z) => setPrefs({ pains: { date: t, zones: z } })} />
+            <BodyMap value={pains} onChange={(z) => setPrefs(logPains(prefs, t, z))} />
+            <PainTrends log={prefs.pain_log} today={t} compact />
             <HStack hAlign="end"><Button label="C'est noté" variant="primary" onClick={() => setPain(false)} /></HStack>
           </VStack>
         </Dialog>
       )}
+      {fuel && <FuelDialog {...fuel} temp={weather?.temp ?? null} onClose={() => setFuel(null)} />}
+      {pausing && program && saveProgram && <PauseDialog program={program} today={t} onClose={() => setPausing(false)}
+        onPause={(d, r) => { saveProgram(pauseProgram(program, d, r)); showToast({ text: 'Programme en pause' }); }}
+        onResume={(d) => { const p = resumeProgram(program, d); saveProgram(p); showToast({ text: p.reprise ? `Reprise progressive sur ${p.reprise.steps.length} semaine${p.reprise.steps.length > 1 ? 's' : ''}` : 'Programme repris' }); }} />}
       {celebrate && <FinishLine text="Toutes les séances prévues de la semaine sont faites. Bravo !" onClose={closeCelebrate} />}
     </VStack>
   );

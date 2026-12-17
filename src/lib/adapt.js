@@ -58,8 +58,12 @@ export function adaptItem(item, ctx = {}) {
   const ci = checkinLevel(ctx.checkin);
   const pl = item.kind === 'course' ? painLevel(ctx.pains) : 'vert';
   const yl = ctx.yesterdayHard && (item.isQuality || item.isLong) ? 'orange' : 'vert';
-  const level = worst(ci, pl, yl);
-  const out = { ...base, level: ci || pl !== 'vert' || yl !== 'vert' ? level : null };
+  // Garde-fou blessure au rouge : les séances dures passent en version allégée.
+  const gl = ctx.guard === 'rouge' && item.kind === 'course' && (item.isQuality || item.isLong) ? 'orange' : 'vert';
+  const level = worst(ci, pl, yl, gl);
+  const out = { ...base, level: ci || pl !== 'vert' || yl !== 'vert' || gl !== 'vert' ? level : null };
+  if (gl !== 'vert') out.notes.push('Garde-fou : ta charge a beaucoup monté, on allège cette séance pour éviter la blessure.');
+  if (ctx.cycle && item.kind === 'course' && (ctx.cycle.key === 'regles' || (ctx.cycle.key !== 'ovulation' && (item.isQuality || item.isLong)))) out.notes.push(`${ctx.cycle.label} : ${ctx.cycle.tip}`);
   if (ctx.yesterdayHard && (item.isQuality || item.isLong)) out.notes.push('Grosse séance hier (match ou effort intense) : on lève le pied aujourd\'hui.');
   if (pl !== 'vert') {
     const z = LEGS.filter((k) => ctx.pains?.[k]).map((k) => PAIN_AREAS[k].toLowerCase()).join(', ');

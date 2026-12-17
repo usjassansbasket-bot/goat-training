@@ -14,7 +14,10 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import * as store from '../lib/store.js';
-import { Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap, Footprints, Watch, CloudSun, LayoutGrid } from 'lucide-react';
+import { Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap, Footprints, Watch, CloudSun, LayoutGrid, Moon } from 'lucide-react';
+import { DateInput } from '@astryxdesign/core/DateInput';
+import { NumberInput } from '@astryxdesign/core/NumberInput';
+import { cyclePhase } from '../lib/guard.js';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { ImportActivity } from '../ui/ImportActivity.jsx';
 import { EMPTY_GEAR, shoeWear } from '../lib/gear.js';
@@ -312,6 +315,28 @@ function WeatherPlace({ prefs, setPrefs }) {
   );
 }
 
+// Suivi du cycle menstruel (option) : la séance du jour donne un conseil selon la phase.
+function CycleTile({ prefs, setPrefs }) {
+  const c = { enabled: false, start: null, length: 28, period: 5, ...(prefs.cycle || {}) };
+  const set = (patch) => setPrefs({ cycle: { ...c, ...patch } });
+  const ph = cyclePhase(c, today());
+  return (
+    <Tile icon={Moon} title="Cycle menstruel" aside="option">
+      <Switch label="Adapter mes séances à mon cycle" description="Conseils selon la phase (règles, phase folliculaire, lutéale). Tout reste sur ton téléphone." value={c.enabled} onChange={(v) => set({ enabled: v, start: c.start || today() })} />
+      {c.enabled && (
+        <VStack gap={3}>
+          <DateInput label="Premier jour de tes dernières règles" value={c.start || ''} onChange={(v) => v && set({ start: v })} weekStartsOn="mon" />
+          <HStack gap={3} wrap="wrap">
+            <NumberInput label="Durée du cycle" units="jours" value={c.length} min={21} max={40} onChange={(v) => set({ length: Number(v) || 28 })} />
+            <NumberInput label="Durée des règles" units="jours" value={c.period} min={2} max={8} onChange={(v) => set({ period: Number(v) || 5 })} />
+          </HStack>
+          {ph && <Text color="secondary">{`Aujourd'hui : ${ph.label.toLowerCase()} (jour ${ph.day}). Prochaines règles vers le ${formatDay(ph.next)}.`}</Text>}
+        </VStack>
+      )}
+    </Tile>
+  );
+}
+
 function GearTile({ gear, sessions, onOpen, onImport }) {
   const g = { ...EMPTY_GEAR, ...(gear || {}) };
   const worn = g.shoes.filter((x) => !x.retired && shoeWear(x, sessions).status !== 'ok');
@@ -346,6 +371,7 @@ export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImag
       {features.matos !== false && <GearTile gear={gear} sessions={sessions} onOpen={onOpenGear} onImport={() => setImporting(true)} />}
       {importing && <ImportActivity gear={gear} saveGear={saveGear} sessions={sessions} onClose={() => setImporting(false)} />}
       <WeatherPlace prefs={prefs} setPrefs={setPrefs} />
+      {(profile?.answers?.sexe !== 'homme' || prefs.cycle?.enabled) && <CycleTile prefs={prefs} setPrefs={setPrefs} />}
       <StorageStatus />
       {onOpenLearn && (
         <Tile icon={GraduationCap} title="Apprendre">

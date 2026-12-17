@@ -156,14 +156,16 @@ export function App() {
     page = <Onboarding initial={editingProfile ? profile?.answers : null} goals={goals} onFinish={finishOnboarding} onSkip={skipOnboarding} />;
   } else if (ready) {
     if (current === 'aujourdhui') page = <TodayPage sessions={sessions} goals={goals} features={features} profile={profile} program={program} templates={templates}
-      sports={sportsOn} prefs={prefs} setPrefs={setPrefs} onOpenProfile={openProfile} go={go} gear={gear} saveGear={saveGear} wallImage={wallImage} isSimple={uiMode === 'simple'} planning={planning} savePlanning={savePlanning} />;
+      sports={sportsOn} prefs={prefs} setPrefs={setPrefs} onOpenProfile={openProfile} go={go} gear={gear} saveProgram={saveProgram} saveGear={saveGear} wallImage={wallImage} isSimple={uiMode === 'simple'} planning={planning} savePlanning={savePlanning} />;
     else if (current === 'semaine') page = <WeekPage program={program} saveProgram={saveProgram} profile={profile} sessions={sessions} templates={templates}
       features={features} sports={sportsOn} wallImage={wallImage} go={go} planning={planning} savePlanning={savePlanning} prefs={prefs} />;
     else if (current === 'progres') page = <ProgressPage key={section || 'p'} sessions={sessions} goals={goals} features={features} profile={profile} sports={sportsOn} section={section}
-      program={features.programme ? program : null} gear={gear} saveGear={saveGear} wallImage={wallImage} />;
+      program={features.programme ? program : null} gear={gear} saveGear={saveGear} wallImage={wallImage}
+      saveProfile={saveProfile} saveProgram={saveProgram} prefs={prefs} />;
     else if (current === 'matos') page = <GearPage gear={gear} saveGear={saveGear} sessions={sessions} prefs={prefs} setPrefs={setPrefs} onBack={back} />;
     else if (current === 'programme') page = <ProgramPage program={program} saveProgram={saveProgram} profile={profile} sessions={sessions} goals={goals} features={features}
-      onOpenProfile={openProfile} onOpenLearn={features.ressources ? openLearn : null} onBack={() => go('semaine')} onOpenWeek={() => go('semaine')} />;
+      onOpenProfile={openProfile} onOpenLearn={features.ressources ? openLearn : null} onBack={() => go('semaine')} onOpenWeek={() => go('semaine')}
+      saveProfile={saveProfile} planning={planning} savePlanning={savePlanning} />;
     else if (current === 'renfo') page = <RenfoPage sessions={sessions} goals={goals} templates={templates} prefs={prefs} setPrefs={setPrefs} profile={profile}
       program={program} saveProgram={saveProgram} features={features} sports={sportsOn} planning={planning} />;
     else if (current === 'apprendre') page = <LearnPage profile={profile} mine={mine} saveMine={saveMine} onBack={back} />;
