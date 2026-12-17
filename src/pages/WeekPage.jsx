@@ -25,11 +25,11 @@ import { ShareCard } from '../ui/ShareCard.jsx';
 import { LiveSession } from '../ui/LiveSession.jsx';
 import { SessionForm } from '../ui/SessionForm.jsx';
 import { WorkoutDialog, sessionFromWorkout } from '../ui/Workout.jsx';
+import { buildRenfo, FOCUS, focusRotation } from '../lib/renfo.js';
 import { weekDays, balance, weekWarnings, KIND_ORDER } from '../lib/hybrid.js';
 import { updateWorkout, removeWorkout, addWorkout, PHASES, weekIndexOf } from '../lib/program.js';
 import { emptySession } from '../lib/sessions.js';
 import { today as todayFn, addDays, startOfWeek, formatDay, formatShort, formatDuration } from '../lib/dates.js';
-import { STARTER_TEMPLATES } from '../lib/exercises.js';
 
 
 function SeasonView({ program, profile, sessions, t, planning, onPick }) {
@@ -88,7 +88,7 @@ function DayDetail({ day, onOpen, onDo }) {
   );
 }
 
-export function WeekPage({ program, saveProgram, profile, sessions, templates, features, sports, wallImage, go, planning: storedPlanning, savePlanning }) {
+export function WeekPage({ program, saveProgram, profile, sessions, templates, features, sports, wallImage, go, planning: storedPlanning, savePlanning, prefs = {} }) {
   const t = todayFn();
   const planning = { ...EMPTY_PLANNING, ...(storedPlanning || {}) };
   const [monday, setMonday] = useState(startOfWeek(t));
@@ -120,9 +120,11 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
 
   const setWeek = (mon) => { setMonday(mon); setDay(mon <= t && t < addDays(mon, 7) ? t : mon); };
 
+  // Séance de renfo construite selon le matériel, les douleurs du jour et le thème prévu.
   const startRenfo = (w) => {
-    const tpl = templates.find((x) => x.starter === w?.template) || STARTER_TEMPLATES.find((x) => x.starter === w?.template) || templates[0] || STARTER_TEMPLATES[0];
-    setLive({ name: tpl.name, exercises: tpl.exercises, templateId: tpl.id });
+    const r = buildRenfo({ focus: FOCUS[w?.template] ? w.template : focusRotation(sports)[0], equip: prefs?.renfo?.equip, level: profile?.level,
+      pains: prefs?.pains?.date === todayFn() ? prefs.pains.zones : {}, minutes: w?.duration_min || 25 });
+    setLive({ name: r.name, exercises: r.exercises });
   };
   const doItem = (it) => {
     if (it.session) return setLog(it.session);

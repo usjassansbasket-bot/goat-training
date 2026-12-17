@@ -66,7 +66,31 @@ export const EXERCISES = [
   { id: 'superman', name: 'Superman (lombaires)', group: 'tronc', joints: ['bas_du_dos'], loaded: false },
   { id: 'pallof', name: 'Pallof press', group: 'tronc', joints: [], loaded: true },
   { id: 'russian_twist', name: 'Russian twist', group: 'tronc', joints: ['bas_du_dos'], loaded: true },
+  // Explosivité (sauts) : utile en course et au basket
+  { id: 'squat_saute', name: 'Squat sauté', group: 'jambes', joints: ['genou', 'cheville'], loaded: false },
+  { id: 'sauts_lateraux', name: 'Sauts latéraux une jambe', group: 'pieds', joints: ['cheville', 'genou'], loaded: false },
+  { id: 'fentes_sautees', name: 'Fentes sautées', group: 'jambes', joints: ['genou', 'hanche'], loaded: false },
+  { id: 'kettlebell_swing', name: 'Kettlebell swing', group: 'jambes', joints: ['bas_du_dos', 'hanche'], loaded: true },
+  // Ischios et adducteurs
+  { id: 'nordic', name: 'Nordic hamstring (ischios)', group: 'jambes', joints: ['genou'], loaded: false },
+  { id: 'copenhague', name: 'Planche de Copenhague (adducteurs)', group: 'hanches', joints: ['hanche'], loaded: false, timed: true },
+  // Élastiques
+  { id: 'rowing_elastique', name: 'Rowing élastique', group: 'tirage', joints: [], loaded: false },
+  { id: 'pompes_genoux', name: 'Pompes sur les genoux', group: 'poussee', joints: ['coude_poignet'], loaded: false },
 ];
+
+
+// Matériel nécessaire : pdc = poids du corps (rien), elastique, halteres (haltères / kettlebell), salle (machines, barre).
+// Un exercice peut se faire avec n'importe lequel des matériels listés.
+const EQUIP_OF = {
+  marche_laterale: ['elastique', 'salle'], abduction: ['elastique', 'salle'], squat: ['salle'], goblet_squat: ['halteres', 'salle'],
+  fentes: ['halteres', 'salle'], split_squat: ['pdc'], souleve_roumain: ['halteres', 'salle'], hip_thrust: ['halteres', 'salle'],
+  leg_curl: ['salle'], mollets: ['halteres', 'salle'], step_up: ['pdc'], developpe_couche: ['salle'], developpe_militaire: ['halteres', 'salle'],
+  developpe_halteres: ['halteres'], landmine_press: ['salle'], tractions: ['salle'], rowing_barre: ['salle'], rowing_haltere: ['halteres', 'salle'],
+  tirage_vertical: ['salle'], face_pull: ['elastique', 'salle'], pallof: ['elastique', 'salle'], russian_twist: ['pdc'], dips: ['salle'],
+  kettlebell_swing: ['halteres', 'salle'], rowing_elastique: ['elastique'],
+};
+for (const e of EXERCISES) e.equip = EQUIP_OF[e.id] || ['pdc'];
 
 export const EXERCISE_BY_ID = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 

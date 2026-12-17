@@ -1,0 +1,69 @@
+import { describe, it, expect } from 'vitest';
+import { buildRenfo, planRenfoWeek, equipSet, focusRotation, routineSteps, routineSeconds, ROUTINES } from '../src/lib/renfo.js';
+import { EXERCISE_BY_ID } from '../src/lib/exercises.js';
+
+const day = (date, items = [], extra = {}) => ({ date, items, events: [], ...extra });
+
+describe('buildRenfo', () => {
+  it('poids du corps seul : aucun exercice qui demande du matériel', () => {
+    const r = buildRenfo({ focus: 'force', equip: [] });
+    expect(r.exercises.length).toBeGreaterThanOrEqual(4);
+    for (const x of r.exercises) expect(EXERCISE_BY_ID[x.exercise_id].equip).toContain('pdc');
+  });
+  it('en salle : on prend la version chargée', () => {
+    const r = buildRenfo({ focus: 'force', equip: ['salle'] });
+    expect(r.exercises[0].exercise_id).toBe('squat');
+    expect(equipSet(['salle']).has('halteres')).toBe(true);
+  });
+  it('douleur forte au genou : rien qui charge le genou', () => {
+    const r = buildRenfo({ focus: 'force', equip: ['halteres'], pains: { genou: 'forte' } });
+    for (const x of r.exercises) expect(EXERCISE_BY_ID[x.exercise_id].joints).not.toContain('genou');
+    expect(r.notes.length).toBeGreaterThan(0);
+  });
+  it('durée : 15 min = 4 exercices, débutant = 2 séries', () => {
+    const r = buildRenfo({ focus: 'hanches', minutes: 15, level: 'debutant', equip: ['elastique'] });
+    expect(r.exercises).toHaveLength(4);
+    expect(r.exercises[0].sets).toHaveLength(2);
+  });
+  it('changer un exercice prend une autre option du même poste', () => {
+    const a = buildRenfo({ focus: 'force', equip: ['salle'] });
+    const b = buildRenfo({ focus: 'force', equip: ['salle'], swaps: { 0: 1 } });
+    expect(b.exercises[0].exercise_id).not.toBe(a.exercises[0].exercise_id);
+  });
+});
+
+describe('planRenfoWeek', () => {
+  const run = (subtype, extra = {}) => ({ kind: 'course', subtype, state: 'prevue', source: 'programme', ...extra });
+  it('évite la veille du fractionné et du match, et deux jours de suite', () => {
+    const days = [
+      day('2026-12-14'), day('2026-12-15', [run('fractionne', { isQuality: true })]), day('2026-12-16'),
+      day('2026-12-17', [run('footing')]), day('2026-12-18'), day('2026-12-19', [{ kind: 'basket', subtype: 'match', isMatch: true, source: 'fixe' }]), day('2026-12-20', [run('sortie_longue', { isLong: true })]),
+    ];
+    const plan = planRenfoWeek({ days, sports: ['course', 'basket'], perWeek: 2, today: '2026-12-14' });
+    const dates = plan.map((p) => p.date);
+    // Lundi (veille du fractionné), vendredi (veille du match), samedi et dimanche (match, sortie longue) sont exclus ;
+    // jeudi touche mercredi : un seul bon jour cette semaine.
+    expect(dates).toEqual(['2026-12-16']);
+    expect(plan[0].focus).toBe('force');
+  });
+  it('garde la séance de renfo du programme et ne propose pas un jour pas dispo', () => {
+    const days = [day('2026-12-14', [{ kind: 'muscu', source: 'programme', state: 'prevue', duration: 20, workout: { template: 'pieds' } }]),
+      day('2026-12-15'), day('2026-12-16', [], { status: 'indispo' }), day('2026-12-17'), day('2026-12-18'), day('2026-12-19'), day('2026-12-20')];
+    const plan = planRenfoWeek({ days, sports: ['course'], perWeek: 2, today: '2026-12-14' });
+    expect(plan[0]).toMatchObject({ date: '2026-12-14', source: 'programme', focus: 'pieds', minutes: 20 });
+    expect(plan.map((p) => p.date)).not.toContain('2026-12-16');
+    expect(plan.map((p) => p.date)).not.toContain('2026-12-15');
+  });
+  it('rotation selon les sports', () => {
+    expect(focusRotation(['basket'])[0]).toBe('explosif');
+    expect(focusRotation(['course'])).toEqual(['force', 'pieds', 'hanches']);
+  });
+});
+
+describe('routines', () => {
+  it('chaque côté = deux étapes, durée totale', () => {
+    const steps = routineSteps(ROUTINES.retour);
+    expect(steps.length).toBeGreaterThan(ROUTINES.retour.steps.length);
+    expect(routineSeconds(ROUTINES.echauffement)).toBeGreaterThan(240);
+  });
+});

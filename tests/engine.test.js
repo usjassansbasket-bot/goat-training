@@ -26,9 +26,9 @@ const ids = (r) => r.exercises.map((x) => x.exercise_id);
 const sug = (o) => suggestSession({ today: TODAY, templates: tpls, ...o });
 
 describe('catalogue', () => {
-  it('41 exercices, 6 groupes, ids uniques', () => {
-    expect(EXERCISES).toHaveLength(41);
-    expect(new Set(EXERCISES.map((e) => e.id)).size).toBe(41);
+  it('49 exercices, 6 groupes, ids uniques', () => {
+    expect(EXERCISES).toHaveLength(49);
+    expect(new Set(EXERCISES.map((e) => e.id)).size).toBe(49);
     expect(new Set(EXERCISES.map((e) => e.group))).toEqual(new Set(Object.keys(GROUPS)));
   });
   it('les modèles de départ n’utilisent que des exercices connus', () => {

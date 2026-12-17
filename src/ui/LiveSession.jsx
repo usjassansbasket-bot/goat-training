@@ -15,7 +15,7 @@ import { today } from '../lib/dates.js';
 
 const REST = 30;
 let audio = null;
-function beep(freq = 880, ms = 160) {
+export function beep(freq = 880, ms = 160) {
   try {
     audio ||= new (window.AudioContext || window.webkitAudioContext)();
     const o = audio.createOscillator();
@@ -28,7 +28,7 @@ function beep(freq = 880, ms = 160) {
     o.stop(audio.currentTime + ms / 1000);
   } catch { /* son indisponible */ }
 }
-const buzz = (p) => navigator.vibrate?.(p);
+export const buzz = (p) => navigator.vibrate?.(p);
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 const btn = (light) => ({

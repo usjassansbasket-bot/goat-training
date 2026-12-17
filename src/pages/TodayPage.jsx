@@ -10,7 +10,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Card } from '@astryxdesign/core/Card';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
-import { Footprints, Dumbbell, Trophy, Bike, HeartPulse, UserRound, ChevronRight, Moon, Flag, CalendarDays, Upload, PlayCircle, Thermometer, Sunrise, Sparkles } from 'lucide-react';
+import { Footprints, Dumbbell, Trophy, Bike, HeartPulse, UserRound, ChevronRight, Moon, Flag, CalendarDays, Upload, PlayCircle, Thermometer, Sunrise, Sparkles, Flame, Wind } from 'lucide-react';
 import { QuickRate } from '../ui/QuickRate.jsx';
 import { RunMode } from '../ui/RunMode.jsx';
 import { ImportActivity } from '../ui/ImportActivity.jsx';
@@ -33,13 +33,14 @@ import { LiveSession } from '../ui/LiveSession.jsx';
 import { Dot, kindColor } from '../ui/Hybrid.jsx';
 import { SessionForm } from '../ui/SessionForm.jsx';
 import { WorkoutDialog, sessionFromWorkout } from '../ui/Workout.jsx';
+import { buildRenfo, FOCUS, focusRotation, ROUTINES, routineSeconds } from '../lib/renfo.js';
+import { MobilityPlayer } from '../ui/MobilityPlayer.jsx';
 import { weekDays, otherSportName } from '../lib/hybrid.js';
 import { formRatio } from '../lib/load.js';
 import { upcomingGoals } from '../lib/goals.js';
 import { emptySession, sortByDateDesc, sportLabel, subtypeLabel, weekSummary } from '../lib/sessions.js';
 import { today as todayFn, addDays, startOfWeek, formatDay, formatDuration, diffDays, startOfMonth, addMonths } from '../lib/dates.js';
 import { DAYS, predictTime, formatTime } from '../lib/profile.js';
-import { STARTER_TEMPLATES } from '../lib/exercises.js';
 
 const km = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 const ART = { course: Footprints, muscu: Dumbbell, basket: Trophy, autre: Bike, rest: Moon, race: Flag, week: CalendarDays };
@@ -107,11 +108,14 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
   useEffect(() => {
     if (weekDone && prefs.celebrated_week !== monday) { setCelebrate(true); setPrefs({ celebrated_week: monday }); }
   }, [weekDone, monday, prefs.celebrated_week]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [routine, setRoutine] = useState(null);
   const closeCelebrate = useCallback(() => setCelebrate(false), []);
 
+  // Séance de renfo construite selon le matériel, les douleurs du jour et le thème prévu.
   const startRenfo = (w) => {
-    const tpl = templates.find((x) => x.starter === w?.template) || STARTER_TEMPLATES.find((x) => x.starter === w?.template) || templates[0] || STARTER_TEMPLATES[0];
-    setLive({ name: tpl.name, exercises: tpl.exercises, templateId: tpl.id });
+    const r = buildRenfo({ focus: FOCUS[w?.template] ? w.template : focusRotation(sports)[0], equip: prefs?.renfo?.equip, level: profile?.level,
+      pains: prefs?.pains?.date === todayFn() ? prefs.pains.zones : {}, minutes: w?.duration_min || 25 });
+    setLive({ name: r.name, exercises: r.exercises });
   };
   const doItem = (it) => {
     if (it.kind === 'muscu' && it.state !== 'faite') return startRenfo(it === main && adapted?.template ? { ...it.workout, template: adapted.template } : it.workout);
@@ -251,6 +255,18 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
       )}
 
       <Stories cards={cards} />
+      {main && main.state !== 'faite' && !main.isRace && ['course', 'basket', 'autre'].includes(main.kind) && level !== 'rouge' && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          {[['echauffement', 'Avant', Flame], ['retour', 'Après', Wind]].map(([k, when, Ic]) => (
+            <button key={k} type="button" onClick={() => setRoutine(ROUTINES[k])}
+              style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderRadius: 16, border: '1px solid var(--color-border)', background: 'var(--color-background-muted)', color: 'inherit', font: 'inherit', textAlign: 'start', cursor: 'pointer' }}>
+              <span style={{ color: '#4fd1c5', display: 'grid' }}><Icon icon={Ic} color="inherit" /></span>
+              <span><span style={{ display: 'block', fontSize: 12, color: 'var(--color-text-secondary)' }}>{when}</span>
+                <span style={{ display: 'block', fontWeight: 700 }}>{`${k === 'echauffement' ? 'Échauffement' : 'Étirements'} ${Math.round(routineSeconds(ROUTINES[k]) / 60)} min`}</span></span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {!isSimple && main && main.kind === 'course' && main.state !== 'faite' && (
         <Card padding={4}>
@@ -335,6 +351,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
       {open && <WorkoutDialog workout={open} hasExplanations onClose={() => setOpen(null)} onLog={(s) => setLog(s)} onSave={() => {}} onRemove={() => {}} isReadOnly />}
       {live && <LiveSession {...live} onClose={() => setLive(null)} />}
       {rate && <QuickRate item={rate} profile={profile} gear={gear} sessions={sessions} adapted={rate === main ? adapted : null} onClose={() => setRate(null)} onDetails={(s) => { setRate(null); setLog(s); }} />}
+      {routine && <MobilityPlayer routine={routine} onClose={() => setRoutine(null)} />}
       {runMode && main && <RunMode item={main} adapted={adapted?.changed || adapted?.notes?.length ? adapted : null} profile={profile} gear={gear} sessions={sessions} weather={weather} prefs={prefs} onClose={() => setRunMode(false)} />}
       {recap && <Recap recap={recap} onClose={() => setRecap(null)} onShare={() => { setStory({ mois: storyMois(recap, profile?.answers?.prenom) }); setRecap(null); }} />}
       {story && <ShareCard contents={story} initial="mois" image={wallImage} onClose={() => setStory(null)} />}
