@@ -5,21 +5,21 @@ import type {TokenValue} from '@astryxdesign/core/theme';
 
 export const monsportTokens: Record<string, TokenValue> = {
   // Fonds
-  '--color-background-body': ['#F2F3F7', '#0D0F14'],
-  '--color-background-surface': ['#FFFFFF', '#161920'],
-  '--color-background-card': ['#FFFFFF', '#171A22'],
-  '--color-background-popover': ['#FFFFFF', '#1C2029'],
-  '--color-background-muted': ['#ECEEF3', '#232731'],
+  '--color-background-body': ['#F2F3F7', '#17151B'],
+  '--color-background-surface': ['#FFFFFF', '#211F27'],
+  '--color-background-card': ['#FFFFFF', '#221F28'],
+  '--color-background-popover': ['#FFFFFF', '#28252F'],
+  '--color-background-muted': ['#ECEEF3', '#2E2B35'],
 
   // Texte
   '--color-text-primary': ['#12141A', '#F4F5F8'],
-  '--color-text-secondary': ['#636978', '#8F95A3'],
+  '--color-text-secondary': ['#636978', '#A6A1AD'],
   '--color-text-disabled': ['#9CA2AF', '#555B69'],
   '--color-icon-primary': ['#12141A', '#F4F5F8'],
   '--color-icon-secondary': ['#5E6472', '#8C92A1'],
 
   // Bords
-  '--color-border': ['#12141A12', '#FFFFFF0F'],
+  '--color-border': ['#12141A12', '#FFFFFF17'],
   '--color-border-emphasized': ['#DADDE5', '#2E3340'],
   '--color-border-control': ['#B9BFCC', '#454B59'],
 
