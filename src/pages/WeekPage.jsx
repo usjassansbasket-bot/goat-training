@@ -266,13 +266,14 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
             <SegmentedControlItem value="roue" label="Roue" />
           </SegmentedControl>
 
-          <Button label="Déplacer mes séances" variant="primary" icon={<Icon icon={Move} />} onClick={() => setMoving(true)} />
-          {prog && isThisWeek && !prog.pause && (compressed
-            ? <Button label="Annuler la semaine chargée" variant="ghost" icon={<Icon icon={Undo2} />} onClick={() => change(undoCompress(prog), 'Semaine remise comme prévu')} />
-            : <Button label="Semaine chargée : garder l'essentiel" icon={<Icon icon={Zap} />} onClick={busyWeek} />)}
+          <HStack gap={2}>
+            <Button label="Déplacer" size="sm" icon={<Icon icon={Move} />} onClick={() => setMoving(true)} />
+            {prog && isThisWeek && !prog.pause && (compressed
+              ? <Button label="Annuler l'allègement" size="sm" variant="ghost" icon={<Icon icon={Undo2} />} onClick={() => change(undoCompress(prog), 'Semaine remise comme prévu')} />
+              : <Button label="Semaine chargée" size="sm" icon={<Icon icon={Zap} />} onClick={busyWeek} />)}
+          </HStack>
           {view === 'liste' && (
             <>
-              <Text type="supporting" color="secondary">Touche une séance pour l'heure et le reste. « + » pour organiser un jour : créneau perso, note, jour pas dispo.</Text>
               <AgendaList days={days} today={t} onOpenItem={openItem} onOpenEvent={setEvent} onOpenDay={(date) => setDaySheet({ date })} onMove={moveItem} />
             </>
           )}

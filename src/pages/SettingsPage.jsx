@@ -27,6 +27,7 @@ import { fixedWeekly } from '../lib/hybrid.js';
 import { Slider } from '@astryxdesign/core/Slider';
 import { normalizeWall, shrinkImage } from '../lib/wallpaper.js';
 import { Tile } from '../ui/Tile.jsx';
+import { AccountTile } from '../ui/Account.jsx';
 import { parseGarmin, previewImport } from '../lib/garmin.js';
 import { demoData } from '../lib/demo.js';
 import { today } from '../lib/dates.js';
@@ -357,6 +358,7 @@ export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImag
     <VStack gap={5}>
       <Heading level={1}>Moi</Heading>
       <ProfileTile profile={profile} onOpenProfile={onOpenProfile} />
+      <AccountTile />
       {setUiMode && (
         <Tile icon={LayoutGrid} title="Mon appli">
           <SegmentedControl value={uiMode} onChange={setUiMode} layout="fill">

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Theme } from '@astryxdesign/core/theme';
+import * as cloud from './lib/cloud.js';
 import { InternationalizationProvider } from '@astryxdesign/core/i18n';
 import frFR from '@astryxdesign/core/locales/fr-FR.generated.js';
 import { Layout, LayoutContent } from '@astryxdesign/core/Layout';
@@ -75,6 +76,16 @@ export function App() {
   const seeding = useRef(false);
   const scroller = useRef(null);
   const pageRef = useRef(null);
+
+  // Sauvegarde en ligne automatique quand on est connecté.
+  useEffect(() => {
+    if (!cloud.cloudEnabled) return undefined;
+    let off = () => {};
+    const sync = (u) => (u && cloud.lastPush() ? cloud.startAutoSync() : cloud.stopAutoSync());
+    cloud.currentUser().then(sync);
+    cloud.onAuthChange(sync).then((u) => { off = u; });
+    return () => { off(); cloud.stopAutoSync(); };
+  }, []);
 
   useEffect(() => {
     const onHash = () => setTab(initialTab());

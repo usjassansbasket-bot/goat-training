@@ -442,46 +442,35 @@ export function CycleTrack({ program, today, onPause, onReview }) {
   const left = diffDays(today, end);
   const paused = Boolean(program.pause);
   return (
-    <Card padding={5}>
-      <VStack gap={4}>
+    <Card padding={4}>
+      <VStack gap={3}>
         <HStack hAlign="between" vAlign="center">
           <VStack gap={0}>
-            <Text weight="semibold" size="lg">{progress >= 1 ? 'Cycle terminé' : `Semaine ${wk} sur ${weeks}`}</Text>
-            <Text size="sm" color="secondary">{paused ? 'En pause' : phase ? PHASES[phase] : ''}{left > 0 ? ` · fin dans ${left} j` : ''}</Text>
+            <Text weight="semibold" size="lg">{progress >= 1 ? 'Cycle terminé' : `Semaine ${wk} / ${weeks}`}</Text>
+            <Text size="sm" color="secondary">{paused ? 'En pause' : left > 0 ? `${program.name} · fin dans ${left} j` : program.name}</Text>
           </VStack>
-          <Icon icon={Flag} color="accent" />
+          {phase && <span style={{ padding: '4px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: `color-mix(in srgb, ${PHASE_COLOR[phase]} 20%, transparent)`, color: PHASE_COLOR[phase] }}>{PHASES[phase]}</span>}
         </HStack>
-        <div style={{ position: 'relative', padding: '18px 0 6px' }}>
+        <div style={{ position: 'relative', padding: '8px 0 4px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))`, gap: 3 }}>
             {Array.from({ length: weeks }, (_, i) => {
               const ph = program.phases?.[i];
               return <span key={i} title={PHASES[ph] || ''} style={{ height: 10, borderRadius: 6, background: PHASE_COLOR[ph] || 'var(--color-accent)', opacity: i < wk - 1 ? 1 : i === wk - 1 ? 0.85 : 0.3 }} />;
             })}
           </div>
-          <span aria-hidden="true" style={{ position: 'absolute', top: 6, left: `calc(${progress * 100}% - 11px)`, width: 22, height: 22, borderRadius: 22, background: paused ? '#5d6680' : '#fff', boxShadow: '0 2px 10px rgba(0,0,0,.35)', display: 'grid', placeItems: 'center', transition: 'left .6s' }}>
-            <Icon icon={paused ? PauseCircle : Footprints} size="xs" color={paused ? 'inherit' : 'accent'} />
-          </span>
+          <span aria-hidden="true" style={{ position: 'absolute', top: 3, left: `calc(${progress * 100}% - 8px)`, width: 16, height: 16, borderRadius: 16, background: '#fff', boxShadow: `0 0 0 4px ${paused ? '#5d6680' : 'var(--color-accent)'}, 0 2px 8px rgba(0,0,0,.4)`, transition: 'left .6s' }} />
         </div>
-        <HStack gap={2} wrap="wrap">
-          {Object.entries(PHASE_COLOR).filter(([k]) => program.phases?.includes(k)).map(([k, c]) => (
-            <HStack key={k} gap={1} vAlign="center"><span style={{ width: 8, height: 8, borderRadius: 8, background: c }} /><Text type="supporting" color="secondary">{PHASES[k]}</Text></HStack>
-          ))}
-        </HStack>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        <HStack gap={2}>
           {[
-            [paused ? PlayCircle : PauseCircle, paused ? 'Reprendre' : 'Pause', paused ? 'En douceur' : 'Blessé, vacances…', onPause, paused ? '#2fbf71' : '#5d6680'],
-            [Flag, 'Mon bilan', progress >= 1 ? 'Et la suite' : 'Où j\'en suis', onReview, '#f2a93b'],
-          ].map(([ic, t, sub, fn, c]) => (
-            <button key={t} type="button" onClick={fn}
-              style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10, padding: '12px', borderRadius: 16, background: `color-mix(in srgb, ${c} 16%, var(--color-background-muted))` }}>
-              <span style={{ display: 'grid', placeItems: 'center', width: 36, height: 36, borderRadius: 12, background: c, color: '#fff', flexShrink: 0 }}><Icon icon={ic} size="sm" color="inherit" /></span>
-              <span style={{ minWidth: 0 }}>
-                <span style={{ display: 'block', fontWeight: 800 }}>{t}</span>
-                <span style={{ display: 'block', fontSize: 12, opacity: 0.75 }}>{sub}</span>
-              </span>
+            [paused ? PlayCircle : PauseCircle, paused ? 'Reprendre' : 'Pause', onPause, paused ? '#2fbf71' : '#8a93a8'],
+            [Flag, 'Mon bilan', onReview, '#f2a93b'],
+          ].map(([ic, t, fn, c]) => (
+            <button key={t} type="button" onClick={fn} data-ms-press=""
+              style={{ all: 'unset', cursor: 'pointer', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 40, borderRadius: 999, fontWeight: 700, fontSize: 14, background: `color-mix(in srgb, ${c} 16%, transparent)`, color: c }}>
+              <Icon icon={ic} size="sm" color="inherit" />{t}
             </button>
           ))}
-        </div>
+        </HStack>
       </VStack>
     </Card>
   );

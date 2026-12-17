@@ -5,22 +5,22 @@ import type {TokenValue} from '@astryxdesign/core/theme';
 
 export const monsportTokens: Record<string, TokenValue> = {
   // Fonds
-  '--color-background-body': ['#EEF0F5', '#14161D'],
-  '--color-background-surface': ['#FFFFFF', '#1C1F28'],
-  '--color-background-card': ['#FFFFFF', '#1F222C'],
-  '--color-background-popover': ['#FFFFFF', '#252935'],
-  '--color-background-muted': ['#E6E9F0', '#2A2E3A'],
+  '--color-background-body': ['#F2F3F7', '#0D0F14'],
+  '--color-background-surface': ['#FFFFFF', '#161920'],
+  '--color-background-card': ['#FFFFFF', '#171A22'],
+  '--color-background-popover': ['#FFFFFF', '#1C2029'],
+  '--color-background-muted': ['#ECEEF3', '#232731'],
 
   // Texte
   '--color-text-primary': ['#12141A', '#F4F5F8'],
-  '--color-text-secondary': ['#5E6472', '#8C92A1'],
+  '--color-text-secondary': ['#636978', '#8F95A3'],
   '--color-text-disabled': ['#9CA2AF', '#555B69'],
   '--color-icon-primary': ['#12141A', '#F4F5F8'],
   '--color-icon-secondary': ['#5E6472', '#8C92A1'],
 
   // Bords
-  '--color-border': ['#12141A14', '#FFFFFF12'],
-  '--color-border-emphasized': ['#D3D7E0', '#3A3F4C'],
+  '--color-border': ['#12141A12', '#FFFFFF0F'],
+  '--color-border-emphasized': ['#DADDE5', '#2E3340'],
   '--color-border-control': ['#B9BFCC', '#454B59'],
 
   // Séries des graphiques : course, basket, muscu
@@ -32,6 +32,6 @@ export const monsportTokens: Record<string, TokenValue> = {
   // Formes : cartes très arrondies, contrôles en pilule douce
   '--radius-inner': '0.5rem',
   '--radius-element': '0.875rem',
-  '--radius-container': '1.5rem',
+  '--radius-container': '1.625rem',
   '--radius-page': '2rem',
 };

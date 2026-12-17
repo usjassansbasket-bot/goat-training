@@ -135,6 +135,15 @@ export async function remove(collection, id) {
   notify(collection);
 }
 
+// Remplace tout le contenu d'une collection, tel quel (restauration depuis le cloud).
+export async function replaceAll(collection, objs) {
+  check(collection);
+  const database = await db();
+  for (const r of await database.getAll(collection)) await database.delete(collection, r.id);
+  for (const r of objs) if (r?.id) await database.put(collection, r);
+  notify(collection);
+}
+
 export function subscribe(collection, cb) {
   check(collection);
   if (!listeners.has(collection)) listeners.set(collection, new Set());

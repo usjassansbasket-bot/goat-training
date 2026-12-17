@@ -347,17 +347,26 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
             <Button label="Ouvrir" variant="ghost" size="sm" icon={<Icon icon={ChevronRight} />} onClick={() => go('semaine')} />
           </HStack>
           <div role="button" tabIndex={0} aria-label="Ouvrir ma semaine" onClick={() => go('semaine')} onKeyDown={(e) => e.key === 'Enter' && go('semaine')}
-            style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 5, cursor: 'pointer' }}>
-            {days.map((d) => (
-              <VStack key={d.date} gap={1} hAlign="center">
-                <div style={{ width: '100%', height: 40, borderRadius: 10, display: 'flex', flexDirection: 'column', overflow: 'hidden', gap: 2, outline: d.date === t ? '2px solid var(--color-accent)' : 'none', outlineOffset: 2, background: 'var(--color-background-muted)' }}>
-                  {d.items.map((x) => (
-                    <div key={x.key} style={{ flex: 1, background: kindColor(x.kind), opacity: x.state === 'faite' || x.source === 'libre' ? 1 : 0.4 }} />
-                  ))}
+            style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, cursor: 'pointer' }}>
+            {days.map((d) => {
+              const isToday = d.date === t;
+              const main = d.items[0];
+              const done = main && (main.state === 'faite' || main.source === 'libre');
+              const c = main ? kindColor(main.kind) : 'transparent';
+              return (
+                <div key={d.date} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '8px 0 10px', borderRadius: 16, background: isToday ? 'color-mix(in srgb, var(--color-accent) 16%, transparent)' : 'transparent' }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.02em', color: isToday ? 'var(--color-text-accent)' : 'var(--color-text-secondary)' }}>{DAYS[d.dow].slice(0, 1)}</span>
+                  <span style={{ position: 'relative', width: 30, height: 30, borderRadius: 30, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 800, fontVariantNumeric: 'tabular-nums',
+                    background: done ? c : 'transparent', color: done ? '#fff' : 'var(--color-text-primary)',
+                    boxShadow: main && !done ? `inset 0 0 0 2px ${c}` : 'none', opacity: main ? 1 : 0.45 }}>
+                    {done ? <Icon icon={Check} size="xs" color="inherit" /> : Number(d.date.slice(8))}
+                  </span>
+                  <span style={{ display: 'flex', gap: 3, height: 5 }}>
+                    {d.items.slice(1, 3).map((x) => <span key={x.key} style={{ width: 5, height: 5, borderRadius: 5, background: kindColor(x.kind) }} />)}
+                  </span>
                 </div>
-                <Text size="3xs" color={d.date === t ? 'accent' : 'secondary'} weight="semibold">{DAYS[d.dow]}</Text>
-              </VStack>
-            ))}
+              );
+            })}
           </div>
         </VStack>
       </Card>
