@@ -166,7 +166,7 @@ export function App() {
     else if (current === 'apprendre') page = <LearnPage profile={profile} mine={mine} saveMine={saveMine} onBack={back} />;
     else page = <SettingsPage prefs={prefs} setPrefs={setPrefs} sessions={sessions} wallImage={wallImage} setWallImage={setWallImage}
       profile={profile} features={features} onToggleFeature={toggleFeature} onOpenProfile={openProfile} onOpenLearn={features.ressources ? openLearn : null}
-      gear={gear} saveGear={saveGear} onOpenGear={() => go('matos')} uiMode={uiMode} setUiMode={setUiMode} />;
+      gear={gear} saveGear={saveGear} onOpenGear={() => go('matos')} onOpenRenfo={features.muscu ? () => go('renfo') : null} uiMode={uiMode} setUiMode={setUiMode} />;
   }
 
   return (

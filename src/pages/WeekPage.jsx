@@ -9,8 +9,9 @@ import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Card } from '@astryxdesign/core/Card';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { ChevronLeft, ChevronRight, Scale, Lightbulb, Share2, Settings2, Dumbbell, Check, Flag, Lock, RefreshCw, CalendarPlus, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Scale, Lightbulb, Share2, Settings2, Check, Flag, Lock, RefreshCw, CalendarPlus, Plus, Move } from 'lucide-react';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
+import { MoveBoard } from '../ui/MoveBoard.jsx';
 import { AgendaList, HourGrid, ItemSheet, DaySheet, EventDialog } from '../ui/Planner.jsx';
 import { exportToCalendar, toCalItem } from '../ui/calendarExport.js';
 import { EMPTY_PLANNING, setDayInfo, upsertEvent, removeEvent, setFixedOverride, dayInfo, timeLabel, DAY_STATUS } from '../lib/planning.js';
@@ -100,6 +101,7 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
   const [daySheet, setDaySheet] = useState(null); // { date, time }
   const [event, setEvent] = useState(null); // créneau perso
   const [exporting, setExporting] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [log, setLog] = useState(null);
   const [live, setLive] = useState(null);
   const [share, setShare] = useState(false);
@@ -242,11 +244,10 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
             <SegmentedControlItem value="roue" label="Roue" />
           </SegmentedControl>
 
+          <Button label="Déplacer mes séances" variant="primary" icon={<Icon icon={Move} />} onClick={() => setMoving(true)} />
           {view === 'liste' && (
             <>
-              <Text type="supporting" color="secondary">{prog
-                ? 'Tire une séance par sa poignée ⋮⋮ vers un autre jour, ou touche-la pour l\'heure, le déplacement et le reste. « + » pour organiser un jour.'
-                : 'Touche une séance pour la voir. « + » pour organiser un jour : créneaux perso, note, jour pas dispo.'}</Text>
+              <Text type="supporting" color="secondary">Touche une séance pour l'heure et le reste. « + » pour organiser un jour : créneau perso, note, jour pas dispo.</Text>
               <AgendaList days={days} today={t} onOpenItem={openItem} onOpenEvent={setEvent} onOpenDay={(date) => setDaySheet({ date })} onMove={moveItem} />
             </>
           )}
@@ -280,10 +281,10 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
 
       <HStack gap={2} wrap="wrap">
         {features.programme && <Button label={prog ? 'Gérer mon programme' : 'Créer mon programme'} icon={<Icon icon={Settings2} />} onClick={() => go('programme')} />}
-        {features.muscu && <Button label="Mes séances de renfo" icon={<Icon icon={Dumbbell} />} onClick={() => go('renfo')} />}
         <Button label="Créneau perso" variant="ghost" icon={<Icon icon={Plus} />} onClick={() => addEvent(selDay.date)} />
       </HStack>
 
+      {moving && <MoveBoard days={days} monday={monday} today={t} onWeek={setWeek} onMove={(it, date) => moveItem(it, date)} onClose={() => setMoving(false)} />}
       {sheet && (
         <ItemSheet item={sheet} days14={days14} onClose={() => setSheet(null)} onSetTime={setTime} onMove={(it, date) => moveItem(it, date)} onDo={doItem}
           onEdit={(it) => { setEditing(true); setOpen(it.workout); }}

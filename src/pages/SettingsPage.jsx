@@ -14,7 +14,7 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import * as store from '../lib/store.js';
-import { Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap, Footprints, Watch, CloudSun, LayoutGrid } from 'lucide-react';
+import { Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap, Footprints, Watch, CloudSun, LayoutGrid, Dumbbell } from 'lucide-react';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { ImportActivity } from '../ui/ImportActivity.jsx';
 import { EMPTY_GEAR, shoeWear } from '../lib/gear.js';
@@ -326,7 +326,7 @@ function GearTile({ gear, sessions, onOpen, onImport }) {
   );
 }
 
-export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImage, profile, features = {}, onToggleFeature, onOpenProfile, onOpenLearn, gear, saveGear, onOpenGear, uiMode = 'complet', setUiMode }) {
+export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImage, profile, features = {}, onToggleFeature, onOpenProfile, onOpenLearn, gear, saveGear, onOpenGear, onOpenRenfo, uiMode = 'complet', setUiMode }) {
   const [importing, setImporting] = useState(false);
   return (
     <VStack gap={5}>
@@ -345,6 +345,12 @@ export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImag
       )}
       {features.matos !== false && <GearTile gear={gear} sessions={sessions} onOpen={onOpenGear} onImport={() => setImporting(true)} />}
       {importing && <ImportActivity gear={gear} saveGear={saveGear} sessions={sessions} onClose={() => setImporting(false)} />}
+      {onOpenRenfo && (
+        <Tile icon={Dumbbell} title="Mes séances de renfo">
+          <Text color="secondary">Tes routines de renfo : les lancer en direct, les modifier, en créer.</Text>
+          <HStack><Button label="Ouvrir" onClick={onOpenRenfo} /></HStack>
+        </Tile>
+      )}
       <WeatherPlace prefs={prefs} setPrefs={setPrefs} />
       <StorageStatus />
       {onOpenLearn && (

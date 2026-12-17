@@ -11,6 +11,9 @@
     <link rel="icon" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" href="./icons/icon-180.png" />
     <style>
+      /* Fenêtres : le contenu sous le titre défile (au doigt sur iPhone aussi). */
+      dialog.astryx-dialog > div { min-height: 0; }
+      dialog.astryx-dialog > div > div:last-child:not(:first-child) { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
       /* Le fond suit le thème de l'appli, pas celui de la page qui l'accueille. */
       html, body, #root { margin: 0; background: var(--color-background-body, #14161D); color-scheme: light dark; }
       html[data-astryx-scheme="light"] { color-scheme: light; }

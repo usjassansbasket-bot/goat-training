@@ -25,7 +25,7 @@ export function ToastHost() {
   if (!t) return null;
   return (
     <div key={t.id} role="status" aria-live="polite"
-      style={{ position: 'fixed', left: '50%', bottom: 'calc(100px + env(safe-area-inset-bottom))', zIndex: 140, transform: 'translateX(-50%)', animation: 'ms-toast .25s ease-out both',
+      style={{ position: 'fixed', left: '50%', bottom: 'calc(100px + env(safe-area-inset-bottom))', zIndex: 1000, transform: 'translateX(-50%)', animation: 'ms-toast .25s ease-out both',
         display: 'flex', alignItems: 'center', gap: 6, maxWidth: 'calc(100vw - 32px)', padding: '6px 6px 6px 16px', borderRadius: 16,
         background: '#1c2030', color: '#fff', boxShadow: '0 12px 30px rgba(0,0,0,.4)', fontWeight: 600, fontSize: 15 }}>
       <span style={{ flex: 1, minWidth: 0 }}>{t.text}</span>
