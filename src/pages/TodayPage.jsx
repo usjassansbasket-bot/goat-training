@@ -57,7 +57,7 @@ const GRAD = {
   race: 'radial-gradient(130% 100% at 100% 0%, #ff9bb8 0%, #f0507f 45%, #8a1840 100%)',
 };
 
-export function TodayPage({ sessions, goals, features, profile, program, templates, sports, prefs, setPrefs, onOpenProfile, go, gear, saveGear, wallImage, isSimple = false }) {
+export function TodayPage({ sessions, goals, features, profile, program, templates, sports, prefs, setPrefs, onOpenProfile, go, gear, saveGear, wallImage, isSimple = false, planning = null }) {
   const t = todayFn();
   const monday = startOfWeek(t);
   const [log, setLog] = useState(null);
@@ -72,11 +72,11 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
   const [importing, setImporting] = useState(false);
   const [bib, setBib] = useState(false);
   const [editWeather, setEditWeather] = useState(false);
-  const days = useMemo(() => weekDays({ program: features.programme ? program : null, profile, sessions, monday, today: t }), [program, profile, sessions, monday, t, features.programme]);
+  const days = useMemo(() => weekDays({ program: features.programme ? program : null, profile, sessions, monday, today: t, planning }), [program, profile, sessions, monday, t, features.programme, planning]);
   const todayItems = days.find((d) => d.date === t).items;
   const tomorrow = useMemo(() => {
     const d = addDays(t, 1);
-    if (d >= addDays(monday, 7)) return weekDays({ program: features.programme ? program : null, profile, sessions, monday: addDays(monday, 7), today: t })[0].items;
+    if (d >= addDays(monday, 7)) return weekDays({ program: features.programme ? program : null, profile, sessions, monday: addDays(monday, 7), today: t, planning })[0].items;
     return days.find((x) => x.date === d).items;
   }, [days, t, monday, program, profile, sessions, features.programme]);
   const main = todayItems.find((x) => x.state !== 'faite' && !x.isRace) || todayItems[0];
@@ -97,7 +97,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
   const level = checkinLevel(checkin);
   const setCheck = (patch) => setPrefs({ checkin: { sleep: checkin?.sleep ?? null, legs: checkin?.legs ?? null, ...patch, date: t } });
   const yesterday = addDays(t, -1);
-  const yItems = yesterday >= monday ? days.find((d) => d.date === yesterday)?.items || [] : weekDays({ program: features.programme ? program : null, profile, sessions, monday: startOfWeek(yesterday), today: t })[6].items;
+  const yItems = yesterday >= monday ? days.find((d) => d.date === yesterday)?.items || [] : weekDays({ program: features.programme ? program : null, profile, sessions, monday: startOfWeek(yesterday), today: t, planning })[6].items;
   const toConfirm = yItems.filter((x) => x.state === 'manquee' && !x.isRace && x.kind !== 'muscu' && !(prefs.dismissed || []).includes(x.key));
 
   // Ligne d'arrivée : toutes les séances prévues de la semaine sont faites.

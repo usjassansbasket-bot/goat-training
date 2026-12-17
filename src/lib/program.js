@@ -410,5 +410,6 @@ export function removeWorkout(program, id) {
 export function addWorkout(program, w) {
   const item = workout({ week: weekIndexOf(program, w.date), phase: 'developpement', ...w, duration: w.duration_min });
   item.id = `w-${w.date}-${w.subtype}-${Date.now().toString(36)}`;
+  if (w.time) item.time = w.time;
   return { ...program, workouts: [...program.workouts, item].sort((x, y) => x.date.localeCompare(y.date)) };
 }

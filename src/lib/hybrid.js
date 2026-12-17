@@ -1,5 +1,6 @@
 // Athlète hybride : créneaux fixes des autres sports, semaine unifiée (course, renfo, basket, autre),
 // équilibre de la charge et règles expliquées en une ligne.
+import { eventsBetween, dayInfo, applyFixed, clashWith, toMin, timeLabel } from './planning.js';
 import { addDays, startOfWeek, diffDays } from './dates.js';
 import { programStatus, WORKOUT_TYPES } from './program.js';
 import { sessionLoad } from './load.js';
@@ -87,29 +88,36 @@ export function programRules(a, { long, qualityDropped, longAfterMatch }) {
 }
 
 // Semaine unifiée : 7 jours, chacun avec ses éléments prévus (programme, créneaux fixes) et notés (séances libres).
-export function weekDays({ program, profile, sessions, monday, today }) {
+export function weekDays({ program, profile, sessions, monday, today, planning = null }) {
   const end = addDays(monday, 6);
   const status = program ? programStatus(program, sessions, today) : null;
   const used = new Set();
   const inWeek = sessions.filter((s) => s.date >= monday && s.date <= end);
-  const days = Array.from({ length: 7 }, (_, i) => ({ date: addDays(monday, i), dow: i, items: [] }));
+  const events = eventsBetween(planning, monday, end);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(monday, i);
+    return { date, dow: i, items: [], events: events.filter((e) => e.date === date), ...dayInfo(planning, date) };
+  });
   const at = (date) => days[diffDays(monday, date)];
+  const sessionTime = (s) => s?.time || (s?.start_iso && /T\d\d:\d\d/.test(s.start_iso) ? s.start_iso.slice(11, 16) : null);
 
   for (const w of status?.items || []) {
     if (w.date < monday || w.date > end || w.state === 'sautee') continue;
     if (w.session) used.add(w.session.id);
     const kind = w.subtype === 'renfo' ? 'muscu' : 'course';
     at(w.date).items.push({
-      key: w.id, kind, source: 'programme', date: w.date, workout: w, session: w.session, state: w.state,
+      key: w.id, kind, source: 'programme', date: w.date, workout: w, session: w.session, state: w.state, time: w.time || sessionTime(w.session),
       title: WORKOUT_TYPES[w.subtype] || w.subtype, subtype: w.subtype, duration: w.duration_min || 0, effort: w.effort || 5, details: w.details,
       isQuality: QUALITY.has(w.subtype), isLong: w.subtype === 'sortie_longue', isRace: w.subtype === 'competition',
     });
   }
-  for (const f of fixedBetween(profile?.answers, monday, end)) {
+  // Créneaux fixes : on regarde aussi les semaines voisines, au cas où l'un d'eux a été déplacé dans celle-ci.
+  const fixed = applyFixed(fixedBetween(profile?.answers, addDays(monday, -7), addDays(end, 7)), planning).filter((f) => f.date >= monday && f.date <= end);
+  for (const f of fixed) {
     const s = inWeek.find((x) => x.sport === f.sport && x.date === f.date && !used.has(x.id));
     if (s) used.add(s.id);
     at(f.date).items.push({
-      key: f.id, kind: f.sport, source: 'fixe', date: f.date, fixed: f, session: s || null,
+      key: f.id, kind: f.sport, source: 'fixe', date: f.date, fixed: f, session: s || null, time: f.time || sessionTime(s), moved: f.moved,
       state: s ? 'faite' : f.date < today ? 'manquee' : f.date === today ? 'aujourdhui' : 'a_venir',
       title: f.label, subtype: f.subtype, duration: f.duration, effort: f.effort, isHard: f.hard, isMatch: f.subtype === 'match',
     });
@@ -117,14 +125,15 @@ export function weekDays({ program, profile, sessions, monday, today }) {
   for (const s of inWeek) {
     if (used.has(s.id)) continue;
     at(s.date).items.push({
-      key: `s-${s.id}`, kind: s.sport, source: 'libre', date: s.date, session: s, state: 'faite',
+      key: `s-${s.id}`, kind: s.sport, source: 'libre', date: s.date, session: s, state: 'faite', time: sessionTime(s),
       title: s.sport === 'muscu' ? 'Renfo' : `${SPORTS[s.sport]?.label || s.sport}${s.sport !== 'autre' ? ` · ${SPORTS[s.sport]?.subtypes[s.subtype] || ''}` : ''}`,
       subtype: s.subtype, duration: Number(s.duration_min) || 0, effort: Number(s.effort) || 5,
       isQuality: QUALITY.has(s.subtype), isMatch: s.subtype === 'match', isHard: s.sport === 'basket',
     });
   }
+  // Ordre du jour : heure d'abord, puis créneaux fixes, programme, séances libres.
   const rank = { fixe: 0, programme: 1, libre: 2 };
-  for (const d of days) d.items.sort((x, y) => rank[x.source] - rank[y.source]);
+  for (const d of days) d.items.sort((x, y) => (toMin(x.time) ?? 9999) - (toMin(y.time) ?? 9999) || rank[x.source] - rank[y.source]);
   return days;
 }
 
@@ -145,6 +154,13 @@ export function weekWarnings(days) {
   const warn = [];
   const has = (d, f) => d && d.items.some(f);
   days.forEach((d, i) => {
+    const hard = d.items.find((x) => x.state !== 'faite' && (x.isQuality || x.isLong || x.isHard));
+    if (d.status === 'indispo' && d.items.some((x) => x.state !== 'faite' && x.source !== 'libre')) warn.push({ kind: 'course', text: `${dayName(d.dow)} : tu n'es pas dispo, déplace ${d.items.length > 1 ? 'les séances' : 'la séance'} de ce jour.` });
+    else if (d.status === 'charge' && hard) warn.push({ kind: 'course', text: `${hard.title} le ${dayName(d.dow)}, journée chargée : déplace-la ou fais-la tranquille.` });
+    for (const it of d.items) {
+      const c = it.state !== 'faite' ? clashWith(it, d.events) : null;
+      if (c) warn.push({ kind: it.kind, text: `${it.title} à ${timeLabel(it.time)} tombe pendant « ${c.title} » le ${dayName(d.dow)}.` });
+    }
     const next = days[i + 1];
     if (has(d, (x) => x.isHard) && has(next, (x) => x.isQuality && x.state !== 'faite')) {
       warn.push({ kind: 'course', text: `${next.items.find((x) => x.isQuality).title} le ${dayName(next.dow)}, lendemain de basket : vas-y au ressenti, ou décale-le.` });

@@ -56,9 +56,9 @@ export function WorkoutRow({ w, onClick, hasDate = true }) {
   );
 }
 
-export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave, onRemove, isReadOnly = false, moveDays = null }) {
+export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave, onRemove, isReadOnly = false, moveDays = null, isEditing = false }) {
   const [edit, setEdit] = useState(null);
-  useEffect(() => setEdit(null), [workout]);
+  useEffect(() => setEdit(isEditing && workout ? { ...workout } : null), [workout, isEditing]);
   if (!workout) return null;
   const w = workout;
   const isNew = !w.id;

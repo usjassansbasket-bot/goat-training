@@ -3,6 +3,7 @@
 import { addDays, startOfWeek, diffDays } from './dates.js';
 import { programStatus, WORKOUT_TYPES } from './program.js';
 import { fixedBetween } from './hybrid.js';
+import { dayInfo } from './planning.js';
 import { PAIN_AREAS } from './exercises.js';
 import { formatPace } from './profile.js';
 import { splits, haversine } from './track.js';
@@ -101,7 +102,7 @@ const PRIORITY = { sortie_longue: 3, fractionne: 3, seuil: 3, cotes: 3, footing:
  * Séances manquées de la semaine en cours : on garde la plus importante (qualité ou sortie longue)
  * et on la recale sur un jour libre ; les autres sont laissées de côté, sans tout empiler sur le week-end.
  */
-export function replanMissed(program, sessions, today, profile) {
+export function replanMissed(program, sessions, today, profile, planning = null) {
   if (!program) return null;
   const monday = startOfWeek(today);
   const sunday = addDays(monday, 6);
@@ -125,6 +126,7 @@ export function replanMissed(program, sessions, today, profile) {
     for (let d = today; d <= sunday; d = addDays(d, 1)) {
       if (runDays.has(d)) continue;
       if (fixed.some((f) => f.date === d && f.hard)) continue;
+      if (dayInfo(planning, d).status) continue; // pas dispo ou journée chargée
       if (isHardDay(addDays(d, 1)) || isHardDay(addDays(d, -1))) continue;
       target = d;
       break;
