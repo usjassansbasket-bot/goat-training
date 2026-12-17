@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
 import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource/anton';
 import { App } from './App.jsx';
 
 createRoot(document.getElementById('root')).render(

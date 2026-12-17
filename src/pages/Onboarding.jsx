@@ -7,32 +7,134 @@ import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Card } from '@astryxdesign/core/Card';
-import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Selector } from '@astryxdesign/core/Selector';
 import { DateInput } from '@astryxdesign/core/DateInput';
 import { SelectableCard } from '@astryxdesign/core/SelectableCard';
 import { SelectableCardGroup } from '@astryxdesign/core/SelectableCardGroup';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { ArrowLeft, Sparkles } from 'lucide-react';
+import { ChevronLeft, Sparkles, Flag, Zap, Heart, Footprints, Mountain, Timer, Plus, Trophy } from 'lucide-react';
+import * as cloud from '../lib/cloud.js';
 import {
   visibleQuestions, EMPTY_ANSWERS, DAYS, isAnswered, hasOther, computeLevel, LEVELS, vdotFromAnswers, computePaces,
   formatPace, formatTime, RACE_LABELS, recommendedFeatures, FEATURES, defaultTarget,
 } from '../lib/profile.js';
 import { TARGETS } from '../lib/program.js';
 
+const OPTION_ICONS = { forme: Heart, premiere: Flag, chrono: Timer, longue: Trophy, trail: Mountain, reprise: Plus, autre: Zap };
+
+// Grandes cartes de choix : texte à gauche, rond à droite, bordure marquée quand c'est choisi.
 function Options({ q, value, onChange, type = 'single' }) {
+  const multi = type === 'multiple';
+  const isOn = (v) => (multi ? (value || []).includes(v) : value === v);
+  const toggle = (v) => onChange(multi ? (isOn(v) ? value.filter((x) => x !== v) : [...(value || []), v]) : v);
+  const icons = q.id === 'objectif' ? OPTION_ICONS : null;
   return (
-    <SelectableCardGroup label={q.title} isLabelHidden type={type} value={value} onChange={onChange} orientation="vertical">
-      {q.options.map((o) => (
-        <SelectableCard key={o.value} value={o.value} label={o.label} padding={4}>
-          <VStack gap={1}>
-            <Text weight="semibold">{o.label}</Text>
-            {o.hint && <Text type="supporting" color="secondary">{o.hint}</Text>}
-          </VStack>
-        </SelectableCard>
-      ))}
-    </SelectableCardGroup>
+    <div role={multi ? 'group' : 'radiogroup'} aria-label={q.title} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {q.options.map((o) => {
+        const on = isOn(o.value);
+        const Ic = icons?.[o.value];
+        return (
+          <button key={o.value} type="button" role={multi ? 'checkbox' : 'radio'} aria-checked={on} data-ms-press onClick={() => toggle(o.value)} className="ms-option"
+            style={{ display: 'flex', alignItems: 'center', gap: 16, width: '100%', minHeight: 72, padding: '16px 20px', borderRadius: 22, textAlign: 'start', cursor: 'pointer', font: 'inherit',
+              background: 'var(--color-background-card)', color: 'var(--color-text-primary)', border: `2px solid ${on ? 'var(--color-text-primary)' : 'transparent'}`,
+              boxShadow: '0 1px 2px rgba(0,0,0,.08), 0 6px 18px rgba(0,0,0,.10)', transition: 'border-color .15s' }}>
+            {Ic && <span style={{ display: 'grid', placeItems: 'center', width: 40, flexShrink: 0 }}><Ic size={28} strokeWidth={2.2} /></span>}
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontWeight: 650, fontSize: 17 }}>{o.label}</span>
+              {o.hint && <span style={{ display: 'block', marginTop: 2, color: 'var(--color-text-secondary)', fontSize: 15 }}>{o.hint}</span>}
+            </span>
+            <span aria-hidden="true" style={{ width: 24, height: 24, flexShrink: 0, borderRadius: multi ? 7 : 24, boxSizing: 'border-box',
+              border: on ? '7px solid var(--color-text-primary)' : '2px solid var(--color-border-emphasized)' }} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// Barre de progression en 3 étapes : toi, ton niveau, ta semaine.
+function PhaseBar({ QS, step }) {
+  return (
+    <div style={{ display: 'flex', gap: 6, flex: 1 }} role="progressbar" aria-label="Avancement" aria-valuemin={0} aria-valuemax={QS.length} aria-valuenow={step}>
+      {[1, 2, 3].map((ph) => {
+        const idx = QS.map((q, i) => (q.phase === ph ? i : -1)).filter((i) => i >= 0);
+        const done = idx.length ? Math.min(1, Math.max(0, (step - idx[0] + 1) / idx.length)) : step >= QS.length ? 1 : 0;
+        return (
+          <span key={ph} style={{ flex: 1, height: 5, borderRadius: 5, background: 'var(--color-background-muted)', overflow: 'hidden' }}>
+            <span style={{ display: 'block', height: '100%', width: `${(step >= QS.length ? 1 : done) * 100}%`, background: 'var(--color-text-primary)', transition: 'width .3s' }} />
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+const SQUARE = { width: 48, height: 48, borderRadius: 16, display: 'grid', placeItems: 'center', border: 'none', cursor: 'pointer',
+  background: 'var(--color-background-card)', color: 'var(--color-text-primary)', boxShadow: '0 1px 2px rgba(0,0,0,.08), 0 6px 18px rgba(0,0,0,.12)' };
+
+const DISPLAY = { fontFamily: 'Anton, "Plus Jakarta Sans Variable", sans-serif', textTransform: 'uppercase', lineHeight: 0.95, letterSpacing: '0.005em', margin: 0 };
+
+// Écran de motivation après le choix de l'objectif.
+const HERO = {
+  premiere: ['Prêt à passer ta première ligne ?', 'On construit pas à pas la prépa qui t\'amènera jusqu\'à l\'arche d\'arrivée.'],
+  chrono: ['Prêt à faire tomber le chrono ?', 'Séances ciblées, allures précises : on va chercher ton record ensemble.'],
+  longue: ['Prêt pour le grand format ?', 'Volume progressif, sorties longues, ravitos : on prépare ton semi ou ton marathon.'],
+  trail: ['Prêt à avaler le dénivelé ?', 'Côtes, renfo, sorties longues : on construit la prépa qui t\'amènera au sommet.'],
+  forme: ['Prêt à en faire une habitude ?', 'Des séances qui te font du bien, à ton rythme, semaine après semaine.'],
+  reprise: ['On repart doucement, et bien.', 'Reprise progressive et garde-fou blessure : on sécurise chaque semaine.'],
+  autre: ['Prêt à te dépasser ?', 'Dis-nous en un peu plus, on construit le reste ensemble.'],
+};
+function Hero({ objectif }) {
+  const [title, text] = HERO[objectif] || HERO.autre;
+  const Ic = OPTION_ICONS[objectif] || Zap;
+  return (
+    <div style={{ position: 'relative', minHeight: '58dvh', borderRadius: 28, overflow: 'hidden', display: 'flex', alignItems: 'flex-end', color: '#fff',
+      background: 'radial-gradient(110% 70% at 80% 10%, color-mix(in srgb, var(--color-accent) 85%, #fff 0%), transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--color-accent) 70%, #000), #0b0c10 85%)' }}>
+      <Ic size={220} strokeWidth={1.2} style={{ position: 'absolute', top: 24, right: -30, opacity: 0.22 }} />
+      <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <span style={{ width: 44, height: 44, borderRadius: 12, display: 'grid', placeItems: 'center', background: '#E8FF5A', color: '#111' }}><Ic size={24} strokeWidth={2.4} /></span>
+        <h2 style={{ ...DISPLAY, fontSize: 'clamp(2.4rem, 11vw, 3.4rem)' }}>{title}</h2>
+        <p style={{ margin: 0, fontSize: 17, lineHeight: 1.4, opacity: 0.9 }}>{text}</p>
+      </div>
+    </div>
+  );
+}
+
+// Accueil : grand titre, Commencer, et connexion pour retrouver ses données.
+function Welcome({ onStart }) {
+  const [login, setLogin] = useState(false);
+  const [email, setEmail] = useState('');
+  const [msg, setMsg] = useState('');
+  return (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 20, display: 'flex', flexDirection: 'column', color: '#fff', overflow: 'auto',
+      padding: 'calc(env(safe-area-inset-top) + 28px) 24px calc(env(safe-area-inset-bottom) + 28px)',
+      background: 'radial-gradient(80% 50% at 85% 15%, color-mix(in srgb, var(--color-accent) 75%, transparent), transparent 65%), radial-gradient(70% 45% at 0% 70%, rgba(232,255,90,.18), transparent 70%), #0b0c10' }}>
+      <div style={{ textAlign: 'center', fontFamily: 'Anton, sans-serif', letterSpacing: '0.18em', fontSize: 20 }}>GOAT TRAINING</div>
+      <div style={{ flex: 1 }} />
+      <h1 style={{ ...DISPLAY, fontSize: 'clamp(3.6rem, 19vw, 5.6rem)', color: '#fff' }}>
+        Cours<br />comme<br />un <span style={{ color: '#E8FF5A' }}>goat</span>
+      </h1>
+      <p style={{ margin: '14px 0 28px', fontSize: 17, opacity: 0.85, lineHeight: 1.4 }}>Ton plan de course, ton renfo et tes autres sports, réunis dans un coach qui s'adapte à toi.</p>
+      {!login ? (
+        <>
+          <button type="button" data-ms-press onClick={onStart} style={{ height: 60, borderRadius: 20, border: 'none', background: '#fff', color: '#111', font: 'inherit', fontWeight: 700, fontSize: 17, cursor: 'pointer' }}>Commencer</button>
+          {cloud.cloudEnabled && (
+            <button type="button" onClick={() => setLogin(true)} style={{ marginTop: 18, border: 'none', background: 'none', color: '#fff', font: 'inherit', fontWeight: 600, fontSize: 16, cursor: 'pointer' }}>Tu as déjà un compte ?</button>
+          )}
+        </>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Ton e-mail" aria-label="E-mail"
+            style={{ height: 56, borderRadius: 18, border: '1px solid rgba(255,255,255,.25)', background: 'rgba(255,255,255,.08)', color: '#fff', padding: '0 18px', font: 'inherit', fontSize: 17 }} />
+          <button type="button" data-ms-press disabled={!/.+@.+\..+/.test(email)}
+            onClick={async () => { try { await cloud.sendLoginLink(email); setMsg('Lien envoyé ! Ouvre-le sur ce téléphone pour retrouver tes données.'); } catch { setMsg('Envoi impossible, réessaie.'); } }}
+            style={{ height: 60, borderRadius: 20, border: 'none', background: '#fff', color: '#111', font: 'inherit', fontWeight: 700, fontSize: 17, cursor: 'pointer', opacity: /.+@.+\..+/.test(email) ? 1 : 0.5 }}>Recevoir mon lien de connexion</button>
+          {msg && <p style={{ margin: 0, opacity: 0.9 }}>{msg}</p>}
+          <button type="button" onClick={() => setLogin(false)} style={{ border: 'none', background: 'none', color: '#fff', font: 'inherit', fontWeight: 600, cursor: 'pointer' }}>Retour</button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -192,6 +294,7 @@ function Summary({ answers, target, setTarget, goals }) {
 export function Onboarding({ initial, goals = [], onFinish, onSkip }) {
   const [answers, setAnswers] = useState({ ...EMPTY_ANSWERS, ...(initial || {}), autres: { ...(initial?.autres || {}) } });
   const [step, setStep] = useState(0);
+  const [welcome, setWelcome] = useState(!initial);
   const firstRace = goals.filter((g) => g.date >= new Date().toISOString().slice(0, 10) && g.priority !== 'C').sort((a, b) => a.date.localeCompare(b.date))[0];
   const [target, setTarget] = useState(null);
   const QS = visibleQuestions(answers);
@@ -200,16 +303,18 @@ export function Onboarding({ initial, goals = [], onFinish, onSkip }) {
   const q = QS[step];
   const set = (v) => setAnswers({ ...answers, [q.id]: v });
   const tgt = target || { type: defaultTarget(answers), ...(firstRace ? { goal_id: firstRace.id, date: firstRace.date, name: firstRace.name } : {}) };
+  const next = () => { setStep(step + 1); window.scrollTo?.(0, 0); };
+  const hello = answers.prenom && q?.id === 'objectif' ? `Salut ${answers.prenom} 👋, ` : '';
 
+  if (welcome) return <Welcome onStart={() => setWelcome(false)} />;
   return (
-    <div data-noswipe=""><VStack gap={5}>
-      <HStack hAlign="between" vAlign="center">
-        {step > 0
-          ? <Button label="Retour" variant="ghost" icon={<Icon icon={ArrowLeft} />} onClick={() => setStep(step - 1)} />
-          : <span />}
-        <Button label={initial ? 'Annuler' : 'Plus tard'} variant="ghost" onClick={onSkip} />
+    <div data-noswipe="" style={{ paddingBottom: 96 }}><VStack gap={5}>
+      <HStack gap={3} vAlign="center">
+        <button type="button" aria-label="Retour" style={{ ...SQUARE, visibility: step > 0 || initial ? 'visible' : 'hidden' }}
+          onClick={() => (step > 0 ? setStep(step - 1) : onSkip())}><ChevronLeft size={22} /></button>
+        <PhaseBar QS={QS} step={step} />
+        <Button label={initial ? 'Annuler' : 'Plus tard'} variant="ghost" size="sm" onClick={onSkip} />
       </HStack>
-      <ProgressBar label={isSummary ? 'Terminé' : `Question ${step + 1} sur ${total}`} value={step} max={total} />
       {isSummary ? (
         <>
           <HStack gap={2} vAlign="center">
@@ -217,12 +322,13 @@ export function Onboarding({ initial, goals = [], onFinish, onSkip }) {
             <Heading level={1}>{answers.prenom ? `C'est prêt, ${answers.prenom}` : 'C\'est prêt'}</Heading>
           </HStack>
           <Summary answers={answers} target={tgt} setTarget={setTarget} goals={goals} />
-          <Button label="C'est parti" variant="primary" size="lg" onClick={() => onFinish(answers, tgt)} />
         </>
+      ) : q.type === 'hero' ? (
+        <Hero objectif={answers.objectif} />
       ) : (
         <>
           <VStack gap={2}>
-            <Heading level={1}>{q.title}</Heading>
+            <Heading level={1}>{hello ? `${hello}${q.title.charAt(0).toLowerCase()}${q.title.slice(1)}` : q.title}</Heading>
             {q.help && <Text color="secondary">{q.help}</Text>}
           </VStack>
           {q.type === 'text' && <TextInput label="Prénom" value={answers[q.id]} onChange={set} autoComplete="given-name" />}
@@ -235,10 +341,25 @@ export function Onboarding({ initial, goals = [], onFinish, onSkip }) {
             <TextInput label="Précise" placeholder="Dis-nous en quelques mots" value={answers.autres?.[q.id] || ''}
               onChange={(v) => setAnswers({ ...answers, autres: { ...(answers.autres || {}), [q.id]: v } })} />
           )}
-          <Button label={step === total - 1 ? 'Voir mon profil' : 'Suivant'} variant="primary" size="lg"
-            isDisabled={!isAnswered(q, answers)} onClick={() => setStep(step + 1)} />
         </>
       )}
-    </VStack></div>
+    </VStack>
+      <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 10, padding: '14px 16px calc(env(safe-area-inset-bottom) + 14px)',
+        background: 'linear-gradient(to top, var(--color-background-body) 70%, transparent)' }}>
+        <div style={{ maxWidth: '40rem', margin: '0 auto' }}>
+          {(() => {
+            const ok = isSummary || isAnswered(q, answers);
+            const label = isSummary ? 'C\'est parti' : q.type === 'hero' ? 'Démarrer' : step === total - 1 ? 'Voir mon profil' : 'Continuer';
+            return (
+              <button type="button" data-ms-press disabled={!ok} onClick={() => (isSummary ? onFinish(answers, tgt) : next())}
+                style={{ width: '100%', height: 60, borderRadius: 20, border: 'none', font: 'inherit', fontWeight: 700, fontSize: 17, cursor: ok ? 'pointer' : 'default',
+                  background: ok ? 'var(--color-text-primary)' : 'var(--color-background-muted)', color: ok ? 'var(--color-background-body)' : 'var(--color-text-secondary)', transition: 'background .2s' }}>
+                {label}
+              </button>
+            );
+          })()}
+        </div>
+      </div>
+    </div>
   );
 }

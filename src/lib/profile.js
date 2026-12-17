@@ -8,77 +8,90 @@ const pains = Object.entries(PAIN_AREAS).map(([value, label]) => ({ value, label
 
 // Le questionnaire, décrit une fois : l'écran le parcourt question par question.
 export const QUESTIONS = [
-  { id: 'prenom', type: 'text', title: 'Comment tu t\'appelles ?', help: 'Facultatif : juste pour personnaliser l\'accueil.', isOptional: true },
-  { id: 'sexe', type: 'single', title: 'Tu es…', help: 'Sert à te proposer des ressources adaptées. Les allures, elles, se calculent sur tes chronos.', options: [
+  { phase: 1, id: 'prenom', type: 'text', title: 'Faisons connaissance. Comment tu t\'appelles ?', help: 'Facultatif : juste pour personnaliser l\'accueil.', isOptional: true },
+  { phase: 1, id: 'sexe', type: 'single', title: 'Tu es…', help: 'Sert à te proposer des ressources adaptées. Les allures, elles, se calculent sur tes chronos.', options: [
     { value: 'femme', label: 'Une femme' },
     { value: 'homme', label: 'Un homme' },
     { value: 'non_dit', label: 'Je préfère ne pas le dire' },
   ] },
-  { id: 'sports', type: 'multi', title: 'Quels sports pratiques-tu ?', help: 'La course à pied est au centre de l\'appli pour l\'instant.', options: [
+  { phase: 1, id: 'objectif', type: 'single', title: 'Quel est ton objectif ?', options: [
+    { value: 'forme', label: 'Courir régulièrement, être en forme' },
+    { value: 'premiere', label: 'Finir ma première course', hint: '5 ou 10 km' },
+    { value: 'chrono', label: 'Améliorer mon chrono', hint: '5 km, 10 km' },
+    { value: 'longue', label: 'Préparer un semi ou un marathon' },
+    { value: 'trail', label: 'Préparer un trail' },
+    { value: 'reprise', label: 'Reprendre après une pause ou une blessure', hint: 'On sécurise ta reprise' },
+    { value: 'autre', label: 'Autre', isOther: true },
+  ] },
+  { phase: 1, id: 'hero', type: 'hero', title: '', isOptional: true, when: (a) => Boolean(a.objectif) },
+  { phase: 1, id: 'sports', type: 'multi', title: 'Quels sports pratiques-tu ?', help: 'La course à pied est au centre de l\'appli pour l\'instant.', options: [
     { value: 'course', label: 'Course à pied' },
     { value: 'basket', label: 'Basket' },
     { value: 'autre', label: 'Autre', isOther: true },
   ] },
-  { id: 'fixes', type: 'fixes', title: 'Tes créneaux fixes', help: 'Les jours où tu pratiques tes autres sports. Ton programme de course se construit autour.', isOptional: true,
+  { phase: 1, id: 'fixes', type: 'fixes', title: 'Tes créneaux fixes', help: 'Les jours où tu pratiques tes autres sports. Ton programme de course se construit autour.', isOptional: true,
     when: (a) => (a.sports || []).some((s) => s === 'basket' || s === 'autre') },
-  { id: 'experience', type: 'single', title: 'Depuis quand cours-tu ?', options: [
+  { phase: 2, id: 'experience', type: 'single', title: 'Depuis quand cours-tu ?', options: [
     { value: 'debut', label: 'Je commence ou je reprends', hint: 'Moins de 6 mois de pratique régulière' },
     { value: 'un_an', label: 'Entre 6 mois et 2 ans' },
     { value: 'regulier', label: 'Plus de 2 ans, régulièrement' },
     { value: 'competiteur', label: 'Depuis longtemps, avec des compétitions' },
   ] },
-  { id: 'volume', type: 'single', title: 'Combien de kilomètres par semaine en ce moment ?', help: 'Une moyenne sur le dernier mois.', options: [
+  { phase: 2, id: 'pause', type: 'single', title: 'As-tu fait une pause ces dernières semaines ?', help: 'Ça arrive à tout le monde ! On ajustera tes premières séances.', options: [
+    { value: 'non', label: 'Non, je cours régulièrement' },
+    { value: '2-3', label: 'Oui, 2 à 3 semaines' },
+    { value: '3-4', label: 'Oui, 3 à 4 semaines' },
+    { value: 'plus', label: 'Oui, plus d\'un mois' },
+  ] },
+  { phase: 2, id: 'volume', type: 'single', title: 'Combien de kilomètres par semaine en ce moment ?', help: 'Une moyenne sur le dernier mois.', options: [
     { value: '0-10', label: 'Moins de 10 km' },
     { value: '10-25', label: '10 à 25 km' },
     { value: '25-50', label: '25 à 50 km' },
     { value: '50+', label: 'Plus de 50 km' },
   ] },
-  { id: 'longue', type: 'single', title: 'Ta sortie la plus longue ces dernières semaines ?', options: [
+  { phase: 2, id: 'longue', type: 'single', title: 'Ta sortie la plus longue ces dernières semaines ?', options: [
     { value: '<30', label: 'Moins de 30 min' },
     { value: '30-60', label: '30 min à 1 h' },
     { value: '60-90', label: '1 h à 1 h 30' },
     { value: '90+', label: 'Plus de 1 h 30' },
   ] },
-  { id: 'frequence', type: 'single', title: 'Combien de séances de course par semaine peux-tu faire ?', options: [
+  { phase: 2, id: 'reference', type: 'reference', title: 'As-tu un chrono ou une VMA de référence ?', help: 'Sert à calculer tes allures. Tu peux passer si tu n\'en as pas.', isOptional: true },
+  { phase: 2, id: 'blessures', type: 'multi', title: 'Une gêne ou une blessure récente ?', help: 'On en tient compte dans les séances proposées.', isOptional: true, options: [...pains, { value: 'autre', label: 'Autre', isOther: true }] },
+  { phase: 3, id: 'frequence', type: 'single', title: 'Combien de séances de course par semaine peux-tu faire ?', options: [
     { value: '2', label: '2 séances' },
     { value: '3', label: '3 séances' },
     { value: '4', label: '4 séances' },
     { value: '5', label: '5 séances' },
     { value: '6', label: '6 séances' },
   ] },
-  { id: 'jours', type: 'days', title: 'Quels jours es-tu disponible ?', help: 'La sortie longue tombe de préférence le week-end.' },
-  { id: 'connaissances', type: 'single', title: 'Tu te sens à l\'aise avec le vocabulaire de l\'entraînement ?', options: [
+  { phase: 3, id: 'jours', type: 'days', title: 'Quels jours es-tu disponible ?', help: 'La sortie longue tombe de préférence le week-end.' },
+  { phase: 3, id: 'esprit', type: 'single', title: 'Dans quel état d\'esprit es-tu ?', help: 'En ce moment, tu es plutôt…', options: [
+    { value: 'plaisir', label: 'En mode plaisir', hint: 'Courir sans pression et profiter' },
+    { value: 'equilibre', label: 'Plutôt équilibré', hint: 'Un bon mix entre plaisir et performance' },
+    { value: 'perf', label: 'En mode performance', hint: 'Me challenger et donner le max' },
+  ] },
+  { phase: 3, id: 'connaissances', type: 'single', title: 'Tu te sens à l\'aise avec le vocabulaire de l\'entraînement ?', options: [
     { value: 'novice', label: 'Je découvre', hint: 'Footing, fractionné… explique-moi' },
     { value: 'bases', label: 'Je connais les bases', hint: 'Footing, fractionné, sortie longue' },
     { value: 'avance', label: 'Je maîtrise', hint: 'VMA, seuil, allures spécifiques, zones cardio' },
   ] },
-  { id: 'reference', type: 'reference', title: 'As-tu un chrono ou une VMA de référence ?', help: 'Sert à calculer tes allures. Tu peux passer si tu n\'en as pas.', isOptional: true },
-  { id: 'materiel', type: 'multi', title: 'Avec quoi cours-tu ?', options: [
+  { phase: 3, id: 'materiel', type: 'multi', title: 'Avec quoi cours-tu ?', options: [
     { value: 'garmin', label: 'Une montre Garmin' },
     { value: 'montre', label: 'Une autre montre GPS' },
     { value: 'cardio', label: 'Une ceinture cardio' },
     { value: 'telephone', label: 'Mon téléphone ou rien' },
     { value: 'autre', label: 'Autre', isOther: true },
   ] },
-  { id: 'objectif', type: 'single', title: 'Ton objectif principal ?', options: [
-    { value: 'forme', label: 'Courir régulièrement, être en forme' },
-    { value: 'premiere', label: 'Finir ma première course', hint: '5 ou 10 km' },
-    { value: 'chrono', label: 'Améliorer mon chrono', hint: '5 km, 10 km' },
-    { value: 'longue', label: 'Préparer un semi ou un marathon' },
-    { value: 'trail', label: 'Préparer un trail' },
-    { value: 'autre', label: 'Autre', isOther: true },
-  ] },
-  { id: 'blessures', type: 'multi', title: 'Une gêne ou une blessure récente ?', help: 'On en tient compte dans les séances proposées.', isOptional: true, options: [...pains, { value: 'autre', label: 'Autre', isOther: true }] },
-  { id: 'renfo', type: 'single', title: 'Veux-tu du renforcement pour accompagner ta course ?', help: 'Pas de la musculation : des exercices courts pour courir mieux et te blesser moins.', options: [
+  { phase: 3, id: 'renfo', type: 'single', title: 'Veux-tu du renforcement pour accompagner ta course ?', help: 'Pas de la musculation : des exercices courts pour courir mieux et te blesser moins.', options: [
     { value: 'oui', label: 'Oui, propose-moi des séances', hint: 'Pieds, hanches, gainage : 20 à 30 min, 1 à 2 fois par semaine' },
     { value: 'non', label: 'Pas pour l\'instant' },
   ] },
-  { id: 'mode', type: 'single', title: 'Comment veux-tu t\'entraîner ?', options: [
+  { phase: 3, id: 'mode', type: 'single', title: 'Comment veux-tu t\'entraîner ?', options: [
     { value: 'auto', label: 'Propose-moi un programme', hint: 'Construit d\'après tes réponses' },
     { value: 'perso', label: 'Je construis mon programme', hint: 'Tu choisis tes séances et ta progression' },
     { value: 'libre', label: 'Pas de programme', hint: 'Je note simplement mes séances' },
   ] },
-  { id: 'affichage', type: 'single', title: 'Comment veux-tu ton appli ?', help: 'Tu pourras changer à tout moment dans Moi.', options: [
+  { phase: 3, id: 'affichage', type: 'single', title: 'Comment veux-tu ton appli ?', help: 'Tu pourras changer à tout moment dans Moi.', options: [
     { value: 'simple', label: 'Simple', hint: 'La séance du jour, je la fais, je la note. L\'appli s\'occupe du reste.' },
     { value: 'complet', label: 'Complet', hint: 'Allures, statistiques, forme, matos, import montre : tout est visible.' },
   ] },
@@ -89,7 +102,7 @@ export const visibleQuestions = (a) => QUESTIONS.filter((q) => !q.when || q.when
 
 export const EMPTY_ANSWERS = {
   prenom: '', sexe: null, sports: ['course'], experience: null, volume: null, longue: null, frequence: '3',
-  jours: [1, 3, 6], connaissances: null, reference: { kind: 'aucune', distance: '10k', time: '', vma: '' },
+  jours: [1, 3, 6], connaissances: null, pause: null, esprit: null, reference: { kind: 'aucune', distance: '10k', time: '', vma: '' },
   materiel: [], objectif: null, blessures: [], renfo: null, mode: null, affichage: null, autres: {}, fixes: {},
 };
 
@@ -129,6 +142,8 @@ const SCORE = {
 export function computeLevel(a) {
   let s = 0;
   for (const k of Object.keys(SCORE)) s += SCORE[k][a[k]] ?? 0;
+  // Une pause récente ou une reprise : on repart un cran plus bas.
+  if (a.pause === '3-4' || a.pause === 'plus' || a.objectif === 'reprise') s -= 2;
   if (s <= 2) return 'debutant';
   if (s <= 5) return 'intermediaire';
   if (s <= 8) return 'confirme';
