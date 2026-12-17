@@ -54,7 +54,7 @@ export function Bolts({ level = 1, size = 18 }) {
   );
 }
 
-export function GoalCard({ goal, today, onOpen }) {
+export function GoalCard({ goal, today, onOpen, onForecast }) {
   const [, m, d] = goal.date.split('-').map(Number);
   const left = diffDays(today, goal.date);
   const meta = [goal.distance_km ? `${goal.distance_km} km` : null, goal.elevation_m ? `${goal.elevation_m} m D+` : null, left > 0 ? `J-${left}` : left === 0 ? 'Aujourd\'hui !' : null].filter(Boolean).join(' · ');
@@ -71,12 +71,20 @@ export function GoalCard({ goal, today, onOpen }) {
           {meta && <div style={{ fontSize: 14, opacity: 0.85, fontWeight: 600 }}>{meta}</div>}
         </div>
       </div>
-      {onOpen && (
-        <button type="button" onClick={onOpen}
-          style={{ minHeight: 48, borderRadius: 14, border: 0, background: '#fff', color: '#12141A', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>
-          Voir mon plan
-        </button>
-      )}
+      <div style={{ display: 'flex', gap: 8 }}>
+        {onForecast && (
+          <button type="button" onClick={onForecast}
+            style={{ flex: 1, minHeight: 48, borderRadius: 14, border: '1px solid rgba(255,255,255,.5)', background: 'rgba(255,255,255,.12)', color: '#fff', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>
+            Mon chrono
+          </button>
+        )}
+        {onOpen && (
+          <button type="button" onClick={onOpen}
+            style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: '#fff', color: '#12141A', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>
+            Voir mon plan
+          </button>
+        )}
+      </div>
     </div>
   );
 }

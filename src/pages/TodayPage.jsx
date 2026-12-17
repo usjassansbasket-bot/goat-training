@@ -32,6 +32,7 @@ import { Stories, StoryButton } from '../ui/Stories.jsx';
 import { FabMenu } from '../ui/FabMenu.jsx';
 import { Ring } from '../ui/Ring.jsx';
 import { WeekHero, GoalCard } from '../ui/WeekHero.jsx';
+import { ChronoForecast } from '../ui/ChronoForecast.jsx';
 import { weekIndexOf } from '../lib/program.js';
 import { BodyMap } from '../ui/BodyMap.jsx';
 import { FinishLine } from '../ui/FinishLine.jsx';
@@ -84,6 +85,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
   const [editWeather, setEditWeather] = useState(false);
   const [pausing, setPausing] = useState(false);
   const [fuel, setFuel] = useState(null);
+  const [chrono, setChrono] = useState(false);
   const days = useMemo(() => weekDays({ program: features.programme ? program : null, profile, sessions, monday, today: t, planning }), [program, profile, sessions, monday, t, features.programme, planning]);
   const todayItems = days.find((d) => d.date === t).items;
   const tomorrow = useMemo(() => {
@@ -293,7 +295,8 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
       )}
 
       <Stories cards={cards} />
-      {race && <GoalCard goal={race} today={t} onOpen={features.programme && program ? () => go('programme') : () => go('progres', 'objectifs')} />}
+      {race && <GoalCard goal={race} today={t} onForecast={() => setChrono(true)} onOpen={features.programme && program ? () => go('programme') : () => go('progres', 'objectifs')} />}
+      {chrono && race && <ChronoForecast goal={race} profile={profile} onClose={() => setChrono(false)} onPlan={features.programme && program ? () => { setChrono(false); go('programme'); } : null} />}
       {main && main.state !== 'faite' && !main.isRace && ['course', 'basket', 'autre'].includes(main.kind) && level !== 'rouge' && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
           {[['echauffement', 'Avant', Flame], ['retour', 'Après', Wind]].map(([k, when, Ic]) => (
