@@ -20,6 +20,8 @@ import { earnedMedals, monthRecap, monthName } from '../lib/medals.js';
 import { storyMois, storyRecord } from '../lib/stories.js';
 import { addMonths, startOfMonth, formatShort } from '../lib/dates.js';
 import { Tile } from '../ui/Tile.jsx';
+import { GoalCard } from '../ui/WeekHero.jsx';
+import { ChronoForecast } from '../ui/ChronoForecast.jsx';
 import { Ring } from '../ui/Ring.jsx';
 import { YearWall } from '../ui/YearWall.jsx';
 import { Simulator } from '../ui/Simulator.jsx';
@@ -75,6 +77,7 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
   const t = todayFn();
   const tabs = [features.stats && 'charge', features.objectifs && 'objectifs', 'seances'].filter(Boolean);
   const [section, setSection] = useState(tabs.includes(initialSection) ? initialSection : tabs[0]);
+  const [chrono, setChrono] = useState(false);
   const [edit, setEdit] = useState(null);
   const f = formRatio(sessions, t);
   const race = features.objectifs ? upcomingGoals(goals, t)[0] : null;
@@ -96,6 +99,16 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
 
       {(features.forme || race) && (
         <HStack gap={3} wrap="wrap" vAlign="stretch">
+          {race && (
+            <div style={{ flex: '1 1 12rem' }}>
+              <GoalCard goal={race} today={t} actions={[
+                { label: 'Mon chrono', onClick: () => setChrono(true) },
+                { label: 'Ravitos', onClick: () => setFuel(true) },
+                { label: 'Mon dossard', onClick: () => setBib(true), primary: true },
+              ]} />
+            </div>
+          )}
+          {chrono && race && <ChronoForecast goal={race} profile={profile} onClose={() => setChrono(false)} />}
           {features.forme && (
             <Card padding={4} style={{ flex: '1 1 15rem' }}>
               <HStack gap={4} vAlign="center">
@@ -110,20 +123,7 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
               </HStack>
             </Card>
           )}
-          {race && (
-            <Card padding={4} style={{ flex: '1 1 12rem', background: 'radial-gradient(130% 100% at 100% 0%, #ff9bb8 0%, #f0507f 45%, #8a1840 100%)', color: '#fff' }}>
-              <VStack gap={1}>
-                <Text color="inherit" style={{ opacity: 0.85 }}>{race.name}</Text>
-                <Text size="4xl" weight="bold" color="inherit">{race.date === t ? 'Jour J' : `J-${diffDays(t, race.date)}`}</Text>
-                <Text color="inherit" style={{ opacity: 0.9 }}>{[formatDay(race.date), race.distance_km && `${km(race.distance_km)} km`].filter(Boolean).join(' · ')}</Text>
-                {vdot && race.distance_km && !race.elevation_m && <Text color="inherit" weight="semibold">{`Chrono possible : ${formatTime(predictTime(vdot, race.distance_km * 1000))}`}</Text>}
-                <HStack gap={2} wrap="wrap">
-                  <button type="button" onClick={() => setBib(true)} style={{ marginTop: 6, minHeight: 40, padding: '0 14px', borderRadius: 12, border: 0, background: '#fff', color: '#8a1840', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>Mon dossard et mon plan</button>
-                  <button type="button" onClick={() => setFuel(true)} style={{ marginTop: 6, minHeight: 40, padding: '0 14px', borderRadius: 12, border: 0, background: 'rgba(255,255,255,.22)', color: '#fff', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>Mes ravitos</button>
-                </HStack>
-              </VStack>
-            </Card>
-          )}
+
         </HStack>
       )}
 

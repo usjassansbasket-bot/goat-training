@@ -162,8 +162,8 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
             <Text size="sm" color="secondary">{settings.equip.length ? 'Les séances utilisent ce matériel, et le poids du corps quand c\'est mieux.' : 'Rien de coché : tout se fait au poids du corps, à la maison.'}</Text>
           </Tile>
 
-          <Collapsible trigger={`Mes séances perso (${sorted.length})`}>
-            <VStack gap={2} paddingBlock={2}>
+          <Tile icon={ListChecks} title="Mes séances perso" aside={`${sorted.length}`}>
+            <VStack gap={2}>
               {sorted.map((x) => (
                 <HStack key={x.id} gap={2} vAlign="center">
                   <div style={{ flex: 1 }}><div><Text weight="semibold">{x.name}</Text></div><div><Text size="sm" color="secondary">{`${x.exercises.length} exercices`}</Text></div></div>
@@ -173,7 +173,7 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
               ))}
               <HStack><Button label="Créer une séance perso" icon={<Icon icon={ListChecks} />} onClick={() => setEditingTpl({ name: '', exercises: [] })} /></HStack>
             </VStack>
-          </Collapsible>
+          </Tile>
         </>
       )}
 

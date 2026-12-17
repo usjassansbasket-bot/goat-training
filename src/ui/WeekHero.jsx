@@ -27,9 +27,9 @@ export function WeekHero({ monday, doneMin, plannedMin, doneCount, plannedCount,
   const pct = plannedMin > 0 ? Math.min(1, doneMin / plannedMin) : doneMin > 0 ? 1 : 0;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, paddingTop: 4 }}>
-      <div style={{ textAlign: 'center' }}>
-        {prenom && <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-secondary)' }}>{`Salut ${prenom} 👋`}</div>}
-        <div style={{ fontSize: 19, fontWeight: 750, letterSpacing: '-0.02em' }}>{weekRange(monday)}</div>
+      <div style={{ alignSelf: 'stretch' }}>
+        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-secondary)' }}>{weekRange(monday)}</div>
+        <h1 style={{ margin: 0 }}>{prenom ? `Salut ${prenom}` : 'Aujourd\'hui'}</h1>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, width: '100%' }}>
         <Side value={doneCount} total={plannedCount || null} label="Séances" />
@@ -54,7 +54,8 @@ export function Bolts({ level = 1, size = 18 }) {
   );
 }
 
-export function GoalCard({ goal, today, onOpen, onForecast }) {
+export function GoalCard({ goal, today, onOpen, onForecast, actions: custom }) {
+  const actions = custom || [onForecast && { label: 'Mon chrono', onClick: onForecast }, onOpen && { label: 'Voir mon plan', onClick: onOpen, primary: true }].filter(Boolean);
   const [, m, d] = goal.date.split('-').map(Number);
   const left = diffDays(today, goal.date);
   const meta = [goal.distance_km ? `${goal.distance_km} km` : null, goal.elevation_m ? `${goal.elevation_m} m D+` : null, left > 0 ? `J-${left}` : left === 0 ? 'Aujourd\'hui !' : null].filter(Boolean).join(' · ');
@@ -71,20 +72,17 @@ export function GoalCard({ goal, today, onOpen, onForecast }) {
           {meta && <div style={{ fontSize: 14, opacity: 0.85, fontWeight: 600 }}>{meta}</div>}
         </div>
       </div>
-      <div style={{ display: 'flex', gap: 8 }}>
-        {onForecast && (
-          <button type="button" onClick={onForecast}
-            style={{ flex: 1, minHeight: 48, borderRadius: 14, border: '1px solid rgba(255,255,255,.5)', background: 'rgba(255,255,255,.12)', color: '#fff', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>
-            Mon chrono
-          </button>
-        )}
-        {onOpen && (
-          <button type="button" onClick={onOpen}
-            style={{ flex: 1, minHeight: 48, borderRadius: 14, border: 0, background: '#fff', color: '#12141A', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>
-            Voir mon plan
-          </button>
-        )}
-      </div>
+      {actions.length > 0 && (
+        <div style={{ display: 'flex', gap: 8 }}>
+          {actions.map((a) => (
+            <button key={a.label} type="button" onClick={a.onClick}
+              style={{ flex: 1, minWidth: 0, minHeight: 48, padding: '0 8px', borderRadius: 14, font: 'inherit', fontSize: actions.length > 2 ? 14 : 16, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap',
+                ...(a.primary ? { border: 0, background: '#fff', color: '#12141A' } : { border: '1px solid rgba(255,255,255,.5)', background: 'rgba(255,255,255,.12)', color: '#fff' }) }}>
+              {a.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
