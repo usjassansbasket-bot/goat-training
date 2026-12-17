@@ -1,6 +1,6 @@
 // Athlète hybride : créneaux fixes des autres sports, semaine unifiée (course, renfo, basket, autre),
 // équilibre de la charge et règles expliquées en une ligne.
-import { eventsBetween, dayInfo, applyFixed, clashWith, toMin, timeLabel } from './planning.js';
+import { eventsBetween, dayInfo, applyFixed, clashWith, toMin, timeLabel, plansBetween } from './planning.js';
 import { addDays, startOfWeek, diffDays } from './dates.js';
 import { programStatus, WORKOUT_TYPES } from './program.js';
 import { sessionLoad } from './load.js';
@@ -122,6 +122,19 @@ export function weekDays({ program, profile, sessions, monday, today, planning =
       title: f.label, subtype: f.subtype, duration: f.duration, effort: f.effort, isHard: f.hard, isMatch: f.subtype === 'match',
     });
   }
+  // Séances à prévoir ajoutées à la main.
+  for (const pl of plansBetween(planning, monday, end)) {
+    const s = inWeek.find((x) => x.plan_id === pl.id && !used.has(x.id));
+    if (s) used.add(s.id);
+    const sub = SPORTS[pl.sport]?.subtypes[pl.subtype];
+    at(pl.date).items.push({
+      key: `p-${pl.id}`, kind: pl.sport, source: 'prevu', date: pl.date, plan: pl, session: s || null, time: pl.time || sessionTime(s),
+      state: s ? 'faite' : pl.date < today ? 'manquee' : pl.date === today ? 'aujourdhui' : 'a_venir',
+      title: pl.sport === 'muscu' ? 'Renfo' : pl.sport === 'course' ? sub || 'Course' : `${SPORTS[pl.sport]?.label || pl.sport}${sub && pl.sport !== 'autre' ? ` · ${sub}` : ''}`,
+      subtype: pl.subtype, duration: Number(pl.duration) || 0, effort: pl.effort || 5, details: pl.details,
+      isQuality: QUALITY.has(pl.subtype), isLong: pl.subtype === 'sortie_longue', isRace: pl.subtype === 'competition', isMatch: pl.subtype === 'match', isHard: pl.sport === 'basket',
+    });
+  }
   for (const s of inWeek) {
     if (used.has(s.id)) continue;
     at(s.date).items.push({
@@ -132,7 +145,7 @@ export function weekDays({ program, profile, sessions, monday, today, planning =
     });
   }
   // Ordre du jour : heure d'abord, puis créneaux fixes, programme, séances libres.
-  const rank = { fixe: 0, programme: 1, libre: 2 };
+  const rank = { fixe: 0, programme: 1, prevu: 2, libre: 3 };
   for (const d of days) d.items.sort((x, y) => (toMin(x.time) ?? 9999) - (toMin(y.time) ?? 9999) || rank[x.source] - rank[y.source]);
   return days;
 }

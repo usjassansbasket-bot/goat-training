@@ -10,7 +10,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Card } from '@astryxdesign/core/Card';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
-import { Footprints, Dumbbell, Trophy, Bike, HeartPulse, UserRound, ChevronRight, Moon, Flag, CalendarDays, Upload, PlayCircle, Thermometer, Sunrise, Sparkles, Flame, Wind } from 'lucide-react';
+import { Footprints, Dumbbell, Trophy, Bike, HeartPulse, UserRound, ChevronRight, Moon, Flag, CalendarDays, Upload, PlayCircle, Thermometer, Sunrise, Sparkles, Flame, Wind, Check, CalendarPlus } from 'lucide-react';
 import { QuickRate } from '../ui/QuickRate.jsx';
 import { RunMode } from '../ui/RunMode.jsx';
 import { ImportActivity } from '../ui/ImportActivity.jsx';
@@ -35,6 +35,9 @@ import { SessionForm } from '../ui/SessionForm.jsx';
 import { WorkoutDialog, sessionFromWorkout } from '../ui/Workout.jsx';
 import { buildRenfo, FOCUS, focusRotation, ROUTINES, routineSeconds } from '../lib/renfo.js';
 import { MobilityPlayer } from '../ui/MobilityPlayer.jsx';
+import { PlanDialog } from '../ui/PlanDialog.jsx';
+import { showToast } from '../ui/Toast.jsx';
+import { upsertPlan } from '../lib/planning.js';
 import { weekDays, otherSportName } from '../lib/hybrid.js';
 import { formRatio } from '../lib/load.js';
 import { upcomingGoals } from '../lib/goals.js';
@@ -58,7 +61,7 @@ const GRAD = {
   race: 'radial-gradient(130% 100% at 100% 0%, #ff9bb8 0%, #f0507f 45%, #8a1840 100%)',
 };
 
-export function TodayPage({ sessions, goals, features, profile, program, templates, sports, prefs, setPrefs, onOpenProfile, go, gear, saveGear, wallImage, isSimple = false, planning = null }) {
+export function TodayPage({ sessions, goals, features, profile, program, templates, sports, prefs, setPrefs, onOpenProfile, go, gear, saveGear, wallImage, isSimple = false, planning = null, savePlanning = null }) {
   const t = todayFn();
   const monday = startOfWeek(t);
   const [log, setLog] = useState(null);
@@ -109,17 +112,19 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
     if (weekDone && prefs.celebrated_week !== monday) { setCelebrate(true); setPrefs({ celebrated_week: monday }); }
   }, [weekDone, monday, prefs.celebrated_week]); // eslint-disable-line react-hooks/exhaustive-deps
   const [routine, setRoutine] = useState(null);
+  const [planEdit, setPlanEdit] = useState(null);
   const closeCelebrate = useCallback(() => setCelebrate(false), []);
 
   // Séance de renfo construite selon le matériel, les douleurs du jour et le thème prévu.
-  const startRenfo = (w) => {
+  const startRenfo = (w, extra = null) => {
     const r = buildRenfo({ focus: FOCUS[w?.template] ? w.template : focusRotation(sports)[0], equip: prefs?.renfo?.equip, level: profile?.level,
       pains: prefs?.pains?.date === todayFn() ? prefs.pains.zones : {}, minutes: w?.duration_min || 25 });
-    setLive({ name: r.name, exercises: r.exercises });
+    setLive({ name: r.name, exercises: r.exercises, extra });
   };
   const doItem = (it) => {
     if (it.kind === 'muscu' && it.state !== 'faite') return startRenfo(it === main && adapted?.template ? { ...it.workout, template: adapted.template } : it.workout);
-    if (it.state !== 'faite' && (it.source === 'programme' || it.source === 'fixe')) return setRate(it);
+    if (it.kind === 'muscu' && it.source === 'prevu' && it.state !== 'faite') return startRenfo({ template: it.subtype, duration_min: it.duration }, { plan_id: it.plan.id });
+    if (it.state !== 'faite' && (it.source === 'programme' || it.source === 'fixe' || it.source === 'prevu')) return setRate(it);
     if (it.source === 'programme') return setLog(sessionFromWorkout(it.workout));
     if (it.source === 'fixe') return setLog({ ...emptySession(it.kind, it.date), subtype: it.subtype, duration_min: it.duration, effort: it.effort });
     return setLog(it.session);
@@ -190,11 +195,16 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
     actions: [<StoryButton key="s" label="Voir ma semaine" onClick={() => go('semaine')} />],
   });
 
+  const sportEntries = (onPick) => [
+    { label: 'Course', icon: Footprints, color: kindColor('course'), onClick: () => onPick('course') },
+    { label: 'Renfo', icon: Dumbbell, color: kindColor('muscu'), onClick: () => onPick('muscu') },
+    sports.includes('basket') && { label: 'Basket', icon: Trophy, color: kindColor('basket'), onClick: () => onPick('basket') },
+    sports.includes('autre') && { label: otherSportName(profile?.answers), icon: Bike, color: kindColor('autre'), onClick: () => onPick('autre') },
+  ].filter(Boolean);
   const fab = [
-    { label: 'Course', icon: Footprints, color: kindColor('course'), onClick: () => setLog(emptySession('course', t)) },
-    features.muscu && { label: 'Renfo guidé', icon: Dumbbell, color: kindColor('muscu'), onClick: () => startRenfo(todayItems.find((x) => x.kind === 'muscu')?.workout) },
-    sports.includes('basket') && { label: 'Basket', icon: Trophy, color: kindColor('basket'), onClick: () => setLog(emptySession('basket', t)) },
-    sports.includes('autre') && { label: otherSportName(profile?.answers), icon: Bike, color: kindColor('autre'), onClick: () => setLog(emptySession('autre', t)) },
+    { label: 'Séance faite', icon: Check, color: '#2fbf71', children: sportEntries((sp) => setLog(emptySession(sp, t))) },
+    savePlanning && { label: 'Séance à prévoir', icon: CalendarPlus, color: 'var(--color-accent)', children: sportEntries((sp) => setPlanEdit({ sport: sp, date: addDays(t, 1) })) },
+    features.muscu && { label: 'Renfo guidé', icon: PlayCircle, color: kindColor('muscu'), onClick: () => startRenfo(todayItems.find((x) => x.kind === 'muscu')?.workout) },
     { label: 'Une douleur', icon: HeartPulse, color: '#ff4d5e', onClick: () => setPain(true) },
     !isSimple && { label: 'Importer de ma montre', icon: Upload, color: '#5b6478', onClick: () => setImporting(true) },
   ].filter(Boolean);
@@ -351,6 +361,8 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
       {open && <WorkoutDialog workout={open} hasExplanations onClose={() => setOpen(null)} onLog={(s) => setLog(s)} onSave={() => {}} onRemove={() => {}} isReadOnly />}
       {live && <LiveSession {...live} onClose={() => setLive(null)} />}
       {rate && <QuickRate item={rate} profile={profile} gear={gear} sessions={sessions} adapted={rate === main ? adapted : null} onClose={() => setRate(null)} onDetails={(s) => { setRate(null); setLog(s); }} />}
+      {planEdit && <PlanDialog plan={planEdit} sports={sports} onClose={() => setPlanEdit(null)} onDelete={() => {}}
+        onSave={(pl) => { savePlanning(upsertPlan(planning, pl)); showToast({ text: `Séance prévue le ${formatDay(pl.date)} : retrouve-la dans Semaine` }); }} />}
       {routine && <MobilityPlayer routine={routine} onClose={() => setRoutine(null)} />}
       {runMode && main && <RunMode item={main} adapted={adapted?.changed || adapted?.notes?.length ? adapted : null} profile={profile} gear={gear} sessions={sessions} weather={weather} prefs={prefs} onClose={() => setRunMode(false)} />}
       {recap && <Recap recap={recap} onClose={() => setRecap(null)} onShare={() => { setStory({ mois: storyMois(recap, profile?.answers?.prenom) }); setRecap(null); }} />}

@@ -156,7 +156,7 @@ export function App() {
     page = <Onboarding initial={editingProfile ? profile?.answers : null} goals={goals} onFinish={finishOnboarding} onSkip={skipOnboarding} />;
   } else if (ready) {
     if (current === 'aujourdhui') page = <TodayPage sessions={sessions} goals={goals} features={features} profile={profile} program={program} templates={templates}
-      sports={sportsOn} prefs={prefs} setPrefs={setPrefs} onOpenProfile={openProfile} go={go} gear={gear} saveGear={saveGear} wallImage={wallImage} isSimple={uiMode === 'simple'} planning={planning} />;
+      sports={sportsOn} prefs={prefs} setPrefs={setPrefs} onOpenProfile={openProfile} go={go} gear={gear} saveGear={saveGear} wallImage={wallImage} isSimple={uiMode === 'simple'} planning={planning} savePlanning={savePlanning} />;
     else if (current === 'semaine') page = <WeekPage program={program} saveProgram={saveProgram} profile={profile} sessions={sessions} templates={templates}
       features={features} sports={sportsOn} wallImage={wallImage} go={go} planning={planning} savePlanning={savePlanning} prefs={prefs} />;
     else if (current === 'progres') page = <ProgressPage key={section || 'p'} sessions={sessions} goals={goals} features={features} profile={profile} sports={sportsOn} section={section}

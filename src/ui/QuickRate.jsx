@@ -32,7 +32,7 @@ export function estimatePace(profile, isQuality) {
 
 export function baseSession(item) {
   if (item.source === 'programme') return sessionFromWorkout(item.workout);
-  return { ...emptySession(item.kind, item.date), subtype: item.subtype, duration_min: item.duration, effort: item.effort };
+  return { ...emptySession(item.kind, item.date), subtype: item.subtype, duration_min: item.duration, effort: item.effort, ...(item.source === 'prevu' ? { plan_id: item.plan.id } : {}) };
 }
 
 export function QuickRate({ item, profile, gear: g, sessions, onClose, onDetails, adapted }) {

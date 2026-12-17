@@ -13,8 +13,9 @@ import { ChevronLeft, ChevronRight, Scale, Lightbulb, Share2, Settings2, Check, 
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { MoveBoard } from '../ui/MoveBoard.jsx';
 import { AgendaList, HourGrid, ItemSheet, DaySheet, EventDialog } from '../ui/Planner.jsx';
+import { PlanDialog } from '../ui/PlanDialog.jsx';
 import { exportToCalendar, toCalItem } from '../ui/calendarExport.js';
-import { EMPTY_PLANNING, setDayInfo, upsertEvent, removeEvent, setFixedOverride, dayInfo, timeLabel, DAY_STATUS } from '../lib/planning.js';
+import { EMPTY_PLANNING, upsertPlan, removePlan, setDayInfo, upsertEvent, removeEvent, setFixedOverride, dayInfo, timeLabel, DAY_STATUS } from '../lib/planning.js';
 import { showToast } from '../ui/Toast.jsx';
 import { replanMissed } from '../lib/adapt.js';
 import { storySemaine, storySeance } from '../lib/stories.js';
@@ -102,6 +103,7 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
   const [event, setEvent] = useState(null); // créneau perso
   const [exporting, setExporting] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [planEdit, setPlanEdit] = useState(null); // séance à prévoir (nouvelle ou existante)
   const [log, setLog] = useState(null);
   const [live, setLive] = useState(null);
   const [share, setShare] = useState(false);
@@ -121,16 +123,16 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
   const setWeek = (mon) => { setMonday(mon); setDay(mon <= t && t < addDays(mon, 7) ? t : mon); };
 
   // Séance de renfo construite selon le matériel, les douleurs du jour et le thème prévu.
-  const startRenfo = (w) => {
+  const startRenfo = (w, extra = null) => {
     const r = buildRenfo({ focus: FOCUS[w?.template] ? w.template : focusRotation(sports)[0], equip: prefs?.renfo?.equip, level: profile?.level,
       pains: prefs?.pains?.date === todayFn() ? prefs.pains.zones : {}, minutes: w?.duration_min || 25 });
-    setLive({ name: r.name, exercises: r.exercises });
+    setLive({ name: r.name, exercises: r.exercises, extra });
   };
   const doItem = (it) => {
     if (it.session) return setLog(it.session);
-    if (it.kind === 'muscu') return startRenfo(it.workout);
+    if (it.kind === 'muscu') return it.source === 'prevu' ? startRenfo({ template: it.subtype, duration_min: it.duration }, { plan_id: it.plan.id }) : startRenfo(it.workout);
     if (it.source === 'programme') return setLog(sessionFromWorkout(it.workout));
-    return setLog({ ...emptySession(it.kind, it.date), subtype: it.subtype, duration_min: it.duration, effort: it.effort });
+    return setLog({ ...emptySession(it.kind, it.date), subtype: it.subtype, duration_min: it.duration, effort: it.effort, ...(it.source === 'prevu' ? { plan_id: it.plan.id } : {}) });
   };
   const openItem = (it) => (it.source === 'libre' ? doItem(it) : setSheet(it));
 
@@ -155,10 +157,12 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
     const patch = { date, ...(time !== undefined ? { time } : {}) };
     if (it.source === 'programme') change(updateWorkout(prog, it.workout.id, patch), moveText(it, date, time));
     else if (it.source === 'fixe') changePlanning(setFixedOverride(planning, it.key, patch), `${moveText(it, date, time)}, cette fois`);
+    else if (it.source === 'prevu') changePlanning(upsertPlan(planning, { ...it.plan, ...patch }), moveText(it, date, time));
   };
   const setTime = (it, time) => {
     if (it.source === 'programme') saveProgram(updateWorkout(prog, it.workout.id, { time: time || null }));
     else if (it.source === 'fixe') savePlanning(setFixedOverride(planning, it.key, { time: time || null }));
+    else if (it.source === 'prevu') savePlanning(upsertPlan(planning, { ...it.plan, time: time || null }));
     setSheet((s) => s && { ...s, time });
   };
   const replan = monday === startOfWeek(t) ? replanMissed(prog, sessions, t, profile, planning) : null;
@@ -171,7 +175,6 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
     change(replan.program, parts.join(' · ') || 'Semaine réorganisée');
   };
 
-  const newWorkout = (date, time) => { setEditing(false); setOpen({ date, time: time || null, subtype: 'footing', duration_min: 40, details: '' }); };
   const addEvent = (date, time) => setEvent({ date, start: time || '18:00', end: time ? `${String(Math.min(23, Number(time.slice(0, 2)) + 1)).padStart(2, '0')}:${time.slice(3)}` : '19:00' });
 
   const sendToCalendar = async (items, label) => {
@@ -286,11 +289,14 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
         <Button label="Créneau perso" variant="ghost" icon={<Icon icon={Plus} />} onClick={() => addEvent(selDay.date)} />
       </HStack>
 
+      {planEdit && <PlanDialog plan={planEdit} sports={sports} onClose={() => setPlanEdit(null)}
+        onSave={(pl) => changePlanning(upsertPlan(planning, pl), `${pl.id === planEdit.id ? 'Séance modifiée' : 'Séance prévue'} le ${formatDay(pl.date)}`)}
+        onDelete={(pl) => changePlanning(removePlan(planning, pl.id), 'Séance retirée')} />}
       {moving && <MoveBoard days={days} monday={monday} today={t} onWeek={setWeek} onMove={(it, date) => moveItem(it, date)} onClose={() => setMoving(false)} />}
       {sheet && (
         <ItemSheet item={sheet} days14={days14} onClose={() => setSheet(null)} onSetTime={setTime} onMove={(it, date) => moveItem(it, date)} onDo={doItem}
-          onEdit={(it) => { setEditing(true); setOpen(it.workout); }}
-          onRemove={(it) => change(removeWorkout(prog, it.workout.id), `${it.title} retiré du programme`)}
+          onEdit={(it) => (it.source === 'prevu' ? setPlanEdit(it.plan) : (setEditing(true), setOpen(it.workout)))}
+          onRemove={(it) => (it.source === 'prevu' ? changePlanning(removePlan(planning, it.plan.id), `${it.title} retirée`) : change(removeWorkout(prog, it.workout.id), `${it.title} retiré du programme`))}
           onSkip={(it) => changePlanning(setFixedOverride(planning, it.key, { skipped: true }), `${it.title} sauté cette fois`)}
           onReset={(it) => changePlanning(setFixedOverride(planning, it.key, null), `${it.title} remis comme d'habitude`)}
           onExport={(it) => sendToCalendar([it], it.date)} />
@@ -298,7 +304,7 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
       {daySheet && (
         <DaySheet date={daySheet.date} time={daySheet.time} info={dayInfo(planning, daySheet.date)} onClose={() => setDaySheet(null)}
           onSetInfo={(date, patch) => changePlanning(setDayInfo(planning, date, patch), patch.status !== undefined ? (patch.status ? `${formatDay(date)} : ${DAY_STATUS[patch.status].label.toLowerCase()}` : `${formatDay(date)} : dispo`) : 'Note enregistrée')}
-          onAddWorkout={prog ? newWorkout : null} onAddEvent={addEvent} />
+          onAddWorkout={(date, time) => setPlanEdit({ date, time: time || null })} onAddEvent={addEvent} />
       )}
       {event && (
         <EventDialog event={event} onClose={() => setEvent(null)}

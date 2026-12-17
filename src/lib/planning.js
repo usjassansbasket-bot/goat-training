@@ -4,7 +4,21 @@
 // le synchroniser avec le calendrier de l'iPhone (app native).
 import { addDays, diffDays, startOfWeek } from './dates.js';
 
-export const EMPTY_PLANNING = { id: 'planning', events: [], days: {}, fixed: {} };
+export const EMPTY_PLANNING = { id: 'planning', events: [], days: {}, fixed: {}, plans: [] };
+
+// Séances à prévoir ajoutées à la main (hors programme) : { id, date, time, sport, subtype, duration, details }.
+// Elles se déplacent comme les autres ; une séance notée avec plan_id les valide.
+export function upsertPlan(planning, plan) {
+  const p = { ...EMPTY_PLANNING, ...(planning || {}) };
+  const plans = p.plans || [];
+  const next = plans.some((x) => x.id === plan.id) ? plans.map((x) => (x.id === plan.id ? { ...x, ...plan } : x)) : [...plans, plan];
+  return { ...p, plans: next };
+}
+export function removePlan(planning, id) {
+  const p = { ...EMPTY_PLANNING, ...(planning || {}) };
+  return { ...p, plans: (p.plans || []).filter((x) => x.id !== id) };
+}
+export const plansBetween = (planning, from, to) => (planning?.plans || []).filter((x) => x.date >= from && x.date <= to);
 
 export const DAY_STATUS = {
   indispo: { label: 'Pas dispo', hint: 'Aucune séance ce jour-là.' },

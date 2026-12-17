@@ -71,3 +71,20 @@ describe('export calendrier', () => {
     expect(ics.split('\r\n').every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
   });
 });
+
+import { upsertPlan, removePlan } from '../src/lib/planning.js';
+describe('séances à prévoir', () => {
+  it('apparaissent dans la semaine, se déplacent, sont validées par plan_id', async () => {
+    const { weekDays: wd } = await import('../src/lib/hybrid.js');
+    let pl = upsertPlan(null, { id: 'p1', date: '2026-12-16', sport: 'course', subtype: 'fractionne', duration: 50 });
+    let days = wd({ program: null, profile: null, sessions: [], monday: '2026-12-14', today: '2026-12-15', planning: pl });
+    const it = days[2].items[0];
+    expect(it).toMatchObject({ source: 'prevu', title: 'Fractionné', state: 'a_venir', isQuality: true });
+    pl = upsertPlan(pl, { ...it.plan, date: '2026-12-18' });
+    days = wd({ program: null, profile: null, sessions: [{ id: 's', sport: 'course', subtype: 'fractionne', date: '2026-12-18', plan_id: 'p1' }], monday: '2026-12-14', today: '2026-12-19', planning: pl });
+    expect(days[2].items).toHaveLength(0);
+    expect(days[4].items).toHaveLength(1);
+    expect(days[4].items[0]).toMatchObject({ source: 'prevu', state: 'faite' });
+    expect(removePlan(pl, 'p1').plans).toHaveLength(0);
+  });
+});

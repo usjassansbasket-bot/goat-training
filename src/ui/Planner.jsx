@@ -20,7 +20,7 @@ import { toMin, toTime, timeLabel, DAY_STATUS, EVENT_KINDS, clashWith } from '..
 import { newId } from '../lib/store.js';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-export const isMovable = (it) => it.state !== 'faite' && !it.isRace && (it.source === 'programme' || it.source === 'fixe');
+export const isMovable = (it) => it.state !== 'faite' && !it.isRace && (it.source === 'programme' || it.source === 'fixe' || it.source === 'prevu');
 const hhmm = (v) => (v ? String(v).slice(0, 5) : null);
 
 // ---------- Glisser-déposer ----------
@@ -377,8 +377,8 @@ export function ItemSheet({ item, days14, onClose, onSetTime, onMove, onDo, onEd
           </>
         )}
         <HStack gap={2} wrap="wrap">
-          {it.source === 'programme' && !done && <Button label="Modifier" onClick={() => { onEdit(it); onClose(); }} />}
-          {it.source === 'programme' && !done && <Button label="Retirer" variant="ghost" onClick={() => { onRemove(it); onClose(); }} />}
+          {(it.source === 'programme' || it.source === 'prevu') && !done && <Button label="Modifier" onClick={() => { onEdit(it); onClose(); }} />}
+          {(it.source === 'programme' || it.source === 'prevu') && !done && <Button label="Retirer" variant="ghost" onClick={() => { onRemove(it); onClose(); }} />}
           {it.source === 'fixe' && !done && <Button label="Sauter cette fois" variant="ghost" onClick={() => { onSkip(it); onClose(); }} />}
           {it.source === 'fixe' && (it.moved || it.fixed?.time) && <Button label="Remettre comme d'habitude" variant="ghost" onClick={() => { onReset(it); onClose(); }} />}
           {!done && onExport && <Button label="Ajouter à mon calendrier" variant="ghost" icon={<Icon icon={CalendarPlus} />} onClick={() => onExport(it)} />}

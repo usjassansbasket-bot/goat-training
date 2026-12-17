@@ -36,7 +36,7 @@ const btn = (light) => ({
   background: light ? '#fff' : 'transparent', color: light ? '#3b1d79' : '#fff', font: 'inherit', fontWeight: 800, fontSize: 18, cursor: 'pointer',
 });
 
-export function LiveSession({ name, exercises, templateId, onClose }) {
+export function LiveSession({ name, exercises, templateId, extra = null, onClose }) {
   const steps = useMemo(() => exercises.flatMap((x, i) => x.sets.map((s, k) => ({
     i, k, sets: x.sets.length, id: x.exercise_id, name: x.name || EXERCISE_BY_ID[x.exercise_id]?.name || 'Exercice',
     group: GROUPS[EXERCISE_BY_ID[x.exercise_id]?.group] || '', reps: Number(s.reps) || 10, kg: Number(s.kg) || 0, timed: isTimed(x.exercise_id),
@@ -73,7 +73,7 @@ export function LiveSession({ name, exercises, templateId, onClose }) {
   async function save() {
     const mins = Math.max(5, Math.round((Date.now() - started.current) / 60000));
     const s = {
-      ...emptySession('muscu', today()), duration_min: mins, effort, note: name, template_id: templateId || undefined,
+      ...emptySession('muscu', today()), duration_min: mins, effort, note: name, template_id: templateId || undefined, ...(extra || {}),
       exercises: exercises.map((x) => ({ exercise_id: x.exercise_id, name: x.name || EXERCISE_BY_ID[x.exercise_id]?.name || '', sets: x.sets.map((s) => ({ reps: Number(s.reps) || 1, kg: Number(s.kg) || 0 })) })),
     };
     await store.save('sessions', normalizeSession(s));
