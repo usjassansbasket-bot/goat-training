@@ -12,6 +12,9 @@ import { emptySession, normalizeSession } from '../lib/sessions.js';
 import * as store from '../lib/store.js';
 import { StartLights } from './Anim.jsx';
 import { today } from '../lib/dates.js';
+import { ExerciseFigure } from './ExerciseFigure.jsx';
+import { MuscleChips } from './ExerciseSheet.jsx';
+import { FIGURES } from '../lib/figures.js';
 
 const REST = 30;
 let audio = null;
@@ -96,7 +99,7 @@ export function LiveSession({ name, exercises, templateId, extra = null, onClose
         <div data-anim="" style={{ height: '100%', width: `${progress * 100}%`, borderRadius: 6, background: '#fff', transition: 'width .4s' }} />
       </div>
 
-      <VStack gap={3} hAlign="center" vAlign="center" style={{ flex: 1, textAlign: 'center' }}>
+      <VStack gap={3} hAlign="center" vAlign="center" style={{ flex: 1, textAlign: 'center', overflowY: 'auto', minHeight: 0 }}>
         {phase === 'done' ? (
           <>
             <Text size="4xl" weight="bold" color="inherit">Séance bouclée !</Text>
@@ -109,9 +112,15 @@ export function LiveSession({ name, exercises, templateId, extra = null, onClose
         ) : (
           <>
             <Text color="inherit" style={{ opacity: 0.8 }}>{phase === 'rest' ? 'Repos · ensuite' : `Exercice ${next.i + 1} / ${exercises.length} · série ${next.k + 1} / ${next.sets}`}</Text>
+            {FIGURES[next.id] && (
+              <div style={{ width: '100%', maxWidth: 320, borderRadius: 24, boxShadow: '0 14px 40px rgba(0,0,0,.35)' }}>
+                <ExerciseFigure key={next.id} id={next.id} radius={24} label={next.name} />
+              </div>
+            )}
             <Text size="3xl" weight="bold" color="inherit" style={{ lineHeight: 1.05 }}>{next.name}</Text>
-            {next.group && <Text color="inherit" style={{ opacity: 0.75 }}>{next.group}</Text>}
-            <div key={`${phase}-${idx}`} className="ms-pop" style={{ fontSize: 'clamp(72px, 24vw, 120px)', fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums', margin: '10px 0' }}>
+            {FIGURES[next.id] ? <MuscleChips id={next.id} light /> : next.group && <Text color="inherit" style={{ opacity: 0.75 }}>{next.group}</Text>}
+            {FIGURES[next.id]?.how && phase !== 'rest' && <Text color="inherit" style={{ opacity: 0.85, maxWidth: 340 }}>{FIGURES[next.id].how[1] || FIGURES[next.id].how[0]}</Text>}
+            <div key={`${phase}-${idx}`} className="ms-pop" style={{ fontSize: FIGURES[next.id] ? 'clamp(56px, 17vw, 96px)' : 'clamp(72px, 24vw, 120px)', fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums', margin: '10px 0' }}>
               {phase === 'rest' ? clock(left) : next.timed ? (phase === 'work' ? clock(left) : clock(next.reps)) : `× ${next.reps}`}
             </div>
             {next.kg > 0 && phase !== 'rest' && <Text color="inherit">{`${String(next.kg).replace('.', ',')} kg`}</Text>}

@@ -5,6 +5,10 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { X, SkipForward, SkipBack, Pause, Play } from 'lucide-react';
 import { routineSteps } from '../lib/renfo.js';
 import { beep, buzz } from './LiveSession.jsx';
+import { ExerciseFigure } from './ExerciseFigure.jsx';
+import { MuscleChips } from './ExerciseSheet.jsx';
+
+const figBox = { width: '100%', maxWidth: 340, boxShadow: '0 14px 40px rgba(0,0,0,.35)', borderRadius: 24 };
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const round = { width: 64, height: 64, borderRadius: 64, border: 0, background: 'rgba(255,255,255,.18)', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer' };
@@ -54,10 +58,11 @@ export function MobilityPlayer({ routine, onClose }) {
         <div style={{ height: '100%', width: `${Math.min(1, elapsed / total) * 100}%`, borderRadius: 6, background: '#fff', transition: 'width .4s' }} />
       </div>
 
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 14 }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 12, overflowY: 'auto', minHeight: 0 }}>
         {idx < 0 && (
           <>
             <div style={{ fontSize: 15, opacity: 0.85 }}>{`${steps.length} étapes · ${Math.round(total / 60)} min · ${routine.when}`}</div>
+            {steps[0].fig && <div style={figBox}><ExerciseFigure id={steps[0].fig} radius={24} label={steps[0].name} /></div>}
             <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.2 }}>{steps[0].name}</div>
             <div style={{ fontSize: 16, opacity: 0.85, maxWidth: 320 }}>{steps[0].cue}</div>
             <button type="button" onClick={() => go(0)} style={{ marginTop: 12, minHeight: 60, padding: '0 40px', borderRadius: 20, border: 0, background: '#fff', color: '#0d3d3a', font: 'inherit', fontWeight: 800, fontSize: 19, cursor: 'pointer' }}>C'est parti</button>
@@ -66,9 +71,11 @@ export function MobilityPlayer({ routine, onClose }) {
         {step && (
           <>
             <div style={{ fontSize: 14, opacity: 0.8 }}>{`Étape ${idx + 1} / ${steps.length}`}</div>
-            <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.2 }}>{step.name}</div>
+            {step.fig && <div style={figBox}><ExerciseFigure key={step.fig} id={step.fig} radius={24} label={step.name} /></div>}
+            <div style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.2 }}>{step.name}</div>
             <div style={{ fontSize: 16, opacity: 0.85, maxWidth: 320 }}>{step.cue}</div>
-            <div aria-live="polite" style={{ fontSize: 84, fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{clock(left)}</div>
+            {step.fig && <MuscleChips id={step.fig} light />}
+            <div aria-live="polite" style={{ fontSize: step.fig ? 64 : 84, fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{clock(left)}</div>
             {steps[idx + 1] && <div style={{ fontSize: 14, opacity: 0.75 }}>{`Ensuite : ${steps[idx + 1].name}`}</div>}
           </>
         )}

@@ -18,6 +18,9 @@ import { LiveSession } from '../ui/LiveSession.jsx';
 import { MobilityPlayer } from '../ui/MobilityPlayer.jsx';
 import { SessionForm } from '../ui/SessionForm.jsx';
 import { TemplateForm } from './MuscuPage.jsx';
+import { ExerciseFigure } from '../ui/ExerciseFigure.jsx';
+import { ExerciseSheet } from '../ui/ExerciseSheet.jsx';
+import { FIGURES } from '../lib/figures.js';
 import { showToast } from '../ui/Toast.jsx';
 import { kindColor } from '../ui/Hybrid.jsx';
 import { GROUPS, repsLabel, isTimed } from '../lib/exercises.js';
@@ -29,13 +32,20 @@ import { today as todayFn, startOfWeek, formatDay } from '../lib/dates.js';
 
 const ROUTINE_ICON = { echauffement: Flame, retour: Wind, reveil: Sun, soir: Moon };
 
-function ExerciseRow({ x, onSwap }) {
+function ExerciseRow({ x, onSwap, onOpen }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--color-border)' }}>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div><Text weight="semibold">{x.name}</Text></div>
-        <div><Text size="sm" color="secondary">{`${x.sets.length} × ${repsLabel(x.exercise_id, x.sets[0].reps)}${isTimed(x.exercise_id) ? '' : ' répétitions'} · ${GROUPS[x.group]}`}</Text></div>
-      </div>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--color-border)' }}>
+      <button type="button" onClick={onOpen} aria-label={`Voir le mouvement : ${x.name}`}
+        style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, padding: 0, border: 0, background: 'none', font: 'inherit', color: 'inherit', textAlign: 'start', cursor: 'pointer' }}>
+        <div style={{ width: 72, flexShrink: 0 }}>
+          {FIGURES[x.exercise_id] ? <ExerciseFigure id={x.exercise_id} animate={false} radius={14} label={x.name} />
+            : <div style={{ height: 60, borderRadius: 14, background: 'var(--color-background-muted)' }} />}
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div><Text weight="semibold">{x.name}</Text></div>
+          <div><Text size="sm" color="secondary">{`${x.sets.length} × ${repsLabel(x.exercise_id, x.sets[0].reps)}${isTimed(x.exercise_id) ? '' : ' répétitions'} · ${GROUPS[x.group]}`}</Text></div>
+        </div>
+      </button>
       {x.alternatives > 1 && <Button label={`Changer ${x.name}`} isIconOnly variant="ghost" size="sm" icon={<Icon icon={RefreshCw} />} tooltip="Un autre exercice" onClick={onSwap} />}
     </div>
   );
@@ -52,6 +62,7 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
   const [focusPick, setFocusPick] = useState(null);
   const [minutesPick, setMinutesPick] = useState(null);
   const [swaps, setSwaps] = useState({});
+  const [sheet, setSheet] = useState(null);
 
   const settings = { equip: [], perWeek: 2, ...(prefs.renfo || {}) };
   const setSettings = (patch) => setPrefs?.({ renfo: { ...settings, ...patch } });
@@ -136,7 +147,7 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
                 <VStack paddingBlock={2}><BodyMap value={pains} onChange={setPains} /></VStack>
               </Collapsible>
               {seance.notes.map((n) => <Text key={n} size="sm" color="accent">{n}</Text>)}
-              <div>{seance.exercises.map((x) => <ExerciseRow key={`${x.slot}-${x.exercise_id}`} x={x} onSwap={() => swap(x.slot)} />)}</div>
+              <div>{seance.exercises.map((x) => <ExerciseRow key={`${x.slot}-${x.exercise_id}`} x={x} onSwap={() => swap(x.slot)} onOpen={() => setSheet({ id: x.exercise_id, name: x.name })} />)}</div>
               <HStack gap={2} wrap="wrap">
                 <Button label="Démarrer en direct" variant="primary" isDisabled={!seance.exercises.length} onClick={startLive} />
                 <Button label="Noter sans chrono" isDisabled={!seance.exercises.length} onClick={logNoTimer} />
@@ -186,6 +197,9 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 700 }}>{r.name}</div>
                   <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{`${r.when} · ${Math.round(routineSeconds(r) / 60)} min · ${r.steps.length} mouvements`}</div>
+                  <div style={{ display: 'flex', gap: 4, marginTop: 8 }}>
+                    {r.steps.slice(0, 4).map((st) => <div key={st.fig} style={{ width: 46 }}><ExerciseFigure id={st.fig} animate={false} radius={8} bg label={st.name} /></div>)}
+                  </div>
                 </div>
               </button>
             ))}
@@ -195,6 +209,7 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
       )}
 
       {live && <LiveSession {...live} onClose={() => setLive(null)} />}
+      {sheet && <ExerciseSheet {...sheet} onClose={() => setSheet(null)} />}
       {routine && <MobilityPlayer routine={routine} onClose={() => setRoutine(null)} />}
       <SessionForm isOpen={Boolean(logging)} initial={logging} sessions={sessions} onClose={() => setLogging(null)} />
       {editingTpl && <TemplateForm initial={editingTpl} onClose={() => setEditingTpl(null)} />}
