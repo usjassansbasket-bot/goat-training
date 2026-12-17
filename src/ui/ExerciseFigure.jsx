@@ -53,15 +53,19 @@ function solve(p, view, signs = {}, used = {}) {
   const legPole = front ? null : [1, 0.4];
   const leg = (o, spec, at, foot, s, pole, key) => {
     let knee; let ankle; let sa;
+    // De face, une cuisse ou un tibia qui plie vers l'avant ou l'arrière paraît plus court (raccourci) : xn / xf = [cuisse, tibia].
+    const sc = (front && p[key === 'n' ? 'xn' : 'xf']) || [1, 1];
+    const TH = LEN.thigh * sc[0];
+    const SH = LEN.shin * sc[1];
     if (at) {
       let sg;
-      [knee, ankle, sg] = ik(o, at, LEN.thigh, LEN.shin, pole || legPole || [s, 0], signs[key]);
+      [knee, ankle, sg] = ik(o, at, TH, SH, pole || legPole || [s, 0], signs[key]);
       used[key] = sg;
       sa = angleOf(knee, ankle);
     } else {
-      knee = add(o, mul(dirDown(spec[0]), LEN.thigh));
+      knee = add(o, mul(dirDown(spec[0]), TH));
       sa = spec[0] - spec[1];
-      ankle = add(knee, mul(dirDown(sa), LEN.shin));
+      ankle = add(knee, mul(dirDown(sa), SH));
     }
     const fa = foot != null ? foot : front ? sa + 75 * s + (spec?.[2] || 0) : sa + 90 + (spec?.[2] || 0);
     const toe = add(ankle, mul(dirDown(fa), front ? 7 : LEN.foot));

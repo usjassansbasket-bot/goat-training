@@ -314,11 +314,15 @@ export const FIGURES = {
     avoid: 'Laisser le genou avant rentrer à la réception.',
   },
   sauts_lateraux: {
+    // Toujours la même jambe d'appui : réception amortie à gauche, vol, réception à droite, vol.
     view: 'front',
+    loop: true,
+    hold: 0.08,
     poses: [
-      { t: -6, hipAt: [-24, -82], nAt: [-14, -6], f: [-10, 0, 0], fAt: [-40, -34], a: [30, 30], b: [-40, -30] },
-      { t: 0, hipAt: [0, -104], nAt: [8, -30], fAt: [-12, -36], a: [20, 30], b: [-20, -30] },
-      { t: 6, hipAt: [24, -82], nAt: [34, -6], fAt: [8, -34], a: [40, 30], b: [-30, -30] },
+      { t: -4, hd: 3, hipAt: [-38, -80], xn: [0.9, 0.9], nAt: [-28, -6], xf: [0.97, 0.42], fAt: [-50, -24], a: [30, 20], b: [-34, -20] },
+      { t: 0, hd: 0, hipAt: [0, -101], xn: [0.99, 0.99], nAt: [9, -19], xf: [0.97, 0.36], fAt: [-11, -46], a: [44, 16], b: [-44, -16] },
+      { t: 4, hd: -3, hipAt: [38, -80], xn: [0.9, 0.9], nAt: [48, -6], xf: [0.97, 0.42], fAt: [26, -24], a: [34, 20], b: [-30, -20] },
+      { t: 0, hd: 0, hipAt: [0, -101], xn: [0.99, 0.99], nAt: [9, -19], xf: [0.97, 0.36], fAt: [-11, -46], a: [44, 16], b: [-44, -16] },
     ],
     period: 1.4, m: ['moyen_fessier', 'pieds'], m2: ['mollets', 'quadriceps'],
     how: ['Sur une jambe, saute de côté.', 'Réception sur la même jambe, genou souple, stabilise 1 s.', 'Repars dans l\'autre sens.'],
