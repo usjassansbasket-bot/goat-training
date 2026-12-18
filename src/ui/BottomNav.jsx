@@ -40,7 +40,7 @@ const dot = (isSel) => ({
 export function BottomNav({ tabs, value, onChange }) {
   return (
     <VStack style={wrap}>
-      <HStack as="nav" aria-label="Navigation principale" padding={1} style={bar}>
+      <HStack as="nav" aria-label="Navigation principale" padding={1} style={bar} className="ms-nav">
         {tabs.map((t) => {
           const isSel = t.value === value;
           return (

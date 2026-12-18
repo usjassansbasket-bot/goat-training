@@ -17,6 +17,38 @@
       #splash.out { opacity: 0; pointer-events: none; }
       @keyframes splashIn { to { opacity: 1; transform: scale(1); } }
       @media (prefers-reduced-motion: reduce) { #splash img { animation: none; opacity: 1; transform: none; } #splash { transition: none; } }
+      /* Toucher : le bouton s'enfonce dès qu'on appuie, et revient en douceur. */
+      :where(button, [role="button"], [role="tab"], [role="radio"], [role="checkbox"], [role="option"], a) { -webkit-tap-highlight-color: transparent; }
+      :where(button, [role="tab"], [role="radio"], [role="checkbox"], [role="option"]):not(:disabled):not([aria-disabled="true"]):active { scale: .97; }
+      :where([role="button"]):not([aria-disabled="true"]):active { scale: .98; }
+      :where(button, [role="button"], [role="tab"], [role="radio"], [role="checkbox"], [role="option"]) { transition: scale .16s cubic-bezier(.2,.9,.25,1), background-color .15s, color .15s, border-color .15s, box-shadow .15s, opacity .15s; }
+      :where(button, [role="button"], [role="tab"], [role="radio"], [role="checkbox"], [role="option"]):active { transition-duration: 0s; }
+      /* Fenêtres : sur téléphone, elles montent du bas avec une poignée, et se ferment en les tirant vers le bas. */
+      @media (max-width: 640px) {
+        dialog.astryx-dialog:not([data-variant="fullscreen"]) { margin: auto 0 0 0 !important; width: 100% !important; max-width: 100% !important; max-height: 90dvh !important;
+          border-radius: 26px 26px 0 0 !important; padding-bottom: env(safe-area-inset-bottom); animation: msSheetIn .42s cubic-bezier(.2,.9,.25,1); touch-action: pan-y; }
+        dialog.astryx-dialog:not([data-variant="fullscreen"])::before { content: ""; position: absolute; top: 7px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: currentColor; opacity: .22; z-index: 1; }
+        dialog.astryx-dialog:not([data-variant="fullscreen"]) .astryx-dialog-header { touch-action: none; -webkit-user-select: none; user-select: none; }
+        dialog.astryx-dialog::backdrop { animation: msFadeIn .3s ease; }
+      }
+      @keyframes msSheetIn { from { transform: translateY(100%); } }
+      @keyframes msFadeIn { from { opacity: 0; } }
+      /* Moins d'animations demandé par le téléphone : fondus courts à la place des glissements et des ressorts. */
+      @media (prefers-reduced-motion: reduce) {
+        :where(button, [role="button"], [role="tab"], [role="radio"], [role="checkbox"], [role="option"]):active { scale: none; opacity: .7; }
+        dialog.astryx-dialog { animation: msFadeIn .2s ease !important; }
+        html { scroll-behavior: auto; }
+      }
+      /* Moins de transparence demandé : surfaces pleines, sans flou. */
+      @media (prefers-reduced-transparency: reduce) {
+        .astryx-card[data-variant="default"], .ms-nav { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background-image: none !important; }
+        html[data-astryx-scheme="dark"] .astryx-card[data-variant="default"], html:not([data-astryx-scheme]) .astryx-card[data-variant="default"] { background-color: #2A2D38 !important; }
+        .ms-nav { background: var(--color-background-surface, #282B36) !important; }
+      }
+      /* Contraste renforcé : bords nets. */
+      @media (prefers-contrast: more) {
+        .astryx-card[data-variant="default"], .ms-nav { border: 1px solid var(--color-text-secondary) !important; }
+      }
       /* Fenêtres : le contenu sous le titre défile (au doigt sur iPhone aussi). */
       dialog.astryx-dialog > div { min-height: 0; }
       dialog.astryx-dialog > div > div:last-child:not(:first-child) { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
