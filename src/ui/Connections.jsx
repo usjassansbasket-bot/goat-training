@@ -100,15 +100,16 @@ function IntervalsBlock({ sessions, prefs, profile, onChange }) {
   if (!open) {
     return (
       <VStack gap={1}>
-        <HStack><Button label="Connecter Garmin (via intervals.icu)" variant="primary" onClick={() => setOpen(true)} /></HStack>
-        <Text size="xs" color="secondary">Gratuit. intervals.icu reçoit les sorties de ta montre Garmin (ou Coros, Suunto, Polar) et l'appli les récupère.</Text>
+        <HStack><Button label="Connecter ma montre (via intervals.icu)" variant="primary" onClick={() => setOpen(true)} /></HStack>
+        <Text size="xs" color="secondary">Gratuit. intervals.icu reçoit les sorties de ta montre (Garmin, Coros, Suunto, Polar, Apple Watch) et l'appli les récupère.</Text>
       </VStack>
     );
   }
   return (
     <VStack gap={2} padding={3} style={{ borderRadius: 16, background: 'var(--color-background-muted)' }}>
       <Text weight="semibold">Relier intervals.icu</Text>
-      <Text size="sm" color="secondary">1. Crée un compte gratuit sur intervals.icu et relie Garmin Connect (Settings → Connections).</Text>
+      <Text size="sm" color="secondary">1. Crée un compte gratuit sur intervals.icu et relie ta montre (Settings → Connections).</Text>
+      <Text size="sm" color="secondary">Apple Watch : installe l'appli HealthFit sur l'iPhone, active l'envoi automatique vers intervals.icu, et tes séances de Santé y partent toutes seules.</Text>
       <Text size="sm" color="secondary">2. Settings → Developer Settings : copie l'« API Key » et ton « Athlete ID » (ex. i123456).</Text>
       <TextInput label="API Key" type="password" value={key} onChange={setKey} placeholder="Colle ta clé" />
       <TextInput label="Athlete ID" value={athlete} onChange={setAthlete} placeholder="i123456" />
@@ -148,7 +149,7 @@ export function ConnectionsTile({ sessions, prefs, setPrefs, profile, onImport }
   };
 
   return (
-    <Tile icon={Link2} title="Mes applis de sport" aside={intervalsConnected() ? 'Garmin connecté' : connected ? 'Strava connecté' : null}>
+    <Tile icon={Link2} title="Mes applis de sport" aside={intervalsConnected() ? 'Montre connectée' : connected ? 'Strava connecté' : null}>
       <Text color="secondary">Après chaque sortie, l'appli récupère tout : trace, allure au km, cœur, dénivelé. La charge, ton niveau et tes chronos possibles s'ajustent tout seuls.</Text>
 
       {intervalsReady && <IntervalsBlock sessions={sessions} prefs={prefs} profile={profile} onChange={() => force((x) => x + 1)} />}
