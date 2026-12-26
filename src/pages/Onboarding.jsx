@@ -128,7 +128,7 @@ function Welcome({ onStart }) {
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Ton e-mail" aria-label="E-mail"
             style={{ height: 56, borderRadius: 18, border: '1px solid rgba(255,255,255,.25)', background: 'rgba(255,255,255,.08)', color: '#fff', padding: '0 18px', font: 'inherit', fontSize: 17 }} />
           <button type="button" data-ms-press disabled={!/.+@.+\..+/.test(email)}
-            onClick={async () => { try { await cloud.sendLoginLink(email); setMsg('Lien envoyé ! Ouvre-le sur ce téléphone pour retrouver tes données.'); } catch { setMsg('Envoi impossible, réessaie.'); } }}
+            onClick={async () => { try { await cloud.sendLoginLink(email); setMsg('Lien envoyé ! Ouvre-le sur ce téléphone pour retrouver tes données.'); } catch (e) { setMsg(e.message || 'Envoi impossible, réessaie.'); } }}
             style={{ height: 60, borderRadius: 20, border: 'none', background: '#fff', color: '#111', font: 'inherit', fontWeight: 700, fontSize: 17, cursor: 'pointer', opacity: /.+@.+\..+/.test(email) ? 1 : 0.5 }}>Recevoir mon lien de connexion</button>
           {msg && <p style={{ margin: 0, opacity: 0.9 }}>{msg}</p>}
           <button type="button" onClick={() => setLogin(false)} style={{ border: 'none', background: 'none', color: '#fff', font: 'inherit', fontWeight: 600, cursor: 'pointer' }}>Retour</button>

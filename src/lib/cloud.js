@@ -33,8 +33,25 @@ export async function onAuthChange(cb) {
 export async function sendLoginLink(email) {
   const c = await client();
   const redirect = window.location.href.split('#')[0].split('?')[0];
-  const { error } = await c.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect } });
-  if (error) throw error;
+  let error;
+  try {
+    ({ error } = await c.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: redirect } }));
+  } catch (e) { error = e; }
+  if (error) throw new Error(authErrorText(error));
+}
+
+// Message clair selon l'erreur Supabase (le détail technique reste entre parenthèses pour le diagnostic).
+export function authErrorText(e) {
+  const m = String(e?.message || e || '');
+  const code = e?.code || e?.status || '';
+  let txt = 'Envoi impossible, réessaie.';
+  if (/rate limit|too many|429/i.test(m) || code === 429 || code === 'over_email_send_rate_limit') txt = 'Trop d\'envois d\'e-mails pour le moment : réessaie dans une heure.';
+  else if (/not authorized|not allowed|address.*not/i.test(m) || code === 'email_address_not_authorized') txt = 'Supabase refuse d\'envoyer à cette adresse (envoi d\'e-mails limité sans serveur mail perso).';
+  else if (/invalid api key|apikey|jwt|401/i.test(m) || code === 401) txt = 'Clé Supabase refusée : vérifie la variable VITE_SUPABASE_ANON_KEY.';
+  else if (/fetch|network|load failed/i.test(m)) txt = 'Supabase injoignable : vérifie la variable VITE_SUPABASE_URL et ta connexion.';
+  else if (/invalid.*email|email.*invalid/i.test(m)) txt = 'Adresse e-mail invalide.';
+  else if (/signups? not allowed|signup.*disabled/i.test(m)) txt = 'Les inscriptions sont désactivées dans Supabase (Authentication → Sign In / Providers).';
+  return m ? `${txt} (${m.slice(0, 120)})` : txt;
 }
 
 export async function signOut() {
