@@ -16,6 +16,7 @@ export function AccountTile() {
   const [email, setEmail] = useState('');
   const [state, setState] = useState('idle'); // idle | sending | sent | busy
   const [msg, setMsg] = useState('');
+  const [code, setCode] = useState('');
   const [last, setLast] = useState(cloud.lastPush());
   const [remote, setRemote] = useState(null); // données en ligne trouvées au premier login
 
@@ -50,13 +51,20 @@ export function AccountTile() {
     return (
       <Tile icon={Cloud} title="Mon compte" aside="facultatif">
         <VStack gap={3}>
-          <Text color="secondary">Connecte-toi pour sauvegarder tes séances en ligne et les retrouver sur un autre appareil. Pas de mot de passe : tu reçois un lien par e-mail.</Text>
+          <Text color="secondary">Connecte-toi pour sauvegarder tes séances en ligne et les retrouver sur un autre appareil. Pas de mot de passe : tu reçois un code par e-mail.</Text>
           {state === 'sent' ? (
-            <Text weight="semibold">{`Lien envoyé à ${email}. Ouvre-le sur ce téléphone.`}</Text>
+            <VStack gap={2}>
+              <Text weight="semibold">{`E-mail envoyé à ${email}. Tape le code reçu :`}</Text>
+              <HStack gap={2} vAlign="end">
+                <TextInput label="Code" value={code} onChange={(v) => setCode(String(v).replace(/\D/g, '').slice(0, 8))} placeholder="123456" />
+                <Button label="Valider" variant="primary" isDisabled={code.length < 6} onClick={async () => { setMsg(''); try { await cloud.verifyCode(email, code); } catch (e) { setMsg(e.message); } }} />
+              </HStack>
+              <Button label="Renvoyer un e-mail" size="sm" variant="ghost" onClick={() => { setState('idle'); setCode(''); }} />
+            </VStack>
           ) : (
             <HStack gap={2} vAlign="end">
               <TextInput label="E-mail" type="email" value={email} onChange={setEmail} placeholder="toi@exemple.fr" />
-              <Button label="Recevoir le lien" variant="primary" isDisabled={!/.+@.+\..+/.test(email) || state === 'sending'}
+              <Button label="Recevoir le code" variant="primary" isDisabled={!/.+@.+\..+/.test(email) || state === 'sending'}
                 onClick={async () => { setState('sending'); try { await cloud.sendLoginLink(email); setState('sent'); } catch (e) { setMsg(e.message); setState('idle'); } }} />
             </HStack>
           )}

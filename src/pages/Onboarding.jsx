@@ -106,6 +106,25 @@ function Welcome({ onStart }) {
   const [login, setLogin] = useState(false);
   const [email, setEmail] = useState('');
   const [msg, setMsg] = useState('');
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try { await cloud.sendLoginLink(email); setSent(true); setMsg('E-mail envoyé ! Tape ici le code reçu (regarde aussi dans les indésirables).'); } catch (e) { setMsg(e.message || 'Envoi impossible, réessaie.'); }
+    setBusy(false);
+  };
+  const verify = async () => {
+    setBusy(true);
+    try {
+      await cloud.verifyCode(email, code);
+      const remote = await cloud.remoteInfo();
+      if (remote) { setMsg('Connecté ! Récupération de tes données…'); await cloud.pull(); window.location.reload(); return; }
+      setMsg('Connecté ! Pas encore de sauvegarde : crée ton profil, il sera sauvegardé.');
+      setLogin(false);
+    } catch (e) { setMsg(e.message); }
+    setBusy(false);
+  };
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 20, display: 'flex', flexDirection: 'column', color: '#fff', overflow: 'auto',
       padding: 'calc(env(safe-area-inset-top) + 28px) 24px calc(env(safe-area-inset-bottom) + 28px)',
@@ -127,9 +146,15 @@ function Welcome({ onStart }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Ton e-mail" aria-label="E-mail"
             style={{ height: 56, borderRadius: 18, border: '1px solid rgba(255,255,255,.25)', background: 'rgba(255,255,255,.08)', color: '#fff', padding: '0 18px', font: 'inherit', fontSize: 17 }} />
-          <button type="button" data-ms-press disabled={!/.+@.+\..+/.test(email)}
-            onClick={async () => { try { await cloud.sendLoginLink(email); setMsg('Lien envoyé ! Ouvre-le sur ce téléphone pour retrouver tes données.'); } catch (e) { setMsg(e.message || 'Envoi impossible, réessaie.'); } }}
-            style={{ height: 60, borderRadius: 20, border: 'none', background: '#fff', color: '#111', font: 'inherit', fontWeight: 700, fontSize: 17, cursor: 'pointer', opacity: /.+@.+\..+/.test(email) ? 1 : 0.5 }}>Recevoir mon lien de connexion</button>
+          {sent && (
+            <input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="Code reçu par e-mail" aria-label="Code"
+              style={{ height: 56, borderRadius: 18, border: '1px solid rgba(255,255,255,.25)', background: 'rgba(255,255,255,.08)', color: '#fff', padding: '0 18px', font: 'inherit', fontSize: 22, letterSpacing: '0.3em' }} />
+          )}
+          <button type="button" data-ms-press disabled={busy || (sent ? code.length < 6 : !/.+@.+\..+/.test(email))} onClick={sent ? verify : send}
+            style={{ height: 60, borderRadius: 20, border: 'none', background: '#fff', color: '#111', font: 'inherit', fontWeight: 700, fontSize: 17, cursor: 'pointer', opacity: busy || (sent ? code.length < 6 : !/.+@.+\..+/.test(email)) ? 0.5 : 1 }}>
+            {busy ? '…' : sent ? 'Valider le code' : 'Recevoir mon code de connexion'}
+          </button>
+          {sent && <button type="button" onClick={() => { setSent(false); setCode(''); setMsg(''); }} style={{ border: 'none', background: 'none', color: '#fff', opacity: 0.8, font: 'inherit', cursor: 'pointer' }}>Renvoyer un e-mail</button>}
           {msg && <p style={{ margin: 0, opacity: 0.9 }}>{msg}</p>}
           <button type="button" onClick={() => setLogin(false)} style={{ border: 'none', background: 'none', color: '#fff', font: 'inherit', fontWeight: 600, cursor: 'pointer' }}>Retour</button>
         </div>

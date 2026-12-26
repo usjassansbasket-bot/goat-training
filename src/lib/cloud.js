@@ -40,11 +40,24 @@ export async function sendLoginLink(email) {
   if (error) throw new Error(authErrorText(error));
 }
 
+// Code à 6 chiffres reçu par e-mail : marche aussi dans l'appli installée sur l'écran d'accueil
+// (sur iPhone, le lien s'ouvre dans Safari, qui ne partage pas la connexion avec l'appli installée).
+export async function verifyCode(email, code) {
+  const c = await client();
+  let error;
+  try {
+    ({ error } = await c.auth.verifyOtp({ email: email.trim(), token: code.replace(/\D/g, ''), type: 'email' }));
+  } catch (e) { error = e; }
+  if (error) throw new Error(/expired|invalid/i.test(error.message || '') ? 'Code faux ou expiré : redemande un e-mail.' : authErrorText(error));
+}
+
 // Message clair selon l'erreur Supabase (le détail technique reste entre parenthèses pour le diagnostic).
 export function authErrorText(e) {
   const m = String(e?.message || e || '');
   const code = e?.code || e?.status || '';
   let txt = 'Envoi impossible, réessaie.';
+  const wait = m.match(/after (\d+) seconds?/i);
+  if (wait) return `Attends ${wait[1]} secondes avant de redemander.`;
   if (/rate limit|too many|429/i.test(m) || code === 429 || code === 'over_email_send_rate_limit') txt = 'Trop d\'envois d\'e-mails pour le moment : réessaie dans une heure.';
   else if (/not authorized|not allowed|address.*not/i.test(m) || code === 'email_address_not_authorized') txt = 'Supabase refuse d\'envoyer à cette adresse (envoi d\'e-mails limité sans serveur mail perso).';
   else if (/invalid api key|apikey|jwt|401/i.test(m) || code === 401) txt = 'Clé Supabase refusée : vérifie la variable VITE_SUPABASE_ANON_KEY.';
