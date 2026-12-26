@@ -1,6 +1,7 @@
 // Niveau estimé à partir des vraies sorties : VDOT, VMA et chronos possibles, mis à jour à chaque séance notée.
 import { addDays } from './dates.js';
 import { vdotFromRace, computePaces, formatPace } from './profile.js';
+import { hrSettings } from './activity.js';
 
 // Part de son maximum qu'on court selon l'effort ressenti (1-10) : une sortie facile ne dit pas tout ton niveau.
 const EFFORT_FRAC = { 1: 0.7, 2: 0.72, 3: 0.75, 4: 0.78, 5: 0.81, 6: 0.85, 7: 0.89, 8: 0.93, 9: 0.97, 10: 1 };
@@ -15,15 +16,26 @@ export function runEstimate(s) {
   const pace = (min * 60) / km;
   if (pace < 150 || pace > 720) return null; // 2:30 à 12:00 /km
   const raw = vdotFromRace(km * 1000, min * 60);
-  const effort = Math.round(Number(s.effort) || 5);
+  const effort = Math.round(Number(s.effort) || Number(s.effort_hr) || 5);
   const frac = s.subtype === 'competition' && effort >= 7 ? 1 : EFFORT_FRAC[Math.min(10, Math.max(1, effort))];
   const vdot = raw / frac;
   if (!(vdot >= 20 && vdot <= 85)) return null;
   return { vdot, isRace: s.subtype === 'competition' && effort >= 7, session: s };
 }
 
+// Meilleurs efforts mesurés (Strava, montre) : un 5 ou 10 km couru fort (cœur ≥ 90 % du max) vaut une course.
+export function bestEffortEstimates(s, hrMax) {
+  const best = s.sport === 'course' ? s.analysis?.best : null;
+  if (!best?.length) return [];
+  return best
+    .filter((b) => b.m >= 3000 && b.hr && b.hr >= 0.9 * hrMax)
+    .map((b) => ({ vdot: vdotFromRace(b.m, b.sec), isRace: true, session: s, effort: b }))
+    .filter((x) => x.vdot >= 20 && x.vdot <= 85);
+}
+
 function estimateIn(sessions, from, to) {
-  const list = sessions.filter((s) => s.date >= from && s.date <= to).map(runEstimate).filter(Boolean);
+  const hrMax = hrSettings({}, sessions).max;
+  const list = sessions.filter((s) => s.date >= from && s.date <= to).flatMap((s) => [runEstimate(s), ...bestEffortEstimates(s, hrMax)]).filter(Boolean);
   if (list.length < 2 && !list.some((x) => x.isRace)) return null;
   const races = list.filter((x) => x.isRace).sort((a, b) => b.vdot - a.vdot);
   const training = list.filter((x) => !x.isRace).sort((a, b) => b.vdot - a.vdot);

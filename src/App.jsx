@@ -26,7 +26,9 @@ import { SettingsPage } from './pages/SettingsPage.jsx';
 import { BottomNav } from './ui/BottomNav.jsx';
 import { useSwipeTabs } from './ui/useSwipeTabs.js';
 import { GearPage } from './pages/GearPage.jsx';
-import { ToastHost } from './ui/Toast.jsx';
+import { ToastHost, showToast } from './ui/Toast.jsx';
+import { finishStravaAuth, stravaConnected, stravaState } from './lib/strava.js';
+import { runStravaSync, syncMessage } from './ui/Connections.jsx';
 import { TrackLoader, Footsteps, MedalDrop } from './ui/Anim.jsx';
 import { earnedMedals } from './lib/medals.js';
 import { storyRecord } from './lib/stories.js';
@@ -86,6 +88,24 @@ export function App() {
     cloud.onAuthChange(sync).then((u) => { off = u; });
     return () => { off(); cloud.stopAutoSync(); };
   }, []);
+
+  // Strava : retour de la page de connexion, puis synchro à l'ouverture (au plus une fois par heure).
+  const stravaDone = useRef(false);
+  useEffect(() => {
+    if (!sessions || !prefsLoaded || profile === undefined || stravaDone.current) return;
+    stravaDone.current = true;
+    (async () => {
+      const auth = await finishStravaAuth();
+      if (auth && !auth.ok) { showToast({ text: auth.error }); return; }
+      if (auth?.ok) { setTab('moi'); showToast({ text: 'Strava connecté : récupération de tes sorties…' }); }
+      const st = stravaState();
+      if (!stravaConnected() || (!auth && st?.synced_at && Date.now() - st.synced_at < 3600e3)) return;
+      try {
+        const c = await runStravaSync({ sessions, prefs, profile });
+        if (auth || c.added || c.merged) showToast({ text: syncMessage(c) });
+      } catch (e) { if (auth) showToast({ text: e.message }); }
+    })();
+  }, [sessions, prefsLoaded, profile]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const onHash = () => setTab(initialTab());

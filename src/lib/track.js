@@ -23,7 +23,9 @@ function finish(raw) {
     else if (i > 0) dist += haversine([pts[i - 1].lat, pts[i - 1].lon], [p.lat, p.lon]);
     return [p.lat, p.lon, p.ele ?? null, p.time != null && t0 != null ? Math.round((p.time - t0) / 1000) : null, Math.round(dist)];
   });
-  return { points: out, start: t0 };
+  // Flux complet (non simplifié) pour l'analyse : temps, distance, cœur, altitude.
+  const stream = out[0][3] != null ? { t: out.map((p) => p[3]), d: out.map((p) => p[4]), hr: pts.map((p) => p.hr ?? null), alt: out.map((p) => p[2]) } : null;
+  return { points: out, start: t0, stream };
 }
 
 function elevationGain(points) {
@@ -38,7 +40,8 @@ function elevationGain(points) {
   return Math.round(gain);
 }
 
-function summarize({ points, start }, extra = {}) {
+function summarize({ points, start, stream }, extra = {}) {
+  extra = { stream, ...extra };
   const last = points[points.length - 1];
   const seconds = extra.seconds ?? last[3] ?? null;
   const meters = extra.meters ?? last[4];
@@ -53,6 +56,7 @@ function summarize({ points, start }, extra = {}) {
     avg_hr: extra.avgHr ?? (hrs.length ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length) : null),
     sport: extra.sport || 'course',
     points: simplify(points, 400),
+    raw_stream: extra.stream ?? null,
   };
 }
 
@@ -75,7 +79,7 @@ export function parseGPX(text) {
     const time = tag(body, 'time');
     const h = tag(body, 'hr');
     if (h) hr.push(Number(h));
-    raw.push({ lat, lon, ele: ele != null ? Number(ele) : null, time: time ? Date.parse(time) : null });
+    raw.push({ lat, lon, ele: ele != null ? Number(ele) : null, time: time ? Date.parse(time) : null, hr: h ? Number(h) : null });
   }
   const f = finish(raw);
   if (!f) throw new Error('Aucun point GPS trouvé dans ce fichier GPX.');
@@ -97,7 +101,7 @@ export function parseTCX(text) {
     const t = tag(b, 'Time');
     const h = b.match(/<HeartRateBpm>[\s\S]*?<Value>(\d+)<\/Value>/);
     if (h) hr.push(Number(h[1]));
-    raw.push({ lat, lon, ele: ele != null ? Number(ele) : null, dist: d != null ? Number(d) : null, time: t ? Date.parse(t) : null });
+    raw.push({ lat, lon, ele: ele != null ? Number(ele) : null, dist: d != null ? Number(d) : null, time: t ? Date.parse(t) : null, hr: h ? Number(h[1]) : null });
   }
   const f = finish(raw);
   if (!f) throw new Error('Aucun point GPS trouvé dans ce fichier TCX.');
@@ -193,7 +197,7 @@ export function parseFIT(buffer) {
       const lon = v[1] != null ? (v[1] * 180) / 2 ** 31 : NaN;
       const alt = v[78] != null ? v[78] / 5 - 500 : v[2] != null ? v[2] / 5 - 500 : null;
       if (v[3] != null) hr.push(v[3]);
-      raw.push({ lat, lon, ele: alt, dist: v[5] != null ? v[5] / 100 : null, time: v[253] != null ? (v[253] + FIT_EPOCH) * 1000 : null });
+      raw.push({ lat, lon, ele: alt, dist: v[5] != null ? v[5] / 100 : null, time: v[253] != null ? (v[253] + FIT_EPOCH) * 1000 : null, hr: v[3] ?? null });
     } else if (d.global === 18) {
       session = v;
     }

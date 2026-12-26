@@ -369,7 +369,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
       {runMode && main && <RunMode item={main} adapted={adapted?.changed || adapted?.notes?.length ? adapted : null} profile={profile} gear={gear} sessions={sessions} weather={weather} prefs={prefs} onClose={() => setRunMode(false)} />}
       {recap && <Recap recap={recap} onClose={() => setRecap(null)} onShare={() => { setStory({ mois: storyMois(recap, profile?.answers?.prenom) }); setRecap(null); }} />}
       {story && <ShareCard contents={story} initial="mois" image={wallImage} onClose={() => setStory(null)} />}
-      {importing && <ImportActivity gear={gear} saveGear={saveGear} sessions={sessions} onClose={() => setImporting(false)} />}
+      {importing && <ImportActivity gear={gear} saveGear={saveGear} sessions={sessions} prefs={prefs} profile={profile} onClose={() => setImporting(false)} />}
       {bib && race && <Bib goal={race} profile={profile} program={program} sessions={sessions} today={t} wallImage={wallImage} gear={gear} saveGear={saveGear} onClose={() => setBib(false)} />}
       {pain && (
         <Dialog isOpen onOpenChange={(o) => !o && setPain(false)} width="min(26rem, 100vw)" maxHeight="94dvh">

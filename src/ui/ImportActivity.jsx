@@ -14,6 +14,7 @@ import { FileInput } from '@astryxdesign/core/FileInput';
 import { Banner } from '@astryxdesign/core/Banner';
 import * as store from '../lib/store.js';
 import { parseActivityFile } from '../lib/track.js';
+import { detailFields, hrSettings } from '../lib/activity.js';
 import { SPORTS, findSameDay } from '../lib/sessions.js';
 import { suggestShoe, EMPTY_GEAR } from '../lib/gear.js';
 import { formatDay, formatDuration } from '../lib/dates.js';
@@ -25,7 +26,7 @@ import { FinishTape } from './Anim.jsx';
 
 const km = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 
-export function ImportActivity({ gear: g, saveGear, sessions, onClose }) {
+export function ImportActivity({ gear: g, saveGear, sessions, onClose, prefs = {}, profile = null }) {
   const gear = { ...EMPTY_GEAR, ...(g || {}) };
   const [a, setA] = useState(null);
   const [err, setErr] = useState(null);
@@ -42,7 +43,10 @@ export function ImportActivity({ gear: g, saveGear, sessions, onClose }) {
     setErr(null);
     try {
       const x = await parseActivityFile(f);
-      setA(x);
+      // Analyse détaillée tout de suite : allure au km, zones cardio, meilleurs efforts…
+      const det = detailFields(x.raw_stream, hrSettings(prefs, sessions), { sex: profile?.answers?.sexe, isRun: x.sport === 'course' });
+      setA({ ...x, raw_stream: undefined, ...det });
+      if (det.effort_hr) setEffort(det.effort_hr);
       const st = x.distance_km >= 15 ? 'sortie_longue' : 'footing';
       setSubtype(st);
       setShoeId(suggestShoe(gear.shoes, sessions, st)?.id || '');
@@ -60,7 +64,7 @@ export function ImportActivity({ gear: g, saveGear, sessions, onClose }) {
       route_id = r.id;
     }
     const s = await store.save('sessions', {
-      ...draft, effort, note: '', source: 'montre', points: a.points, avg_hr: a.avg_hr || null, shoe_id: shoeId || undefined, route_id,
+      ...draft, effort, note: '', source: 'montre', points: a.points, avg_hr: a.avg_hr || null, max_hr: a.max_hr || null, analysis: a.analysis, stream: a.stream, effort_hr: a.effort_hr, shoe_id: shoeId || undefined, route_id,
     });
     const duel = comparePast(s, [...sessions, s]);
     setDone({ s, duel });

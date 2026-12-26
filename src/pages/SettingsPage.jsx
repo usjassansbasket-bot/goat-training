@@ -19,6 +19,7 @@ import { DateInput } from '@astryxdesign/core/DateInput';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { cyclePhase } from '../lib/guard.js';
 import { TextInput } from '@astryxdesign/core/TextInput';
+import { ConnectionsTile } from '../ui/Connections.jsx';
 import { ImportActivity } from '../ui/ImportActivity.jsx';
 import { EMPTY_GEAR, shoeWear } from '../lib/gear.js';
 import { geocode, fetchWeather } from '../lib/weather.js';
@@ -338,7 +339,7 @@ function CycleTile({ prefs, setPrefs }) {
   );
 }
 
-function GearTile({ gear, sessions, onOpen, onImport }) {
+function GearTile({ gear, sessions, onOpen }) {
   const g = { ...EMPTY_GEAR, ...(gear || {}) };
   const worn = g.shoes.filter((x) => !x.retired && shoeWear(x, sessions).status !== 'ok');
   return (
@@ -346,7 +347,6 @@ function GearTile({ gear, sessions, onOpen, onImport }) {
       <Text color="secondary">{worn.length ? `${worn.map((x) => x.name).join(', ')} : bientôt à changer.` : 'Chaussures et leur usure, tes parcours favoris.'}</Text>
       <HStack gap={2} wrap="wrap">
         <Button label="Ouvrir" variant="primary" onClick={onOpen} />
-        <Button label="Importer de ma montre" icon={<Icon icon={Watch} />} onClick={onImport} />
       </HStack>
     </Tile>
   );
@@ -359,8 +359,9 @@ export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImag
     <VStack gap={4}>
       <Heading level={1}>Moi</Heading>
       <ProfileTile profile={profile} onOpenProfile={onOpenProfile} />
-      {features.matos !== false && <GearTile gear={gear} sessions={sessions} onOpen={onOpenGear} onImport={() => setImporting(true)} />}
-      {importing && <ImportActivity gear={gear} saveGear={saveGear} sessions={sessions} onClose={() => setImporting(false)} />}
+      <ConnectionsTile sessions={sessions} prefs={prefs} setPrefs={setPrefs} profile={profile} onImport={() => setImporting(true)} />
+      {features.matos !== false && <GearTile gear={gear} sessions={sessions} onOpen={onOpenGear} />}
+      {importing && <ImportActivity gear={gear} saveGear={saveGear} sessions={sessions} prefs={prefs} profile={profile} onClose={() => setImporting(false)} />}
       {onOpenLearn && (
         <Tile icon={GraduationCap} title="Apprendre">
           <Text color="secondary">Les questions fréquentes (douleurs, entraînement, récup), le mode d'emploi, le lexique et des ressources d'autres auteurs.</Text>

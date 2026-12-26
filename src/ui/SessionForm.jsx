@@ -19,11 +19,12 @@ import { SPORTS, emptySession, validateSession, normalizeSession, findSameDay, s
 import { formatDuration } from '../lib/dates.js';
 import { ExercisesEditor } from './ExercisesEditor.jsx';
 import { Card } from '@astryxdesign/core/Card';
-import { useSetting, useWallpaperImage } from './hooks.js';
+import { useSetting, useWallpaperImage, usePrefs } from './hooks.js';
 import { EMPTY_GEAR, suggestShoe } from '../lib/gear.js';
 import { comparePast, duelText } from '../lib/adapt.js';
 import { storySeance } from '../lib/stories.js';
-import { RouteTrace, ElevationProfile } from './RouteTrace.jsx';
+import { ActivityAnalysis } from './ActivityAnalysis.jsx';
+import { hrSettings } from '../lib/activity.js';
 import { ShareCard } from './ShareCard.jsx';
 import { showToast } from './Toast.jsx';
 
@@ -38,6 +39,7 @@ export function SessionForm({ initial, sessions, isOpen, onClose, sports }) {
   const [story, setStory] = useState(false);
   const [gearRec] = useSetting('gear');
   const [wallImage] = useWallpaperImage();
+  const [prefs] = usePrefs();
   const gear = { ...EMPTY_GEAR, ...(gearRec || {}) };
 
   useEffect(() => {
@@ -82,9 +84,10 @@ export function SessionForm({ initial, sessions, isOpen, onClose, sports }) {
   return (
     <>
       <Dialog isOpen={isOpen} onOpenChange={(o) => !o && onClose()} purpose="form" width="min(36rem, 100vw)" maxHeight="92dvh">
-        <DialogHeader onOpenChange={(o) => !o && onClose()} subtitle={s.source === 'garmin' ? 'Importée de Garmin' : undefined}
+        <DialogHeader onOpenChange={(o) => !o && onClose()} subtitle={s.source === 'garmin' ? 'Importée de Garmin' : s.source === 'strava' ? 'Importée de Strava' : s.source === 'montre' ? 'Importée de ta montre' : undefined}
           title={s.sport === 'muscu' ? (isEdit ? 'Modifier la séance de renfo' : 'Séance de renfo') : isEdit ? 'Modifier la séance' : 'Nouvelle séance'} />
         <VStack gap={4} padding={4}>
+          {isEdit && s.analysis && <ActivityAnalysis session={s} hr={hrSettings(prefs, sessions || [])} />}
           {/* Le renfo n'est pas un sport : il se note depuis l'onglet Renfo ou le programme. */}
           {s.sport !== 'muscu' && runSports.length > 1 && <SegmentedControl value={s.sport} onChange={changeSport} layout="fill">
             {runSports.map(([k, v]) => (
@@ -92,7 +95,7 @@ export function SessionForm({ initial, sessions, isOpen, onClose, sports }) {
             ))}
           </SegmentedControl>}
           {s.sport !== 'muscu' && (
-            <Selector label="Type de séance" value={s.subtype} status={err(errors.subtype)} onChange={(v) => set({ subtype: v })}
+            <Selector label="Type de séance" value={s.subtype} status={err(errors.subtype)} onChange={(v) => set({ subtype: v, subtype_set: true })}
               options={Object.entries(SPORTS[s.sport].subtypes).map(([value, label]) => ({ value, label }))} />
           )}
           <DateInput label="Date" value={s.date} onChange={(v) => set({ date: v || '' })} status={err(errors.date)} weekStartsOn="mon" isRequired />
@@ -125,21 +128,15 @@ export function SessionForm({ initial, sessions, isOpen, onClose, sports }) {
               )}
             </HStack>
           )}
-          {s.points?.length > 1 && (
-            <Card padding={3}>
-              <RouteTrace points={s.points} height={150} />
-              <ElevationProfile points={s.points} />
-              {s.avg_hr ? <Text size="sm" color="secondary">{`Fréquence cardiaque moyenne : ${s.avg_hr} bpm`}</Text> : null}
-            </Card>
-          )}
+          {!(isEdit && s.analysis) && s.points?.length > 1 && <ActivityAnalysis session={s} hr={hrSettings(prefs, sessions || [])} />}
           {isEdit && s.sport === 'course' && (() => {
             const d = comparePast(s, sessions || []);
             return d ? (
               <Banner status={d.lead >= 0 ? 'success' : 'info'} collapsible={false} title="Duel contre ton ancien toi" description={duelText(d)} />
             ) : null;
           })()}
-          <Slider label="Effort ressenti" description="1 = très facile, 10 = maximal" value={Number(s.effort) || 5} min={1} max={10} step={1}
-            valueDisplay="text" status={err(errors.effort)} onChange={(v) => set({ effort: v })}
+          <Slider label="Effort ressenti" description={s.effort_source === 'fc' ? 'Estimé depuis ton cœur : ajuste si besoin' : '1 = très facile, 10 = maximal'} value={Number(s.effort) || 5} min={1} max={10} step={1}
+            valueDisplay="text" status={err(errors.effort)} onChange={(v) => set({ effort: v, effort_source: 'manuel' })}
             marks={[{ value: 1, label: '1' }, { value: 5, label: '5' }, { value: 10, label: '10' }]} />
           {s.sport === 'muscu' && (
             <VStack gap={2}>

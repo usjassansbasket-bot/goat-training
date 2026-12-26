@@ -1,6 +1,25 @@
 // Données de démonstration : ~4 mois de séances réalistes et deux objectifs, pour tester l'appli.
 import { addDays } from './dates.js';
 import { EXERCISE_BY_ID } from './exercises.js';
+import { fromStrava } from './strava.js';
+
+// Flux de démo façon montre : boucle autour d'un point, allure qui varie, cœur qui monte doucement.
+function demoStreams(km, pace, kind, r) {
+  const t = [], d = [], hr = [], alt = [], latlng = [];
+  const total = km * 1000;
+  let time = 0, dist = 0, i = 0;
+  const R = total / (2 * Math.PI) / 111000;
+  while (dist < total) {
+    const f = dist / total;
+    const hard = kind === 'fractionne' && f > 0.2 && f < 0.8 && Math.floor(f * 20) % 2 === 0;
+    const v = 1000 / (pace * (hard ? 0.82 : 1) * (1 + 0.04 * Math.sin(i / 17)) * (kind === 'sortie_longue' ? 1 + 0.05 * f : 1));
+    t.push(time); d.push(Math.round(dist)); latlng.push([45.76 + R * Math.sin(2 * Math.PI * f), 4.83 + 1.4 * R * (1 - Math.cos(2 * Math.PI * f))]);
+    alt.push(Math.round(180 + 40 * Math.sin(2 * Math.PI * f * 2) + r() * 2));
+    hr.push(Math.round((kind === 'footing' ? 138 : kind === 'sortie_longue' ? 142 : 150) + 18 * f + (hard ? 22 : 0) + r() * 4));
+    time += 5; dist += v * 5; i++;
+  }
+  return { time: { data: t }, distance: { data: d }, heartrate: { data: hr }, altitude: { data: alt }, latlng: { data: latlng } };
+}
 
 // Générateur pseudo-aléatoire déterministe (mêmes données à chaque fois).
 function rng(seed) {
@@ -38,6 +57,15 @@ export function demoData(today, templates = []) {
         exercises: t.exercises.map((x) => ({ exercise_id: x.exercise_id, name: EXERCISE_BY_ID[x.exercise_id]?.name || '', sets: x.sets })),
       });
     }
+  }
+  // Les 4 dernières sorties « viennent de la montre » : détail complet pour tester l'analyse.
+  const runs = sessions.filter((x) => x.sport === 'course').slice(-4);
+  for (const x of runs) {
+    const pace = (x.duration_min * 60) / x.distance_km;
+    const st = demoStreams(x.distance_km, pace, x.subtype, r);
+    const sp = x.subtype === 'sortie_longue' ? 'TrailRun' : 'Run';
+    const det = fromStrava({ id: 0, sport_type: sp, start_date_local: `${x.date}T18:15:00`, distance: x.distance_km * 1000, moving_time: x.duration_min * 60, total_elevation_gain: x.elevation_m, average_cadence: 84, device_name: 'Montre (démo)' }, st, { max: 192, rest: 52 });
+    Object.assign(x, { points: det.points, stream: det.stream, analysis: det.analysis, avg_hr: det.avg_hr, max_hr: det.max_hr, cadence: det.cadence, effort_hr: det.effort_hr, device: det.device, time: '18:15' });
   }
   const goals = [
     { name: 'Trail des Monts du Lyonnais', date: addDays(today, 59), end_date: null, priority: 'A', distance_km: 42, elevation_m: 2100, note: '', source: 'demo' },

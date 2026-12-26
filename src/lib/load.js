@@ -1,8 +1,9 @@
 // Charge d'entraînement = durée (min) × effort ressenti (1-10).
 import { addDays, startOfWeek, addMonths, startOfMonth, diffDays, formatShort, formatMonth, formatDay } from './dates.js';
 
+// Sans effort noté, on prend celui estimé depuis la fréquence cardiaque (Strava, montre).
 export function sessionLoad(s) {
-  return Math.round((Number(s.duration_min) || 0) * (Number(s.effort) || 0));
+  return Math.round((Number(s.duration_min) || 0) * (Number(s.effort) || Number(s.effort_hr) || 0));
 }
 
 function bucket(sessions, keyFn, keys) {
