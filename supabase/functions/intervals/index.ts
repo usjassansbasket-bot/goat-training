@@ -1,3 +1,4 @@
+// v2
 // Relais intervals.icu pour GOAT Training (fonction Supabase, Deno).
 // intervals.icu reçoit tes sorties Garmin directement (gratuit). Ce relais évite les blocages du navigateur (CORS).
 // Il ne stocke rien : la clé de l'utilisateur, gardée sur son téléphone, est transmise à chaque appel.
