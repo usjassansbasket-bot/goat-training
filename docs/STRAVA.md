@@ -1,3 +1,11 @@
+# Garmin gratuit via intervals.icu (recommandé)
+Strava réserve son API aux abonnés payants. intervals.icu est gratuit et reçoit les sorties Garmin directement.
+1. GitHub → Settings → Secrets and variables → Actions → **Secrets** : `SUPABASE_ACCESS_TOKEN` (supabase.com/dashboard/account/tokens) et `SUPABASE_PROJECT_REF`.
+2. Actions → « Passerelles (intervals.icu, Strava) » se lance tout seul au prochain envoi (ou Run workflow).
+3. Crée un compte sur intervals.icu, relie Garmin Connect (Settings → Connections).
+4. intervals.icu → Settings → Developer Settings : copie l'API Key et l'Athlete ID.
+5. Dans l'appli : Moi → Mes applis de sport → Connecter Garmin (via intervals.icu).
+
 # Brancher Strava (et donc Garmin) sur GOAT Training
 
 Une fois fait, chaque sortie enregistrée sur Strava arrive dans l'appli avec tout son détail :

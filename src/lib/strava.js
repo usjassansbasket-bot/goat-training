@@ -22,8 +22,12 @@ export function classifyStrava(a) {
   const type = a.sport_type || a.type || '';
   if (['Run', 'TrailRun', 'VirtualRun'].includes(type)) {
     const km = (a.distance || 0) / 1000;
-    const subtype = a.workout_type === 1 ? 'competition' : a.workout_type === 3 ? 'fractionne'
-      : a.workout_type === 2 || km >= 16 ? 'sortie_longue' : 'footing';
+    const n = (a.name || '').toLowerCase();
+    // le nom donné à la sortie (« Fractionné 10×400 », « Seuil », « Côtes »…) aide à deviner le type
+    const byName = /seuil|tempo|allure sp/.test(n) ? 'seuil' : /fraction|interval|vma|30.?30|piste|\d+\s*[x×]\s*\d+/.test(n) ? 'fractionne'
+      : /côte|cote|hill/.test(n) ? 'cotes' : null;
+    const subtype = a.workout_type === 1 ? 'competition' : a.workout_type === 3 ? 'fractionne' : byName
+      || (a.workout_type === 2 || km >= 16 ? 'sortie_longue' : 'footing');
     return { sport: 'course', subtype, trail: type === 'TrailRun' };
   }
   if (type === 'Basketball') return { sport: 'basket', subtype: /match/i.test(a.name || '') ? 'match' : 'entrainement' };
@@ -130,14 +134,15 @@ export function mergeImported(existing, incoming) {
     exercises: s.exercises?.length ? s.exercises : incoming.exercises,
     ...extra,
   });
-  const same = existing.find((s) => s.strava_id && String(s.strava_id) === String(incoming.strava_id));
+  const same = existing.find((s) => (incoming.strava_id && s.strava_id && String(s.strava_id) === String(incoming.strava_id))
+    || (incoming.intervals_id && s.intervals_id && String(s.intervals_id) === String(incoming.intervals_id)));
   if (same) {
     return { kind: 'maj', session: mine(same, {
       ...(same.effort_source === 'manuel' ? { effort: same.effort, effort_source: 'manuel' } : {}),
       ...(same.subtype_set ? { subtype: same.subtype, subtype_set: true } : {}),
     }) };
   }
-  const manual = existing.find((s) => !s.strava_id && s.date === incoming.date && s.sport === incoming.sport
+  const manual = existing.find((s) => !s.strava_id && !s.intervals_id && s.date === incoming.date && s.sport === incoming.sport
     && (!Number(s.duration_min) || Math.abs(Number(s.duration_min) - incoming.duration_min) <= Math.max(10, incoming.duration_min * 0.3)));
   if (manual) {
     return { kind: 'fusion', session: mine(manual, { effort: manual.effort || incoming.effort, effort_source: 'manuel', subtype: manual.subtype, subtype_set: true, rpe_by_user: true }) };

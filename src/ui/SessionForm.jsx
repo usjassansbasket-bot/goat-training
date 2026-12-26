@@ -84,7 +84,7 @@ export function SessionForm({ initial, sessions, isOpen, onClose, sports }) {
   return (
     <>
       <Dialog isOpen={isOpen} onOpenChange={(o) => !o && onClose()} purpose="form" width="min(36rem, 100vw)" maxHeight="92dvh">
-        <DialogHeader onOpenChange={(o) => !o && onClose()} subtitle={s.source === 'garmin' ? 'Importée de Garmin' : s.source === 'strava' ? 'Importée de Strava' : s.source === 'montre' ? 'Importée de ta montre' : undefined}
+        <DialogHeader onOpenChange={(o) => !o && onClose()} subtitle={s.source === 'garmin' ? 'Importée de Garmin' : s.source === 'strava' ? 'Importée de Strava' : s.source === 'intervals' ? 'Importée de ta montre (intervals.icu)' : s.source === 'montre' ? 'Importée de ta montre' : undefined}
           title={s.sport === 'muscu' ? (isEdit ? 'Modifier la séance de renfo' : 'Séance de renfo') : isEdit ? 'Modifier la séance' : 'Nouvelle séance'} />
         <VStack gap={4} padding={4}>
           {isEdit && s.analysis && <ActivityAnalysis session={s} hr={hrSettings(prefs, sessions || [])} />}

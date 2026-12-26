@@ -1,6 +1,6 @@
 # Met en ligne la passerelle Strava (fonction Supabase) sans rien installer sur ton ordinateur.
 # Il faut deux secrets GitHub : SUPABASE_ACCESS_TOKEN et SUPABASE_PROJECT_REF.
-name: Passerelle Strava
+name: Passerelles (intervals.icu, Strava)
 on:
   workflow_dispatch:
   push:
@@ -22,8 +22,10 @@ jobs:
         if: steps.check.outputs.ok == 'true'
         with:
           version: latest
-      - name: Déployer la fonction strava
+      - name: Déployer les fonctions
         if: steps.check.outputs.ok == 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy strava --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt
+        run: |
+          supabase functions deploy intervals --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt
+          supabase functions deploy strava --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt

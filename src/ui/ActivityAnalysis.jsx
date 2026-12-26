@@ -8,6 +8,7 @@ import { Card } from '@astryxdesign/core/Card';
 import { formatPace, formatTime } from '../lib/profile.js';
 import { ZONES, insights } from '../lib/activity.js';
 import { stravaUrl } from '../lib/strava.js';
+import { intervalsUrl } from '../lib/icu.js';
 import { RouteTrace, ElevationProfile } from './RouteTrace.jsx';
 
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
@@ -122,9 +123,12 @@ export function ActivityAnalysis({ session: s, hr }) {
             </HStack>
           </VStack>
         )}
-        {(s.device || s.strava_id) && (
+        {(s.device || s.strava_id || s.intervals_id) && (
           <HStack gap={2} justifyContent="space-between" alignItems="center" wrap="wrap">
             <Text size="xs" color="secondary">{[s.device, s.source === 'strava' ? 'Compatible avec Strava' : null].filter(Boolean).join(' · ')}</Text>
+            {s.intervals_id && (
+              <a href={intervalsUrl(s.intervals_id)} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-accent)', fontWeight: 700, fontSize: 13 }}>Voir sur intervals.icu</a>
+            )}
             {s.strava_id && (
               <a href={stravaUrl(s.strava_id)} target="_blank" rel="noopener noreferrer" style={{ color: '#FC5200', fontWeight: 700, fontSize: 13 }}>Voir sur Strava</a>
             )}

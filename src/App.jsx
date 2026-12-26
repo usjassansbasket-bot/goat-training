@@ -27,8 +27,8 @@ import { BottomNav } from './ui/BottomNav.jsx';
 import { useSwipeTabs } from './ui/useSwipeTabs.js';
 import { GearPage } from './pages/GearPage.jsx';
 import { ToastHost, showToast } from './ui/Toast.jsx';
-import { finishStravaAuth, stravaConnected, stravaState } from './lib/strava.js';
-import { runStravaSync, syncMessage } from './ui/Connections.jsx';
+import { finishStravaAuth } from './lib/strava.js';
+import { runStravaSync, syncMessage, anyConnected, lastSyncedAt } from './ui/Connections.jsx';
 import { TrackLoader, Footsteps, MedalDrop } from './ui/Anim.jsx';
 import { earnedMedals } from './lib/medals.js';
 import { storyRecord } from './lib/stories.js';
@@ -89,7 +89,7 @@ export function App() {
     return () => { off(); cloud.stopAutoSync(); };
   }, []);
 
-  // Strava : retour de la page de connexion, puis synchro à l'ouverture (au plus une fois par heure).
+  // Strava / intervals.icu : retour de la page de connexion Strava, puis synchro à l'ouverture (au plus une fois par heure).
   const stravaDone = useRef(false);
   useEffect(() => {
     if (!sessions || !prefsLoaded || profile === undefined || stravaDone.current) return;
@@ -98,8 +98,8 @@ export function App() {
       const auth = await finishStravaAuth();
       if (auth && !auth.ok) { showToast({ text: auth.error }); return; }
       if (auth?.ok) { setTab('moi'); showToast({ text: 'Strava connecté : récupération de tes sorties…' }); }
-      const st = stravaState();
-      if (!stravaConnected() || (!auth && st?.synced_at && Date.now() - st.synced_at < 3600e3)) return;
+      const last = lastSyncedAt();
+      if (!anyConnected() || (!auth && last && Date.now() - last < 3600e3)) return;
       try {
         const c = await runStravaSync({ sessions, prefs, profile });
         if (auth || c.added || c.merged) showToast({ text: syncMessage(c) });
