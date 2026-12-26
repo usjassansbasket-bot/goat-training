@@ -174,17 +174,24 @@ export function planRenfoWeek({ days = [], sports = [], perWeek = 2, today }) {
 // ---------- Mobilité et étirements ----------
 // sec : durée de l'étape ; side : à faire de chaque côté (la durée est doublée, l'appli annonce le changement).
 export const ROUTINES = {
+  // Échauffement en 3 temps (méthode RAMP, Jeffreys 2007 ; même logique que le FIFA 11+) :
+  // monter en température → activer et mobiliser → « réveiller » la vitesse (gammes, pliométrie légère, lignes droites).
   echauffement: {
-    name: 'Échauffement dynamique', when: 'Avant de courir ou de jouer', moment: 'avant',
+    name: 'Échauffement boosté', when: 'Avant de courir ou de jouer · 8 min', moment: 'avant',
     steps: [
-      { fig: 'm_genoux', name: 'Montées de genoux sur place', sec: 30, cue: 'Bras actifs, sur l\'avant du pied.' },
+      { fig: 'm_genoux', name: 'Montées de genoux sur place', sec: 30, cue: '1. Chauffer : bras actifs, sur l\'avant du pied, le cœur monte.' },
       { fig: 'm_talons_fesses', name: 'Talons-fesses', sec: 30, cue: 'Petits pas rapides, buste droit.' },
-      { fig: 'm_balance_av', name: 'Balancés de jambe avant-arrière', sec: 20, side: true, cue: 'Main contre un mur, jambe souple.' },
-      { fig: 'm_balance_lat', name: 'Balancés de jambe latéraux', sec: 20, side: true, cue: 'Le bassin reste face au mur.' },
-      { fig: 'm_fente_rotation', name: 'Fentes avec rotation du buste', sec: 40, cue: 'Le genou avant au-dessus de la cheville.' },
-      { fig: 'm_chevilles', name: 'Cercles de chevilles', sec: 20, side: true, cue: 'Grands cercles lents dans les deux sens.' },
-      { fig: 'm_squat_lent', name: 'Squats lents', sec: 30, cue: 'Descends en 3 secondes, remonte vite.' },
-      { fig: 'm_pas_chasses', name: 'Pas chassés', sec: 30, cue: 'Léger, sur les appuis.' },
+      { fig: 'sautillements', name: 'Corde à sauter imaginaire', sec: 30, cue: 'Sauts bas et rapides, souffle régulier.' },
+      { fig: 'm_balance_av', name: 'Balancés de jambe avant-arrière', sec: 15, side: true, cue: '2. Mobiliser : main au mur, amplitude qui grandit à chaque balancé.' },
+      { fig: 'm_balance_lat', name: 'Balancés de jambe latéraux', sec: 15, side: true, cue: 'Le bassin reste face au mur.' },
+      { fig: 'm_fente_rotation', name: 'Fentes avant avec rotation du buste', sec: 40, cue: 'Genou avant au-dessus de la cheville, tourne vers la jambe avant.' },
+      { fig: 'pont_fessier', name: 'Pont fessier dynamique', sec: 30, cue: 'Serre les fesses en haut 1 s : elles porteront ta foulée.' },
+      { fig: 'mollets', name: 'Montées sur pointes rapides', sec: 30, cue: 'Monte vite, redescends en contrôle. Réveille mollets et tendons d\'Achille.' },
+      { fig: 'm_squat_lent', name: 'Squats', sec: 30, cue: 'Descends en 2 s, remonte en poussant fort.' },
+      { fig: 'm_genoux', name: 'Skipping (genoux hauts en avançant)', sec: 20, cue: '3. Activer : genoux à hauteur de hanche, pose sous le bassin, bras qui rythment.' },
+      { fig: 'sautillements', name: 'Pogo : rebonds chevilles raides', sec: 20, cue: 'Jambes presque tendues, contact au sol le plus bref possible.' },
+      { fig: 'm_pas_chasses', name: 'Pas chassés rapides', sec: 20, side: true, cue: 'Léger et vif, change de sens.' },
+      { fig: 'm_genoux', name: '3 lignes droites progressives', sec: 75, cue: 'Après 5-10 min de footing : 3 × 15 s en accélérant jusqu\'à 85-90 % de ta vitesse, retour en marchant. Relâché, pas en sprint.' },
     ],
   },
   retour: {
