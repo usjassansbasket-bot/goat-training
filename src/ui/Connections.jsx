@@ -22,16 +22,19 @@ export function syncMessage(c) {
   if (c.added) parts.push(`${c.added} nouvelle${c.added > 1 ? 's' : ''} sortie${c.added > 1 ? 's' : ''}`);
   if (c.merged) parts.push(`${c.merged} séance${c.merged > 1 ? 's' : ''} complétée${c.merged > 1 ? 's' : ''}`);
   if (c.updated) parts.push(`${c.updated} mise${c.updated > 1 ? 's' : ''} à jour`);
-  const txt = parts.length ? parts.join(', ') : 'Rien de nouveau';
+  let txt = parts.length ? parts.join(', ') : 'Rien de nouveau';
+  if (!parts.length && c.found === 0) txt = 'Aucune sortie sur intervals.icu ces 60 derniers jours : vérifie que Garmin y est bien relié';
+  else if (!parts.length && c.fromStrava && c.fromStrava === c.found) txt = `${c.found} sortie${c.found > 1 ? 's' : ''} sur intervals.icu, mais venues de Strava (sans données). Relie Garmin directement dans intervals.icu`;
   return c.remaining ? `${txt}. Encore ${c.remaining} à récupérer : relance dans 15 minutes.` : txt;
 }
 
 // Lancée à l'ouverture de l'appli (au plus une fois par heure) et par le bouton : intervals.icu puis Strava.
 export async function runStravaSync({ sessions, prefs, profile, onProgress }) {
   const base = { hr: hrSettings(prefs, sessions), sex: profile?.answers?.sexe, save: (s) => store.save('sessions', s), onProgress };
-  const total = { added: 0, merged: 0, updated: 0, remaining: 0 };
+  const total = { added: 0, merged: 0, updated: 0, remaining: 0, found: 0, fromStrava: 0 };
   let current = sessions;
-  const add = (c) => { for (const k of Object.keys(total)) total[k] += c[k] || 0; };
+  const add = (c) => { for (const k of Object.keys(total)) if (total[k] != null) total[k] += c[k] || 0; };
+  if (!intervalsConnected()) total.found = null;
   if (intervalsConnected()) {
     add(await syncIntervals({ ...base, sessions: current }));
     current = await store.list('sessions');

@@ -92,16 +92,17 @@ export function disconnectIntervals() {
  * Synchro : nouvelles sorties depuis la dernière fois (30 jours la 1re fois), fusionnées puis enregistrées.
  * Renvoie { added, merged, updated, remaining }.
  */
-export async function syncIntervals({ sessions, hr, sex, save, onProgress, max = 20, days = 30, today = toISODate(new Date()) }) {
+export async function syncIntervals({ sessions, hr, sex, save, onProgress, max = 20, days = 60, today = toISODate(new Date()) }) {
   const st = intervalsState();
   if (!st?.key) throw new Error('intervals.icu n\'est pas connecté.');
-  const oldest = st.last_day ? addDays(st.last_day, -2) : addDays(today, -days);
-  const list = ((await call('activities', { oldest, newest: today })) || []).filter(usable);
+  // Fenêtre glissante (la liste est légère) : rattrape aussi les sorties qu'intervals.icu reçoit en retard.
+  const oldest = addDays(today, -days);
+  const all = (await call('activities', { oldest, newest: today })) || [];
+  const list = all.filter(usable);
   const known = new Set(sessions.filter((s) => s.intervals_id && s.analysis).map((s) => String(s.intervals_id)));
   const todo = list.filter((a) => !known.has(String(a.id))).sort((x, y) => (x.start_date_local < y.start_date_local ? -1 : 1));
-  const count = { added: 0, merged: 0, updated: 0, remaining: Math.max(0, todo.length - max) };
+  const count = { added: 0, merged: 0, updated: 0, remaining: Math.max(0, todo.length - max), found: all.length, fromStrava: all.length - list.length };
   let current = [...sessions];
-  let lastDay = st.last_day || oldest;
   for (const [i, a] of todo.slice(0, max).entries()) {
     onProgress?.(i + 1, Math.min(max, todo.length));
     let streams = null;
@@ -112,8 +113,7 @@ export async function syncIntervals({ sessions, hr, sex, save, onProgress, max =
     const saved = await save(r.session);
     current = [...current.filter((s) => s.id !== saved.id), saved];
     count[r.kind === 'nouvelle' ? 'added' : r.kind === 'fusion' ? 'merged' : 'updated'] += 1;
-    if (inc.date > lastDay) lastDay = inc.date;
   }
-  saveState({ last_day: count.remaining ? lastDay : today, synced_at: Date.now() });
+  saveState({ synced_at: Date.now() });
   return count;
 }
