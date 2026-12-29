@@ -28,6 +28,7 @@ export const WORKOUT_TYPES = {
   sortie_longue: 'Sortie longue',
   competition: 'Course',
   renfo: 'Renforcement',
+  rando: 'Randonnée',
 };
 
 // Séances de renfo proposées dans le programme : modèles de départ de l'onglet Renfo, en rotation.
@@ -58,7 +59,7 @@ export function renfoDays(runDays, long, hard, count, blocked = new Set()) {
 
 const BASE_MIN = { '0-10': 70, '10-25': 130, '25-50': 220, '50+': 330 };
 const LEVEL_CAP = [200, 320, 460, 620];
-const EFFORT = { footing: 3, sortie_longue: 5, fractionne: 8, seuil: 7, cotes: 8, competition: 9, renfo: 4 };
+const EFFORT = { footing: 3, sortie_longue: 5, fractionne: 8, seuil: 7, cotes: 8, competition: 9, renfo: 4, rando: 3 };
 
 const round5 = (n) => Math.max(10, Math.round(n / 5) * 5);
 const pace = (paces, key) => (paces && paces[key] ? formatPace(paces[key]) : '');
@@ -172,6 +173,7 @@ const WHY = {
   sortie_longue: 'La sortie longue habitue le corps à durer. Reste tranquille, c\'est la durée qui compte.',
   competition: 'Le jour J ! Pars prudemment et accélère si tout va bien.',
   renfo: 'Le renforcement rend la foulée plus solide et protège des blessures les plus courantes (tendons, genoux, hanches).',
+  rando: 'Marcher longtemps construit de l\'endurance et habitue les jambes au relief, avec bien moins de chocs que la course.',
 };
 
 export function makeWorkout({ date, subtype, duration, details, why, week, phase, template }) {
@@ -371,13 +373,14 @@ export function programStatus(program, sessions, today) {
   const byWorkout = new Map();
   const runsByDay = new Map();
   const renfoByDay = new Map();
+  const otherByDay = new Map();
   for (const s of sessions) {
     if (s.workout_id && ids.has(s.workout_id)) { byWorkout.set(s.workout_id, s); continue; }
-    const map = s.sport === 'course' ? runsByDay : s.sport === 'muscu' ? renfoByDay : null;
+    const map = s.sport === 'course' ? runsByDay : s.sport === 'muscu' ? renfoByDay : s.sport === 'autre' ? otherByDay : null;
     if (map && !map.has(s.date)) map.set(s.date, s);
   }
   const items = (program?.workouts || []).map((w) => {
-    const done = byWorkout.get(w.id) || (w.subtype === 'renfo' ? renfoByDay : runsByDay).get(w.date) || null;
+    const done = byWorkout.get(w.id) || (w.subtype === 'renfo' ? renfoByDay : w.subtype === 'rando' ? otherByDay : runsByDay).get(w.date) || null;
     const state = done ? 'faite' : w.skipped ? 'sautee' : w.date < today ? 'manquee' : w.date === today ? 'aujourdhui' : 'a_venir';
     return { ...w, state, session: done };
   });

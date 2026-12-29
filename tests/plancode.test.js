@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { programFromCode } from '../src/lib/plancode.js';
 import { watchPayload } from '../src/lib/watch.js';
+import { weekDays } from '../src/lib/hybrid.js';
 import { programStatus } from '../src/lib/program.js';
 
 const encode = (j) => `GOAT1.${btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(j))))}`;
@@ -27,6 +28,17 @@ describe('Programme collé', () => {
     expect(blocs).toContain('3x');
     expect(blocs).toContain('6:00-6:10/km');
     expect(watchPayload({ ...p.workouts[0], easy: undefined }, paces).description).toContain('4:50-5:20/km');
+  });
+
+  it('compte la rando comme un autre sport : jamais validée par une course, ni envoyée à la montre', () => {
+    const p = programFromCode(encode({ ...plan, w: [[6, 7, 90, 0]] }));
+    const [w] = p.workouts;
+    expect([w.date, w.subtype, w.easy]).toEqual(['2027-01-10', 'rando', undefined]);
+    expect(watchPayload(w)).toBeNull();
+    const at = (sport) => programStatus(p, [{ id: 's', sport, date: w.date, duration_min: 90 }], '2027-01-11').items[0].state;
+    expect([at('course'), at('autre')]).toEqual(['manquee', 'faite']);
+    const [item] = weekDays({ program: p, sessions: [], monday: '2027-01-04', today: '2027-01-04' })[6].items;
+    expect([item.kind, item.title]).toEqual(['autre', 'Randonnée']);
   });
 
   it('refuse un code coupé ou des valeurs impossibles', () => {

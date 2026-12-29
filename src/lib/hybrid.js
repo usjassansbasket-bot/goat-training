@@ -104,7 +104,7 @@ export function weekDays({ program, profile, sessions, monday, today, planning =
   for (const w of status?.items || []) {
     if (w.date < monday || w.date > end || w.state === 'sautee') continue;
     if (w.session) used.add(w.session.id);
-    const kind = w.subtype === 'renfo' ? 'muscu' : 'course';
+    const kind = w.subtype === 'renfo' ? 'muscu' : w.subtype === 'rando' ? 'autre' : 'course';
     at(w.date).items.push({
       key: w.id, kind, source: 'programme', date: w.date, workout: w, session: w.session, state: w.state, time: w.time || sessionTime(w.session),
       title: WORKOUT_TYPES[w.subtype] || w.subtype, subtype: w.subtype, duration: w.duration_min || 0, effort: w.effort || 5, details: w.details,

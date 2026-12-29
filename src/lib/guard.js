@@ -245,6 +245,8 @@ export function explainWorkout(item, { program = null, adapted = null, guard = n
       why = near(addDays(w.date, -1)) || near(addDays(w.date, 1)) ? 'Entre deux séances plus dures : récupérer en bougeant, sans fatigue en plus.' : 'Un jour calme pour faire du volume sans t\'user.';
     } else if (w.subtype === 'renfo') {
       why = 'Loin de la veille de tes séances clés, pour ne pas les arriver avec des jambes lourdes.';
+    } else if (w.subtype === 'rando') {
+      why = 'Un jour sans course : tu travailles l\'endurance en marchant, sans choc.';
     }
     if (why) out.push({ title: 'Pourquoi ce jour-là', text: why });
   }

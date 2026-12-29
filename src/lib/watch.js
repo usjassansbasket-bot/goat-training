@@ -135,7 +135,7 @@ function runWalkToIcu(details, paces) {
 export function watchPayload(x, profilePaces = null) {
   // Un programme sur mesure porte sa propre allure facile : elle passe avant celle du profil.
   const paces = x?.easy ? { ...profilePaces, facile: x.easy } : profilePaces;
-  if (!x?.date || (x.sport && x.sport !== 'course') || ['renfo', 'competition'].includes(x.subtype)) return null;
+  if (!x?.date || (x.sport && x.sport !== 'course') || ['renfo', 'rando', 'competition'].includes(x.subtype)) return null;
   // Même identifiant à chaque envoi : renvoyer ou déplacer une séance la met à jour au lieu de la doubler.
   // threshold : allure seuil (s/km), dont intervals.icu a besoin pour transmettre les allures à la montre.
   const extra = { ...(x.id ? { uid: `goat-${x.id}` } : {}), ...(paces?.seuil ? { threshold: Math.round(paces.seuil) } : {}) };

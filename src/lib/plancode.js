@@ -5,7 +5,7 @@ import { makeWorkout, withIds, TARGETS, RENFO_ROTATION } from './program.js';
 import { addDays, startOfWeek } from './dates.js';
 
 const PREFIX = 'GOAT1.';
-export const CODE_TYPES = ['footing', 'sortie_longue', 'seuil', 'cotes', 'competition', 'renfo', 'fractionne'];
+export const CODE_TYPES = ['footing', 'sortie_longue', 'seuil', 'cotes', 'competition', 'renfo', 'fractionne', 'rando'];
 const PHASE = { b: 'base', d: 'developpement', r: 'recup', a: 'affutage', c: 'course' };
 const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const isDate = (v) => /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v));
@@ -37,7 +37,7 @@ export function programFromCode(code) {
     return {
       ...makeWorkout({ date: addDays(j.s, day), subtype, duration: min, details: text(j.d[detail], 500), week, phase: phases[week],
         template: subtype === 'renfo' ? RENFO_ROTATION[tpl]?.starter : undefined }),
-      ...(easy && subtype !== 'renfo' && subtype !== 'competition' ? { easy } : {}),
+      ...(easy && !['renfo', 'rando', 'competition'].includes(subtype) ? { easy } : {}),
     };
   });
   const hasRace = isDate(j.r?.d);

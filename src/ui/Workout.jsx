@@ -41,6 +41,7 @@ export function sessionFromWorkout(w) {
       exercises: (tpl?.exercises || []).map((x) => ({ exercise_id: x.exercise_id, name: EXERCISE_BY_ID[x.exercise_id]?.name || '', sets: x.sets.map((s) => ({ ...s })) })),
     };
   }
+  if (w.subtype === 'rando') return { ...emptySession('autre', w.date), workout_id: w.id, duration_min: w.duration_min || '', effort: w.effort || 3, note: 'Randonnée' };
   return { ...emptySession('course', w.date), workout_id: w.id, subtype: w.subtype, duration_min: w.duration_min || '', effort: w.effort || 5, note: w.details || '' };
 }
 
