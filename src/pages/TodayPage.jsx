@@ -40,6 +40,7 @@ import { WorkoutDialog, sessionFromWorkout } from '../ui/Workout.jsx';
 import { buildRenfo, FOCUS, focusRotation, ROUTINES, routineSeconds } from '../lib/renfo.js';
 import { MobilityPlayer } from '../ui/MobilityPlayer.jsx';
 import { PlanDialog } from '../ui/PlanDialog.jsx';
+import { TodayKitchenCard } from './KitchenPage.jsx';
 import { showToast } from '../ui/Toast.jsx';
 import { upsertPlan } from '../lib/planning.js';
 import { weekDays, otherSportName } from '../lib/hybrid.js';
@@ -65,7 +66,7 @@ const GRAD = {
   race: 'radial-gradient(130% 100% at 100% 0%, #ff9bb8 0%, #f0507f 45%, #8a1840 100%)',
 };
 
-export function TodayPage({ sessions, goals, features, profile, program, templates, sports, prefs, setPrefs, onOpenProfile, go, gear, saveGear, wallImage, isSimple = false, planning = null, savePlanning = null, saveProgram = null }) {
+export function TodayPage({ sessions, goals, features, profile, program, templates, sports, prefs, setPrefs, onOpenProfile, go, gear, saveGear, wallImage, isSimple = false, planning = null, savePlanning = null, saveProgram = null, kitchen = null }) {
   const t = todayFn();
   const monday = startOfWeek(t);
   const [log, setLog] = useState(null);
@@ -357,6 +358,8 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
           </div>
         </VStack>
       </Card></div>
+
+      {features.cuisine !== false && <TodayKitchenCard days={days} today={t} kitchen={kitchen} onOpen={() => go('cuisine')} />}
 
       <FabMenu actions={fab} />
       <SessionForm isOpen={Boolean(log)} initial={log} sessions={sessions} onClose={() => setLog(null)} sports={sports} />

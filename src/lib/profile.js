@@ -251,6 +251,7 @@ export const FEATURES = [
   { id: 'autre', label: 'Autre sport', text: 'Noter un autre sport (vélo, natation, foot…) et ses créneaux fixes.' },
   { id: 'matos', label: 'Mon matos', text: 'Usure des chaussures et parcours favoris.' },
   { id: 'garmin', label: 'Import Garmin', text: 'Importer tes activités depuis un export Garmin Connect.' },
+  { id: 'cuisine', label: 'Cuisine', text: 'Menu du jour selon tes séances, assiette à ajuster, recettes et liste de courses.' },
   { id: 'ressources', label: 'Apprendre', text: 'Vidéos, PDF et articles choisis, guide de l\'appli et lexique.' },
 ];
 
@@ -281,6 +282,7 @@ export function recommendedFeatures(a, level = computeLevel(a)) {
     autre: sports.includes('autre'),
     garmin: (a.materiel || []).includes('garmin'),
     matos: true,
+    cuisine: true,
     ressources: true,
   };
   if (a.affichage === 'simple') return { ...applyMode(base, 'simple'), conseils: true };

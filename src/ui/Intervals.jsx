@@ -12,6 +12,8 @@ import { DateInput } from '@astryxdesign/core/DateInput';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Plus, Trash2, Timer, Pencil, CalendarPlus, Repeat } from 'lucide-react';
 import { Chips } from './Chips.jsx';
+import { SendToWatch } from './SendToWatch.jsx';
+import { intervalToIcu } from '../lib/watch.js';
 import {
   PRESETS, PACE_KEYS, REST_KINDS, SUBTYPES, emptyInterval, emptyBlock, describeInterval, estimateInterval, intervalErrors, upsertInterval, removeInterval,
 } from '../lib/intervals.js';
@@ -98,6 +100,7 @@ function Schedule({ w, paces, onPlan, onReplace, quality, onBack }) {
       <DateInput label="Le" value={date} onChange={(v) => v && setDate(v)} weekStartsOn="mon" />
       <Button label="Prévoir ce jour-là" variant="primary" icon={<Icon icon={CalendarPlus} />}
         onClick={() => onPlan({ id: newId(), date, time: null, sport: 'course', subtype: w.subtype, duration: est.minutes, details: `${w.name} : ${describeInterval(w, paces)}` })} />
+      <SendToWatch name={w.name || SUBTYPES[w.subtype]} date={date} description={intervalToIcu(w, paces)} />
       {quality.length > 0 && (
         <VStack gap={2}>
           <Text weight="semibold">Ou remplacer une séance du programme</Text>

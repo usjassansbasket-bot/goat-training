@@ -1,4 +1,4 @@
-// v5
+// v6
 // Relais intervals.icu pour GOAT Training (fonction Supabase, Deno).
 // intervals.icu reçoit tes sorties Garmin directement (gratuit). Ce relais évite les blocages du navigateur (CORS).
 // Il ne stocke rien : la clé de l'utilisateur, gardée sur son téléphone, est transmise à chaque appel.
@@ -33,7 +33,17 @@ Deno.serve(async (req) => {
   const day = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : null);
 
   let path: string;
-  if (p.action === 'athlete') path = `/athlete/${athlete}`;
+  let init: RequestInit = {};
+  if (p.action === 'event') {
+    // Séance construite dans l'appli → calendrier intervals.icu (puis la montre, si l'envoi des séances prévues est activé).
+    const date = day(p.date);
+    const name = typeof p.name === 'string' ? p.name.slice(0, 80) : '';
+    const description = typeof p.description === 'string' ? p.description.slice(0, 4000) : '';
+    const type = ['Run', 'WeightTraining', 'Workout'].includes(String(p.type)) ? String(p.type) : 'Run';
+    if (!date || !name || !description) return json({ error: 'Séance incomplète.' }, 400, headers);
+    path = `/athlete/${athlete}/events`;
+    init = { method: 'POST', body: JSON.stringify({ category: 'WORKOUT', start_date_local: `${date}T00:00:00`, name, description, type }) };
+  } else if (p.action === 'athlete') path = `/athlete/${athlete}`;
   else if (p.action === 'activities') {
     const oldest = day(p.oldest);
     if (!oldest) return json({ error: 'Date de départ invalide.' }, 400, headers);
@@ -43,7 +53,7 @@ Deno.serve(async (req) => {
     path = `/activity/${p.id}/streams?types=${STREAMS}`;
   } else return json({ error: 'Action inconnue.' }, 400, headers);
 
-  const r = await fetch(API + path, { headers: { Authorization: `Basic ${btoa(`API_KEY:${key}`)}`, Accept: 'application/json' } });
+  const r = await fetch(API + path, { ...init, headers: { Authorization: `Basic ${btoa(`API_KEY:${key}`)}`, Accept: 'application/json', 'Content-Type': 'application/json' } });
   const data = await r.json().catch(() => null);
   if (!r.ok) {
     const msg = r.status === 401 || r.status === 403 ? 'Clé intervals.icu refusée : recopie-la depuis Settings → Developer Settings.'

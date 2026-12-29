@@ -17,6 +17,9 @@ import { emptySession } from '../lib/sessions.js';
 import { STARTER_TEMPLATES, EXERCISE_BY_ID } from '../lib/exercises.js';
 import { formatDay, formatDuration } from '../lib/dates.js';
 import { explainWorkout } from '../lib/guard.js';
+import { SendToWatch } from './SendToWatch.jsx';
+import { workoutToIcu } from '../lib/watch.js';
+import { useSetting } from './hooks.js';
 import { FuelButton } from './Coach.jsx';
 
 export const STATE_LABELS = { faite: 'Faite', manquee: 'Pas faite', aujourdhui: 'Aujourd\'hui', a_venir: 'À venir' };
@@ -60,6 +63,7 @@ export function WorkoutRow({ w, onClick, hasDate = true }) {
 
 export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave, onRemove, isReadOnly = false, moveDays = null, isEditing = false, program = null, adapted = null, guard = null, cycle = null, extra = null }) {
   const [edit, setEdit] = useState(null);
+  const [profile] = useSetting('profile');
   useEffect(() => setEdit(isEditing && workout ? { ...workout } : null), [workout, isEditing]);
   if (!workout) return null;
   const w = workout;
@@ -103,6 +107,9 @@ export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave
             )}
             {extra}
             <FuelButton title={workoutTitle(w)} minutes={w.duration_min} subtype={w.subtype} />
+            {w.state !== 'faite' && w.subtype !== 'renfo' && w.subtype !== 'competition' && (
+              <SendToWatch name={workoutTitle(w)} date={w.date} description={`${w.details ? `${w.details}\n\n` : ''}${workoutToIcu(w, profile?.paces)}`} />
+            )}
             {w.subtype !== 'competition' && <Text type="supporting" color="secondary">{`Effort visé : ${w.effort}/10`}</Text>}
             <VStack gap={2}>
               {w.state !== 'faite' && w.subtype !== 'competition' && (

@@ -14,7 +14,7 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import * as store from '../lib/store.js';
-import { ChevronDown, Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap, Footprints, Watch, CloudSun, LayoutGrid, Moon } from 'lucide-react';
+import { ChevronDown, Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap, UtensilsCrossed, Footprints, Watch, CloudSun, LayoutGrid, Moon } from 'lucide-react';
 import { DateInput } from '@astryxdesign/core/DateInput';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { cyclePhase } from '../lib/guard.js';
@@ -352,7 +352,7 @@ function GearTile({ gear, sessions, onOpen }) {
   );
 }
 
-export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImage, profile, features = {}, onToggleFeature, onOpenProfile, onOpenLearn, gear, saveGear, onOpenGear, uiMode = 'complet', setUiMode }) {
+export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImage, profile, features = {}, onToggleFeature, onOpenProfile, onOpenLearn, gear, saveGear, onOpenGear, onOpenKitchen, uiMode = 'complet', setUiMode }) {
   const [importing, setImporting] = useState(false);
   const [more, setMore] = useState(false);
   return (
@@ -362,6 +362,12 @@ export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImag
       <ConnectionsTile sessions={sessions} prefs={prefs} setPrefs={setPrefs} profile={profile} onImport={() => setImporting(true)} />
       {features.matos !== false && <GearTile gear={gear} sessions={sessions} onOpen={onOpenGear} />}
       {importing && <ImportActivity gear={gear} saveGear={saveGear} sessions={sessions} prefs={prefs} profile={profile} onClose={() => setImporting(false)} />}
+      {onOpenKitchen && (
+        <Tile icon={UtensilsCrossed} title="Cuisine">
+          <Text color="secondary">Ton menu du jour selon tes séances, l'assiette à ajuster avec ce que tu as, tes recettes et la liste de courses.</Text>
+          <HStack><Button label="Ouvrir" onClick={onOpenKitchen} /></HStack>
+        </Tile>
+      )}
       {onOpenLearn && (
         <Tile icon={GraduationCap} title="Apprendre">
           <Text color="secondary">Les questions fréquentes (douleurs, entraînement, récup), le mode d'emploi, le lexique et des ressources d'autres auteurs.</Text>

@@ -117,3 +117,8 @@ export async function syncIntervals({ sessions, hr, sex, save, onProgress, max =
   saveState({ synced_at: Date.now() });
   return count;
 }
+
+// Envoie une séance au calendrier intervals.icu (qui la transmet à la montre Garmin si l'option est cochée là-bas).
+export async function pushWorkout({ name, date, description, type = 'Run' }) {
+  return call('event', { name, date, description, type });
+}
