@@ -98,3 +98,54 @@ export function needsFuel(item, temp = null) {
   if (item.isRace || item.subtype === 'competition') return true;
   return d >= 75 || (d >= 50 && temp != null && temp >= 25);
 }
+
+// Durée prévue d'une course (minutes) d'après le niveau, sinon 6 min/km.
+export function raceMinutes(goal, profile) {
+  const km = Number(goal?.distance_km) || 10;
+  const p = profile?.paces?.predictions;
+  const ref = km <= 6 ? ['5k', 5] : km <= 12 ? ['10k', 10] : km <= 25 ? ['semi', 21.1] : ['marathon', 42.2];
+  const perKm = p ? p[ref[0]] / ref[1] / 60 : 6; // min/km
+  // 100 m de dénivelé positif ≈ 1 km de plus à courir.
+  return Math.round(perKm * (km + (Number(goal?.elevation_m) || 0) / 100));
+}
+
+/**
+ * Prochaines sorties où prévoir des ravitos : séances longues des jours donnés (weekDays) et prochaine course.
+ * Renvoie [{ key, date, title, minutes, intensity, isRace }], dans l'ordre des dates.
+ */
+export function upcomingFuel({ days = [], goals = [], profile = null, today }) {
+  const race = goals.filter((g) => g.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const out = race ? [{ key: `g-${race.id}`, date: race.date, title: race.name, minutes: raceMinutes(race, profile), intensity: 'course', isRace: true }] : [];
+  for (const d of days) {
+    if (d.date < today) continue;
+    for (const it of d.items) {
+      if (it.kind !== 'course' || it.state === 'faite' || it.state === 'sautee' || !needsFuel(it)) continue;
+      if (it.isRace && (d.date === race?.date || !it.duration)) continue;
+      out.push({ key: it.key, date: d.date, title: it.title, minutes: it.duration, intensity: it.isRace ? 'course' : it.isQuality ? 'soutenu' : 'facile', isRace: Boolean(it.isRace) });
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// Ce qu'il faut acheter, par prise ou par bidon.
+const BUY = {
+  gel: [['Gels énergétiques', 'Épicerie', 1, 'gel', 2]],
+  gel_sel: [['Gels avec sodium', 'Épicerie', 1, 'gel', 2.5]],
+  boisson: [['Boisson d\'effort (poudre)', 'Épicerie', 1, 'dose', 1]],
+  pate: [['Pâtes de fruits d\'effort', 'Épicerie', 1, 'pâte', 1.5]],
+  gel_maison: [['Miel', 'Épicerie', 40, 'g', 0.4]],
+  boisson_maison: [['Sucre', 'Placard', 30, 'g', 0.05], ['Citron', 'Fruits & légumes', 0.5, 'pièce', 0.2]],
+  dattes: [['Dattes', 'Fruits & légumes', 2, 'datte', 0.5]],
+  compote: [['Compotes à boire', 'Épicerie', 1, 'gourde', 0.4]],
+  banane: [['Bananes', 'Fruits & légumes', 1, 'pièce', 0.25]],
+};
+export function fuelShopping(plan) {
+  const map = new Map();
+  for (const { food, count } of plan.list) {
+    for (const [name, rayon, qty, unit, price] of BUY[food.key] || []) {
+      const cur = map.get(name) || { name, rayon, qty: 0, unit, price: 0 };
+      map.set(name, { ...cur, qty: cur.qty + qty * count, price: Math.round((cur.price + price * count) * 100) / 100 });
+    }
+  }
+  return [...map.values()];
+}

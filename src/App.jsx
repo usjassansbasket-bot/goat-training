@@ -138,7 +138,7 @@ export function App() {
 
   const go = (v, sub) => {
     if (EXTRA_PAGES[v] && !EXTRA_PAGES[current]) setBackTo(current);
-    if (v === 'progres') setSection(sub || null);
+    if (v === 'progres' || v === 'cuisine') setSection(sub || null);
     setTab(v);
     history.replaceState(null, '', `#${v}`);
     scroller.current?.scrollTo?.(0, 0);
@@ -204,7 +204,7 @@ export function App() {
       saveProfile={saveProfile} planning={planning} savePlanning={savePlanning} />;
     else if (current === 'renfo') page = <RenfoPage sessions={sessions} goals={goals} templates={templates} prefs={prefs} setPrefs={setPrefs} profile={profile}
       program={program} saveProgram={saveProgram} features={features} sports={sportsOn} planning={planning} />;
-    else if (current === 'cuisine') page = <KitchenPage kitchen={kitchen} saveKitchen={saveKitchen} program={program} profile={profile} sessions={sessions} planning={planning} features={features} onBack={back} />;
+    else if (current === 'cuisine') page = <KitchenPage key={section || 'k'} initialTab={section === 'ravitos' ? 'ravitos' : 'jour'} goals={goals} kitchen={kitchen} saveKitchen={saveKitchen} program={program} profile={profile} sessions={sessions} planning={planning} features={features} onBack={back} />;
     else if (current === 'athletes') page = <CoachPage onBack={() => go('moi')} />;
     else if (current === 'apprendre') page = <LearnPage profile={profile} mine={mine} saveMine={saveMine} onBack={back} />;
     else page = <SettingsPage prefs={prefs} setPrefs={setPrefs} sessions={sessions} wallImage={wallImage} setWallImage={setWallImage}

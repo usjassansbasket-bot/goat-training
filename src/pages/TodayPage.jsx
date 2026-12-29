@@ -41,7 +41,7 @@ import { WorkoutDialog, sessionFromWorkout } from '../ui/Workout.jsx';
 import { buildRenfo, FOCUS, focusRotation, ROUTINES, routineSeconds } from '../lib/renfo.js';
 import { MobilityPlayer } from '../ui/MobilityPlayer.jsx';
 import { PlanDialog } from '../ui/PlanDialog.jsx';
-import { TodayKitchenCard } from './KitchenPage.jsx';
+import { TodayKitchenCard, TodayFuelRow } from './KitchenPage.jsx';
 import { showToast } from '../ui/Toast.jsx';
 import { upsertPlan } from '../lib/planning.js';
 import { weekDays, otherSportName } from '../lib/hybrid.js';
@@ -85,6 +85,8 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
   const [pausing, setPausing] = useState(false);
   const [fuel, setFuel] = useState(null);
   const days = useMemo(() => weekDays({ program: features.programme ? program : null, profile, sessions, monday, today: t, planning }), [program, profile, sessions, monday, t, features.programme, planning]);
+  // La semaine suivante aussi, pour prévenir le samedi d'une sortie longue du lundi.
+  const fuelDays = useMemo(() => [...days, ...weekDays({ program: features.programme ? program : null, profile, sessions, monday: addDays(monday, 7), today: t, planning })], [days]); // eslint-disable-line react-hooks/exhaustive-deps
   const todayItems = days.find((d) => d.date === t).items;
   const tomorrow = useMemo(() => {
     const d = addDays(t, 1);
@@ -369,7 +371,9 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
         </VStack>
       </Card></div>
 
-      {features.cuisine !== false && <TodayKitchenCard days={days} today={t} kitchen={kitchen} onOpen={() => go('cuisine')} />}
+      {features.cuisine !== false && <TodayKitchenCard days={days} today={t} kitchen={kitchen} onOpen={() => go('cuisine')}>
+        <TodayFuelRow days={fuelDays} goals={goals} profile={profile} today={t} onOpen={() => go('cuisine', 'ravitos')} />
+      </TodayKitchenCard>}
 
       <FabMenu actions={fab} />
       <SessionForm isOpen={Boolean(log)} initial={log} sessions={sessions} onClose={() => setLog(null)} sports={sports} />

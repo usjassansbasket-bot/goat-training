@@ -11,13 +11,16 @@ import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { ChevronLeft, Shuffle, Plus, BookOpen, ShoppingCart, Copy, RotateCcw, Check, X, IceCream, Clock, Flame, Beef, Package, UtensilsCrossed } from 'lucide-react';
+import { ChevronLeft, Shuffle, Plus, BookOpen, ShoppingCart, Copy, RotateCcw, Check, X, IceCream, Clock, Flame, Beef, Package, UtensilsCrossed, Flag, Footprints, Timer, FlaskConical, Zap } from 'lucide-react';
 import { Tile, TileGroup } from '../ui/Tile.jsx';
 import { Plate, PlateLegend } from '../ui/Plate.jsx';
 import { Chips } from '../ui/Chips.jsx';
 import { showToast } from '../ui/Toast.jsx';
+import { FuelDialog, FuelRecipe } from '../ui/Coach.jsx';
+import { Bottle, FoodArt } from '../ui/FuelArt.jsx';
+import { fuelPlan, fuelShopping, upcomingFuel, RECIPES as FUEL_RECIPES } from '../lib/fuel.js';
 import { weekDays } from '../lib/hybrid.js';
-import { addDays, startOfWeek, today as todayFn } from '../lib/dates.js';
+import { addDays, diffDays, formatDay, formatDuration, startOfWeek, today as todayFn } from '../lib/dates.js';
 import {
   CATS, RECIPES, PRODUCTS, RAYONS, DESSERTS, LEVELS, MEALS, BATCHES, food, recipe, dayContext, dayMenu, dayTotals, dayTargets,
   shoppingList, groupByRayon, listText, searchRecipes, candidates,
@@ -28,10 +31,10 @@ const LEVEL_COLOR = { repos: '#7AA7E0', leger: '#4CAF6A', modere: '#E8A23A', dur
 const euro = (v) => `${v.toFixed(2).replace('.', ',')} €`;
 const EMPTY = { days: {}, batch: {}, list: { checked: {}, extra: [], recipes: [], span: 7 }, pantry: [] };
 
-export function KitchenPage({ kitchen, saveKitchen, program, profile, sessions, planning, features, onBack }) {
+export function KitchenPage({ kitchen, saveKitchen, program, profile, sessions, planning, features, onBack, goals = [], initialTab = 'jour' }) {
   const k = { ...EMPTY, ...(kitchen || {}), list: { ...EMPTY.list, ...(kitchen?.list || {}) } };
   const t = todayFn();
-  const [tab, setTab] = useState('jour');
+  const [tab, setTab] = useState(initialTab);
   const [date, setDate] = useState(t);
   const [open, setOpen] = useState(null);
   const save = (patch) => saveKitchen({ ...k, ...patch });
@@ -75,6 +78,7 @@ export function KitchenPage({ kitchen, saveKitchen, program, profile, sessions, 
       <SegmentedControl value={tab} onChange={setTab} layout="fill">
         <SegmentedControlItem value="jour" label="Assiette" />
         <SegmentedControlItem value="recettes" label="Recettes" />
+        <SegmentedControlItem value="ravitos" label="Ravitos" />
         <SegmentedControlItem value="courses" label="Courses" />
       </SegmentedControl>
 
@@ -110,6 +114,17 @@ export function KitchenPage({ kitchen, saveKitchen, program, profile, sessions, 
       )}
 
       {tab === 'recettes' && <RecipesTab onOpen={(id) => setOpen({ kind: 'recipe', id })} />}
+
+      {tab === 'ravitos' && (
+        <FuelTab items={upcomingFuel({ days, goals, profile, today: t })} t={t} onList={(key, p) => {
+          // Même sortie ajoutée deux fois : on remplace, on ne double pas.
+          const buy = fuelShopping(p).map((x) => ({ ...x, fuel: key }));
+          const names = new Set(buy.map((x) => x.name));
+          const checked = Object.fromEntries(Object.entries(k.list.checked || {}).filter(([n]) => !names.has(n)));
+          save({ pantry: k.pantry.filter((n) => !names.has(n)), list: { ...k.list, checked, extra: [...k.list.extra.filter((e) => e.fuel !== key), ...buy] } });
+          showToast({ text: 'Ravitos ajoutés à ta liste de courses' });
+        }} />
+      )}
 
       {tab === 'courses' && (
         <ShoppingTab k={k} save={save} menuFor={menuFor} batchFor={batchFor} t={t} onAddProduct={() => setOpen({ kind: 'product' })} onOpenRecipe={(id) => setOpen({ kind: 'recipe', id })} />
@@ -542,8 +557,75 @@ function ShoppingTab({ k, save, menuFor, batchFor, t, onAddProduct, onOpenRecipe
   );
 }
 
+// ---------- Ravitos ----------
+
+const when = (date, t) => { const n = diffDays(t, date); return n === 0 ? 'Aujourd\'hui' : n === 1 ? 'Demain' : formatDay(date); };
+const fuelNote = (it, t) => {
+  const p = fuelPlan(it);
+  const n = p.schedule.length;
+  return [when(it.date, t), `${it.isRace ? '≈ ' : ''}${formatDuration(it.minutes)}`, n ? `${n} prise${n > 1 ? 's' : ''}` : 'eau'].join(' · ');
+};
+
+function FuelTab({ items, t, onList }) {
+  const [open, setOpen] = useState(null);
+  const [minutes, setMinutes] = useState(90);
+  const [intensity, setIntensity] = useState('facile');
+  const next = items[0];
+  const plan = next && fuelPlan(next);
+  return (
+    <VStack gap={4}>
+      {next ? (
+        <Card padding={4}>
+          <VStack gap={3}>
+            <VStack gap={0.5}>
+              <Text type="supporting" color="secondary">{`${next.isRace ? 'Prochaine course' : 'Prochaine sortie longue'} · ${when(next.date, t)}`}</Text>
+              <Text weight="bold" size="xl">{`${next.title} · ${next.isRace ? '≈ ' : ''}${formatDuration(next.minutes)}`}</Text>
+            </VStack>
+            <HStack gap={4} vAlign="end" wrap="wrap">
+              {plan.list.map((x) => (
+                <VStack key={x.food.key} gap={1} hAlign="center"><FoodArt art={x.food.art} h={56} /><Text size="sm" weight="semibold">{`× ${x.count}`}</Text></VStack>
+              ))}
+              {plan.bottles > 0 && !plan.sodium && <VStack gap={1} hAlign="center"><Bottle h={56} label="Gourde d'eau" /><Text size="sm" weight="semibold">{`× ${plan.bottles}`}</Text></VStack>}
+            </HStack>
+            <Text color="secondary">{plan.needed ? plan.summary : plan.drink}</Text>
+            <Button label="Voir quoi prendre et quand" variant="primary" onClick={() => setOpen(next)} />
+          </VStack>
+        </Card>
+      ) : <Text color="secondary">Aucune sortie longue ni course prévue pour l'instant. Tu peux quand même préparer une sortie ci-dessous.</Text>}
+
+      {items.length > 1 && (
+        <TileGroup>
+          {items.slice(1, 6).map((it) => <Tile key={it.key} icon={it.isRace ? Flag : Footprints} title={it.title} note={fuelNote(it, t)} onOpen={() => setOpen(it)} />)}
+        </TileGroup>
+      )}
+
+      <TileGroup defaultOpen={next ? null : 'Une autre sortie'}>
+        <Tile icon={Timer} title="Une autre sortie" note="Choisis la durée, je calcule">
+          <NumberInput label="Durée" units="min" value={minutes} min={20} max={900} step={10} onChange={(v) => setMinutes(v || 0)} />
+          <SegmentedControl value={intensity} onChange={setIntensity} layout="fill">
+            <SegmentedControlItem value="facile" label="Facile" />
+            <SegmentedControlItem value="soutenu" label="Soutenue" />
+            <SegmentedControlItem value="course" label="Course" />
+          </SegmentedControl>
+          <HStack><Button label="Voir mes ravitos" variant="primary" isDisabled={!(minutes >= 20)} onClick={() => setOpen({ key: 'libre', title: 'Ma sortie', minutes, intensity })} /></HStack>
+        </Tile>
+        <Tile icon={FlaskConical} title="Gel et boisson maison" note="2 recettes, moins de 0,50 € la dose">
+          {FUEL_RECIPES.map((r) => <FuelRecipe key={r.id} r={r} />)}
+        </Tile>
+      </TileGroup>
+      {open && <FuelDialog title={open.title} minutes={open.minutes} intensity={open.intensity} onClose={() => setOpen(null)} onList={(p) => onList(open.key, p)} />}
+    </VStack>
+  );
+}
+
+// Rappel de l'accueil : seulement quand une sortie longue ou une course arrive dans les 3 jours.
+export function TodayFuelRow({ days, goals, profile, today, onOpen }) {
+  const it = upcomingFuel({ days, goals, profile, today }).find((x) => diffDays(today, x.date) <= 3);
+  return it ? <Tile icon={Zap} title="Mes ravitos" note={`${it.title} · ${fuelNote(it, today)}`} onOpen={onOpen} /> : null;
+}
+
 // Carte de l'accueil : ce que l'appli propose aujourd'hui, en un coup d'œil.
-export function TodayKitchenCard({ days, today, kitchen, onOpen }) {
+export function TodayKitchenCard({ days, today, kitchen, onOpen, children }) {
   const k = { ...EMPTY, ...(kitchen || {}) };
   const ctx = dayContext(days, today);
   const dow = (new Date(`${today}T12:00`).getDay() + 6) % 7;
@@ -563,6 +645,6 @@ export function TodayKitchenCard({ days, today, kitchen, onOpen }) {
           <Text size="sm" weight="semibold" color="accent">Ouvrir la cuisine</Text>
         </VStack>
       </button>
-    </Tile></TileGroup>
+    </Tile>{children}</TileGroup>
   );
 }

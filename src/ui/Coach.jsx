@@ -16,7 +16,9 @@ import { RiskBody, RISK_COLOR, BodyShape, BODY_POINTS, Spot, VIEW_W, VIEW_H } fr
 import { estimateLevel, refreshPaces, CONFIDENCE } from '../lib/level.js';
 import { PAIN_PLAN, TREND_LABEL, painTrends } from '../lib/guard.js';
 import { PAUSE_REASONS, repriseSteps, cycleReview, nextCycle, programEnd, isCycleOver } from '../lib/pause.js';
-import { fuelPlan, needsFuel, RECIPES, BRAND_EXAMPLES } from '../lib/fuel.js';
+import { fuelPlan, fuelShopping, needsFuel, RECIPES, BRAND_EXAMPLES } from '../lib/fuel.js';
+
+export { raceMinutes } from '../lib/fuel.js';
 import { FoodArt, GelPack, Flask, Dates, Banana, Chew, Bottle, Ingredient } from './FuelArt.jsx';
 import { RACE_LABELS, formatTime, formatPace, buildProfile } from '../lib/profile.js';
 import { buildAutoProgram, TARGETS, PHASES } from '../lib/program.js';
@@ -554,7 +556,31 @@ function FuelTimeline({ p }) {
   );
 }
 
-export function FuelDialog({ title, minutes, intensity = 'facile', temp = null, onClose }) {
+// Recette maison illustrée (gel ou boisson).
+export function FuelRecipe({ r }) {
+  return (
+    <VStack gap={3} padding={3} style={{ borderRadius: 18, background: 'color-mix(in srgb, #f4b63f 12%, transparent)' }}>
+      <Text weight="semibold">{r.name}</Text>
+      <HStack gap={1} vAlign="center" wrap="wrap">
+        {r.ingredients.map(([k, lbl], i) => (
+          <HStack key={k} gap={1} vAlign="center">
+            {i > 0 && <span style={{ fontWeight: 900, opacity: 0.5 }}>+</span>}
+            <VStack gap={0.5} hAlign="center" style={{ width: 62 }}>
+              <Ingredient kind={k} />
+              <span style={{ fontSize: 10.5, textAlign: 'center', lineHeight: 1.15, opacity: 0.85 }}>{lbl}</span>
+            </VStack>
+          </HStack>
+        ))}
+        <span style={{ fontWeight: 900, opacity: 0.5 }}>=</span>
+        <FoodArt art={r.art} h={50} />
+      </HStack>
+      <Text size="sm" color="secondary">{r.how}</Text>
+    </VStack>
+  );
+}
+
+// onList(plan) : propose d'ajouter les ravitos à la liste de courses.
+export function FuelDialog({ title, minutes, intensity = 'facile', temp = null, onClose, onList = null }) {
   const [gamme, setGamme] = useState('commerce');
   const p = fuelPlan({ minutes, intensity, temp, gamme });
   const other = fuelPlan({ minutes, intensity, temp, gamme: gamme === 'commerce' ? 'maison' : 'commerce' });
@@ -624,6 +650,7 @@ export function FuelDialog({ title, minutes, intensity = 'facile', temp = null, 
             <HStack hAlign="between" vAlign="center">
               <Text size="sm" color="secondary">{p.drink}</Text>
             </HStack>
+            {onList && fuelShopping(p).length > 0 && <HStack><Button label="Ajouter à ma liste de courses" onClick={() => { onList(p); onClose(); }} /></HStack>}
           </VStack>
         )}
 
@@ -636,25 +663,7 @@ export function FuelDialog({ title, minutes, intensity = 'facile', temp = null, 
           </VStack>
         )}
 
-        {gamme === 'maison' && (p.needed || p.sodium > 0) && RECIPES.filter((r) => r.id === 'gel_maison' ? p.needed : p.sodium > 0 && p.bottles > 0).map((r) => (
-          <VStack key={r.id} gap={3} padding={3} style={{ borderRadius: 18, background: 'color-mix(in srgb, #f4b63f 12%, transparent)' }}>
-            <Text weight="semibold">{r.name}</Text>
-            <HStack gap={1} vAlign="center" wrap="wrap">
-              {r.ingredients.map(([k, lbl], i) => (
-                <HStack key={k} gap={1} vAlign="center">
-                  {i > 0 && <span style={{ fontWeight: 900, opacity: 0.5 }}>+</span>}
-                  <VStack gap={0.5} hAlign="center" style={{ width: 62 }}>
-                    <Ingredient kind={k} />
-                    <span style={{ fontSize: 10.5, textAlign: 'center', lineHeight: 1.15, opacity: 0.85 }}>{lbl}</span>
-                  </VStack>
-                </HStack>
-              ))}
-              <span style={{ fontWeight: 900, opacity: 0.5 }}>=</span>
-              <FoodArt art={r.art} h={50} />
-            </HStack>
-            <Text size="sm" color="secondary">{r.how}</Text>
-          </VStack>
-        ))}
+        {gamme === 'maison' && (p.needed || p.sodium > 0) && RECIPES.filter((r) => r.id === 'gel_maison' ? p.needed : p.sodium > 0 && p.bottles > 0).map((r) => <FuelRecipe key={r.id} r={r} />)}
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 8 }}>
           {[['Avant', p.before, '#9b5cff'], ['Après', p.after, '#2fbf71']].map(([k, list, c]) => (
@@ -690,12 +699,3 @@ export function FuelButton({ title, minutes, subtype, temp = null }) {
   );
 }
 
-// Durée prévue d'une course (minutes) d'après le niveau, sinon 6 min/km.
-export function raceMinutes(goal, profile) {
-  const km = Number(goal?.distance_km) || 10;
-  const p = profile?.paces?.predictions;
-  const ref = km <= 6 ? ['5k', 5] : km <= 12 ? ['10k', 10] : km <= 25 ? ['semi', 21.1] : ['marathon', 42.2];
-  const perKm = p ? p[ref[0]] / ref[1] / 60 : 6; // min/km
-  // 100 m de dénivelé positif ≈ 1 km de plus à courir.
-  return Math.round(perKm * (km + (Number(goal?.elevation_m) || 0) / 100));
-}

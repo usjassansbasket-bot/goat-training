@@ -365,7 +365,7 @@ export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImag
       {features.matos !== false && <GearTile gear={gear} sessions={sessions} onOpen={onOpenGear} />}
       {coachReady && <ShareCoachTile sessions={sessions} profile={profile} prefs={prefs} />}
       {coachReady && <Tile icon={Users} title="Mes athlètes" note="Suivre quelqu'un et faire son programme" onOpen={onOpenCoach} />}
-      {onOpenKitchen && <Tile icon={UtensilsCrossed} title="Cuisine" note="Menu du jour, recettes, courses" onOpen={onOpenKitchen} />}
+      {onOpenKitchen && <Tile icon={UtensilsCrossed} title="Cuisine" note="Menu du jour, recettes, ravitos" onOpen={onOpenKitchen} />}
       {onOpenLearn && <Tile icon={GraduationCap} title="Apprendre" note="Questions, mode d'emploi, lexique" onOpen={onOpenLearn} />}
       <Tile icon={MessageCircle} title="Demander une modif à Claude" note="Une idée, un bug, une envie">
         <Text color="secondary">Une idée, un bug, une envie pour l'appli ? Ouvre Claude, choisis le dépôt goat-training et décris ce que tu veux : la modif arrive ici après la mise en ligne.</Text>
