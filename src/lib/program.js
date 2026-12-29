@@ -174,7 +174,7 @@ const WHY = {
   renfo: 'Le renforcement rend la foulée plus solide et protège des blessures les plus courantes (tendons, genoux, hanches).',
 };
 
-function workout({ date, subtype, duration, details, why, week, phase, template }) {
+export function makeWorkout({ date, subtype, duration, details, why, week, phase, template }) {
   return {
     ...(template ? { template } : {}),
     id: `w-${date}-${subtype}`,
@@ -190,7 +190,7 @@ function workout({ date, subtype, duration, details, why, week, phase, template 
 }
 
 const weekStartFor = (start) => startOfWeek(start);
-const withIds = (list) => list.sort((x, y) => x.date.localeCompare(y.date)).map((w, i) => ({ ...w, id: `w-${w.date}-${i}` }));
+export const withIds = (list) => list.sort((x, y) => x.date.localeCompare(y.date)).map((w, i) => ({ ...w, id: `w-${w.date}-${i}` }));
 
 /**
  * Programme proposé d'après le profil.
@@ -264,7 +264,7 @@ export function buildAutoProgram(profile, target, start) {
         const date = addDays(monday, d);
         if (date < start || (hasRace && date >= target.date)) continue;
         const tpl = RENFO_ROTATION[renfoSlot++ % RENFO_ROTATION.length];
-        workouts.push(workout({ date, subtype: 'renfo', duration: phase === 'affutage' ? 15 : beginner ? 20 : 25, template: tpl.starter,
+        workouts.push(makeWorkout({ date, subtype: 'renfo', duration: phase === 'affutage' ? 15 : beginner ? 20 : 25, template: tpl.starter,
           details: `${tpl.name}${phase === 'affutage' ? ', version courte' : ''} (démarre-la en direct)`, week: w, phase }));
       }
     }
@@ -279,22 +279,22 @@ export function buildAutoProgram(profile, target, start) {
         const step = Math.round((w / Math.max(1, weeks - 1)) * (RUN_WALK.length + 3));
         const rw = runWalk(phase === 'recup' ? Math.max(0, step - 1) : step);
         const isLong = d === long;
-        workouts.push(workout({ date, subtype: isLong ? 'sortie_longue' : 'footing', duration: rw.duration + (isLong ? 5 : 0), details: `5 min de marche, puis ${rw.details}`, why: 'Alterner course et marche permet de progresser sans se blesser.', week: w, phase }));
+        workouts.push(makeWorkout({ date, subtype: isLong ? 'sortie_longue' : 'footing', duration: rw.duration + (isLong ? 5 : 0), details: `5 min de marche, puis ${rw.details}`, why: 'Alterner course et marche permet de progresser sans se blesser.', week: w, phase }));
       } else if (d === long) {
         let details = `Sortie longue tranquille${easyRange(paces)}`;
         if (type === 'marathon' && phase === 'developpement' && w % 2 === 1) details += `, dont ${at(paces, 'marathon', '3 × 15 min allure marathon')}`;
         if (type === 'trail') details += ', sur terrain vallonné si possible';
-        workouts.push(workout({ date, subtype: 'sortie_longue', duration: longMin, details, week: w, phase }));
+        workouts.push(makeWorkout({ date, subtype: 'sortie_longue', duration: longMin, details, week: w, phase }));
       } else if (qDays.includes(d)) {
         const q = quality(slot++, phase, type, paces, w);
-        workouts.push(workout({ date, subtype: q.subtype, duration: qMin, details: q.details, why: q.why, week: w, phase }));
+        workouts.push(makeWorkout({ date, subtype: q.subtype, duration: qMin, details: q.details, why: q.why, week: w, phase }));
       } else {
-        workouts.push(workout({ date, subtype: 'footing', duration: easyMin, details: `Footing en aisance${easyRange(paces)}`, week: w, phase }));
+        workouts.push(makeWorkout({ date, subtype: 'footing', duration: easyMin, details: `Footing en aisance${easyRange(paces)}`, week: w, phase }));
       }
     }
   }
   if (hasRace) {
-    workouts.push(workout({ date: target.date, subtype: 'competition', duration: 0, details: target.name || T.label, week: weeks - 1, phase: 'course' }));
+    workouts.push(makeWorkout({ date: target.date, subtype: 'competition', duration: 0, details: target.name || T.label, week: weeks - 1, phase: 'course' }));
   }
 
   return {
@@ -333,7 +333,7 @@ export function buildCustomProgram({ pattern, weeks, progression = 5, hasRecover
     for (const p of pattern) {
       const date = addDays(addDays(first, w * 7), p.day);
       if (date < start || (hasRace && date >= target.date)) continue;
-      workouts.push(workout({
+      workouts.push(makeWorkout({
         date,
         subtype: p.subtype,
         duration: (Number(p.duration_min) || 30) * (p.subtype === 'competition' || p.subtype === 'renfo' ? 1 : f),
@@ -344,7 +344,7 @@ export function buildCustomProgram({ pattern, weeks, progression = 5, hasRecover
     }
     if (!isRecup) factor *= 1 + (Number(progression) || 0) / 100;
   }
-  if (hasRace) workouts.push(workout({ date: target.date, subtype: 'competition', duration: 0, details: target.name || TARGETS[target.type]?.label || 'Course', week: n - 1, phase: 'course' }));
+  if (hasRace) workouts.push(makeWorkout({ date: target.date, subtype: 'competition', duration: 0, details: target.name || TARGETS[target.type]?.label || 'Course', week: n - 1, phase: 'course' }));
   return {
     id: 'program',
     kind: 'perso',
@@ -408,7 +408,7 @@ export function removeWorkout(program, id) {
 }
 
 export function addWorkout(program, w) {
-  const item = workout({ week: weekIndexOf(program, w.date), phase: 'developpement', ...w, duration: w.duration_min });
+  const item = makeWorkout({ week: weekIndexOf(program, w.date), phase: 'developpement', ...w, duration: w.duration_min });
   item.id = `w-${w.date}-${w.subtype}-${Date.now().toString(36)}`;
   if (w.time) item.time = w.time;
   if (w.interval) Object.assign(item, { interval: w.interval, duration_min: w.duration_min });

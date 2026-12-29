@@ -132,7 +132,9 @@ function runWalkToIcu(details, paces) {
  * Séance prévue (programme : duration_min ; ajoutée à la main : duration) → ce qu'il faut envoyer à la montre.
  * Renvoie null si elle ne s'envoie pas (autre sport, course officielle, sans date).
  */
-export function watchPayload(x, paces = null) {
+export function watchPayload(x, profilePaces = null) {
+  // Un programme sur mesure porte sa propre allure facile : elle passe avant celle du profil.
+  const paces = x?.easy ? { ...profilePaces, facile: x.easy } : profilePaces;
   if (!x?.date || (x.sport && x.sport !== 'course') || ['renfo', 'competition'].includes(x.subtype)) return null;
   // Même identifiant à chaque envoi : renvoyer ou déplacer une séance la met à jour au lieu de la doubler.
   // threshold : allure seuil (s/km), dont intervals.icu a besoin pour transmettre les allures à la montre.

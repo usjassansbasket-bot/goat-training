@@ -15,7 +15,7 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { Activity, BarChart3, ChevronLeft, ChevronRight, Flag, Gauge, HeartPulse, Plus, RefreshCw, ShieldCheck, Sparkles, Trash2, TrendingUp, UserRound, Wrench } from 'lucide-react';
+import { Activity, BarChart3, ChevronLeft, ChevronRight, ClipboardPaste, Flag, Gauge, HeartPulse, Plus, RefreshCw, ShieldCheck, Sparkles, Trash2, TrendingUp, UserRound, Wrench } from 'lucide-react';
 import { Tile, TileGroup } from '../ui/Tile.jsx';
 import { BarChart } from '../ui/BarChart.jsx';
 import { GuardList } from '../ui/Coach.jsx';
@@ -25,7 +25,7 @@ import { WorkoutDialog } from '../ui/Workout.jsx';
 import { SessionDetails } from '../ui/StepList.jsx';
 import { PlanDialog } from '../ui/PlanDialog.jsx';
 import { ActivityAnalysis } from '../ui/ActivityAnalysis.jsx';
-import { ProposeDialog, BuilderDialog } from './ProgramPage.jsx';
+import { ProposeDialog, BuilderDialog, PasteDialog } from './ProgramPage.jsx';
 import { showToast } from '../ui/Toast.jsx';
 import { joinAthlete, leaveAthlete, listAthletes, setAthleteProgram } from '../lib/coach.js';
 import { weekDays } from '../lib/hybrid.js';
@@ -140,14 +140,16 @@ function ProgramTab({ a, t, save }) {
           <MoreMenu label="Actions sur le programme" alignment="end" items={[
             a.profile && { label: 'Nouveau programme proposé', icon: <Icon icon={Sparkles} />, onClick: () => setDialog('propose') },
             { label: 'Construire à la main', icon: <Icon icon={Wrench} />, onClick: () => setDialog('build') },
+            { label: 'Coller un programme', icon: <Icon icon={ClipboardPaste} />, onClick: () => setDialog('paste') },
             { label: 'Supprimer le programme', icon: <Icon icon={Trash2} />, onClick: () => setConfirm(true) },
           ].filter(Boolean)} />
         </HStack>
       )}
-      {!a.program && a.profile && (
+      {!a.program && (
         <HStack gap={2} wrap="wrap">
-          <Button label="Proposer un programme" variant="primary" icon={<Icon icon={Sparkles} />} onClick={() => setDialog('propose')} />
-          <Button label="Construire à la main" icon={<Icon icon={Wrench} />} onClick={() => setDialog('build')} />
+          {a.profile && <Button label="Proposer un programme" variant="primary" icon={<Icon icon={Sparkles} />} onClick={() => setDialog('propose')} />}
+          {a.profile && <Button label="Construire à la main" icon={<Icon icon={Wrench} />} onClick={() => setDialog('build')} />}
+          <Button label="Coller un programme" icon={<Icon icon={ClipboardPaste} />} onClick={() => setDialog('paste')} />
         </HStack>
       )}
       <HStack hAlign="between" vAlign="center">
@@ -161,6 +163,7 @@ function ProgramTab({ a, t, save }) {
         onMove={(it, date) => save(updateWorkout(a.program, it.workout.id, { date }), `${it.title} → ${formatDay(date)}`)} />
       {a.program && <Text size="sm" color="secondary">Touche une séance pour la modifier, fais-la glisser pour changer de jour, ou + pour en ajouter une.</Text>}
 
+      {dialog === 'paste' && <PasteDialog onClose={() => setDialog(null)} onCreate={create} isReplacing={Boolean(a.program)} />}
       {dialog === 'propose' && <ProposeDialog profile={a.profile} goals={a.goals} onClose={() => setDialog(null)} onCreate={create} isReplacing={Boolean(a.program)} />}
       {dialog === 'build' && <BuilderDialog profile={a.profile} goals={a.goals} onClose={() => setDialog(null)} onCreate={create} isReplacing={Boolean(a.program)} />}
       {dialog?.date && <PlanDialog plan={{ sport: 'course', date: dialog.date }} sports={['course']} athlete={a} onClose={() => setDialog(null)} onDelete={() => {}}

@@ -14,10 +14,11 @@ import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { Selector } from '@astryxdesign/core/Selector';
 import { DateInput } from '@astryxdesign/core/DateInput';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
+import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Switch } from '@astryxdesign/core/Switch';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { ChevronLeft, ChevronRight, Sparkles, Wrench, Gauge as GaugeIcon, Plus, CalendarRange, GraduationCap } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Sparkles, Wrench, Gauge as GaugeIcon, Plus, CalendarRange, GraduationCap, ClipboardPaste } from 'lucide-react';
 import { Tile, BigNumber } from '../ui/Tile.jsx';
 import { PauseDialog, PauseBanner, CycleEndCard, CycleTrack, CycleReviewDialog } from '../ui/Coach.jsx';
 import { IntervalsDialog, upcomingQuality } from '../ui/Intervals.jsx';
@@ -32,6 +33,7 @@ import {
   TARGETS, PHASES, WORKOUT_TYPES, buildAutoProgram, buildCustomProgram, programStatus, weekIndexOf,
   updateWorkout, removeWorkout, addWorkout, pickDays,
 } from '../lib/program.js';
+import { programFromCode } from '../lib/plancode.js';
 import { LEVELS, DAYS_LONG, formatPace, defaultTarget } from '../lib/profile.js';
 import { today, addDays, diffDays, formatDay, formatDuration } from '../lib/dates.js';
 
@@ -75,6 +77,32 @@ export function ProposeDialog({ profile, goals, onClose, onCreate, isReplacing }
         <Text type="supporting" color="secondary">{target.date ? 'Le programme va jusqu\'au jour de la course, avec affûtage la dernière semaine.' : `Durée : ${TARGETS[target.type].weeks} semaines.`}</Text>
  {isReplacing && <Text type="supporting" color="secondary">Il remplacera le programme actuel. Les séances notées restent.</Text>}
         <Button label="Créer le programme" variant="primary" onClick={() => onCreate(buildAutoProgram(profile, target, start))} />
+      </VStack>
+    </Dialog>
+  );
+}
+
+/** Coller un programme sur mesure : on montre ce qu'il contient avant de l'ajouter. */
+export function PasteDialog({ onClose, onCreate, isReplacing }) {
+  const [code, setCode] = useState('');
+  const { program, error } = useMemo(() => {
+    if (!code.trim()) return {};
+    try { return { program: programFromCode(code) }; } catch (e) { return { error: e.message }; }
+  }, [code]);
+  return (
+    <Dialog isOpen onOpenChange={(o) => !o && onClose()} purpose="form" width="min(34rem, 100vw)" maxHeight="92dvh">
+      <DialogHeader onOpenChange={(o) => !o && onClose()} title="Coller un programme" subtitle="Un plan sur mesure, reçu sous forme de code" />
+      <VStack gap={4} padding={4}>
+        <TextArea label="Code du programme" placeholder="GOAT1…" rows={4} value={code} onChange={setCode} hasSpellCheck={false}
+          status={error ? { type: 'error', message: error } : undefined} />
+        {program && (
+          <VStack gap={1}>
+            <Text weight="semibold" size="lg">{program.name}</Text>
+            <Text color="secondary">{`${program.weeks} semaines, ${program.workouts.length} séances, à partir du ${formatDay(program.start)}`}</Text>
+          </VStack>
+        )}
+        {isReplacing && <Text type="supporting" color="secondary">Il remplacera le programme actuel. Les séances notées restent.</Text>}
+        <Button label="Ajouter ce programme" variant="primary" isDisabled={!program} onClick={() => onCreate(program)} />
       </VStack>
     </Dialog>
   );
@@ -214,6 +242,7 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
 
   const dialogs = (
     <>
+      {dialog === 'paste' && <PasteDialog onClose={() => setDialog(null)} onCreate={create} isReplacing={Boolean(program)} />}
       {dialog === 'propose' && profile && <ProposeDialog profile={profile} goals={goals} onClose={() => setDialog(null)} onCreate={create} isReplacing={Boolean(program)} />}
       {dialog === 'build' && <BuilderDialog profile={profile} goals={goals} onClose={() => setDialog(null)} onCreate={create} isReplacing={Boolean(program)}
         onOpenLearn={onOpenLearn ? () => { setDialog(null); onOpenLearn(); } : null} />}
@@ -241,6 +270,7 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
             <HStack><Button label="Construire mon programme" onClick={() => setDialog('build')} /></HStack>
           </VStack>
         </Card>
+        <HStack><Button label="Coller un programme reçu" variant="ghost" icon={<Icon icon={ClipboardPaste} />} onClick={() => setDialog('paste')} /></HStack>
         <LearnCard onOpenLearn={onOpenLearn} isBuilding />
         {features.allures && profile?.paces && <Paces paces={profile.paces} />}
         {dialogs}
@@ -300,6 +330,7 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
       <HStack gap={2} wrap="wrap">
         {profile && <Button label="Nouveau programme proposé" onClick={() => setDialog('propose')} />}
         <Button label="Construire le mien" onClick={() => setDialog('build')} />
+        <Button label="Coller un programme" onClick={() => setDialog('paste')} />
         <Button label="Supprimer le programme" variant="ghost" onClick={() => setConfirmDelete(true)} />
       </HStack>
 
