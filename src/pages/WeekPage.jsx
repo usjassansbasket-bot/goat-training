@@ -212,7 +212,9 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
   };
 
   const name = profile?.answers?.prenom || '';
-  const lastInWeek = sortByDateDesc(sessions.filter((x) => x.date >= monday && x.date <= addDays(monday, 6)))[0];
+  // Séance à mettre en story : la dernière sortie de la semaine, ou à défaut la dernière séance.
+  const inWeek = sortByDateDesc(sessions.filter((x) => x.date >= monday && x.date <= addDays(monday, 6)));
+  const lastInWeek = inWeek.find((x) => x.distance_km > 0) || inWeek[0];
   const shareContents = {
     semaine: storySemaine(days, sessions, monday, name, prog && wkIdx >= 0 && wkIdx < prog.weeks ? prog.name : ''),
     seance: storySeance(lastInWeek, name),
