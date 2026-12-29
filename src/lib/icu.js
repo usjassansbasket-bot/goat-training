@@ -140,10 +140,16 @@ export function watchMessage({ services, date, errors = [], count = 1, today = t
 // Envoie des séances au calendrier intervals.icu, puis vérifie qu'il est bien réglé pour les transmettre à la montre.
 // Renvoie { sent, failed: [{ payload, message }], ok, text } ; text explique ce qui attend vraiment l'utilisateur.
 export async function pushWorkouts(list, onProgress) {
+  // Les allures n'arrivent sur la montre que si l'allure seuil est réglée dans intervals.icu : on s'en assure d'abord.
+  const paced = list.filter((p) => / Pace\b/.test(p.description || ''));
+  let pace = null;
+  if (paced.length) {
+    pace = await call('pace_setup', { threshold: paced.find((p) => p.threshold)?.threshold }).then((r) => r?.status || null).catch(() => 'erreur');
+  }
   const failed = [];
   const errors = [];
   let sent = 0;
-  for (const [i, p] of list.entries()) {
+  for (const [i, { threshold: _, ...p }] of list.entries()) {
     onProgress?.(i + 1, list.length);
     try {
       const event = await call('event', { type: 'Run', ...p });
@@ -161,8 +167,15 @@ export async function pushWorkouts(list, onProgress) {
   const services = await call('athlete').then(watchServices).catch(() => null);
   const last = list.reduce((a, p) => (p.date > a ? p.date : a), '');
   const m = watchMessage({ services, date: last, errors, count: sent });
-  return { sent, failed, ok: m.ok && !failed.length, text: failed.length ? `${m.text}. ${failed.length} non envoyée${failed.length > 1 ? 's' : ''} : ${failed[0].message}` : m.text };
+  const noPace = m.ok && ['missing', 'erreur'].includes(pace);
+  if (noPace) m.text += `, mais sans allure cible. ${PACE_HELP[pace]}`;
+  return { sent, failed, ok: m.ok && !noPace && !failed.length, text: failed.length ? `${m.text}. ${failed.length} non envoyée${failed.length > 1 ? 's' : ''} : ${failed[0].message}` : m.text };
 }
+
+const PACE_HELP = {
+  missing: 'Indique un chrono ou ta VMA dans Moi pour calculer tes allures, puis renvoie la séance.',
+  erreur: 'Sur intervals.icu : Settings, Run, renseigne « Threshold pace », puis renvoie la séance.',
+};
 
 export async function pushWorkout(payload) {
   const r = await pushWorkouts([payload]);

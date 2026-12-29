@@ -76,8 +76,9 @@ function paceKey(text, subtype) {
   if (/marathon/i.test(text) && !/semi/i.test(text)) return 'marathon';
   if (/semi/i.test(text)) return 'semi';
   if (/seuil/i.test(text)) return 'seuil';
+  if (/\bvite\b|fartlek/i.test(text)) return '5k';
   if (subtype === 'cotes' || /côte/i.test(text)) return 'cotes';
-  return subtype === 'seuil' ? 'seuil' : 'ressenti';
+  return { seuil: 'seuil', fractionne: '5k' }[subtype] || 'ressenti';
 }
 
 function blockFrom(m, text, subtype) {
@@ -134,14 +135,15 @@ function runWalkToIcu(details, paces) {
 export function watchPayload(x, paces = null) {
   if (!x?.date || (x.sport && x.sport !== 'course') || ['renfo', 'competition'].includes(x.subtype)) return null;
   // Même identifiant à chaque envoi : renvoyer ou déplacer une séance la met à jour au lieu de la doubler.
-  const uid = x.id ? { uid: `goat-${x.id}` } : {};
+  // threshold : allure seuil (s/km), dont intervals.icu a besoin pour transmettre les allures à la montre.
+  const extra = { ...(x.id ? { uid: `goat-${x.id}` } : {}), ...(paces?.seuil ? { threshold: Math.round(paces.seuil) } : {}) };
   const w = intervalOf(x);
-  if (w) return { ...uid, name: w.name || SUBTYPES[w.subtype], date: x.date, description: intervalToIcu(w, paces) };
+  if (w) return { ...extra, name: w.name || SUBTYPES[w.subtype], date: x.date, description: intervalToIcu(w, paces) };
   const duration_min = Number(x.duration_min ?? x.duration) || 45;
   const text = freeText(x.details);
   const blocks = parseDetails(x.details, x.subtype, duration_min, paces);
   const steps = runWalkToIcu(x.details, paces) || (blocks ? intervalToIcu(blocks, paces) : workoutToIcu({ subtype: x.subtype, duration_min }, paces));
-  return { ...uid, name: `${SPORTS.course.subtypes[x.subtype] || 'Course'} · ${duration_min} min`, date: x.date, description: text ? `${text}\n\n${steps}` : steps };
+  return { ...extra, name: `${SPORTS.course.subtypes[x.subtype] || 'Course'} · ${duration_min} min`, date: x.date, description: text ? `${text}\n\n${steps}` : steps };
 }
 
 // Élément de la semaine (programme, séance ajoutée, créneau fixe) → envoi montre, ou null si rien à envoyer.

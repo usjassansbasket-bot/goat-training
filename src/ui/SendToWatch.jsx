@@ -25,7 +25,7 @@ export async function sendToWatch(payload) {
   }
 }
 
-export function SendToWatch({ name, date, description, uid }) {
+export function SendToWatch({ name, date, description, uid, threshold }) {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(null);
   const [problem, setProblem] = useState(null);
@@ -37,7 +37,7 @@ export function SendToWatch({ name, date, description, uid }) {
   }
   const send = async () => {
     setBusy(true);
-    const r = await sendToWatch({ name, date, description, uid });
+    const r = await sendToWatch({ name, date, description, uid, threshold });
     setProblem(r && !r.ok ? r.text : null);
     if (r?.ok) setSent(current);
     setBusy(false);
@@ -45,7 +45,7 @@ export function SendToWatch({ name, date, description, uid }) {
   return (
     <VStack gap={1.5}>
       <HStack><Button label={done ? 'Envoyée sur ma montre' : 'Envoyer sur ma montre'} icon={<Icon icon={Watch} />} isDisabled={busy || done} onClick={send} /></HStack>
-      {problem ? <Banner status="warning" title="Pas encore sur ta montre" description={problem} collapsible={false} />
+      {problem ? <Banner status="warning" title="À régler" description={problem} collapsible={false} />
         : <Text size="xsm" color="secondary">Passe par ton calendrier intervals.icu, qui transmet à la montre les séances des 7 prochains jours.</Text>}
     </VStack>
   );

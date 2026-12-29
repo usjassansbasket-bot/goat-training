@@ -59,7 +59,7 @@ describe('envoi montre', () => {
     const p = (d, st = 'fractionne', min = 60) => parseDetails(d, st, min);
     expect(p('20 min de footing, puis 10 × 400 m allure VMA (4:11/km), récup 1 min 30')).toMatchObject({ warmup: 20, blocks: [{ reps: 10, kind: 'dist', value: 400, pace: 'vma', sec: 251, rest: 90 }] });
     expect(p('20 min de footing, puis 5 × 2 min à allure course (4:30/km), 1 min de récup').blocks).toMatchObject([{ reps: 5, kind: 'time', value: 120, sec: 270, rest: 60 }]);
-    expect(p('15 min de footing, puis fartlek : 8 × 1 min vite / 1 min lent').blocks).toMatchObject([{ reps: 8, value: 60, pace: 'ressenti', rest: 60 }]);
+    expect(p('15 min de footing, puis fartlek : 8 × 1 min vite / 1 min lent').blocks).toMatchObject([{ reps: 8, value: 60, pace: '5k', rest: 60 }]);
     expect(p('15 min de footing, puis 8 à 10 × 30 s en côte, retour en trottinant', 'cotes').blocks).toMatchObject([{ reps: 8, value: 30, pace: 'cotes', rest: 60, restKind: 'trot' }]);
     expect(p('20 min de footing, puis 3 × 3 km allure marathon, récup 2 min', 'seuil').blocks).toMatchObject([{ reps: 3, value: 3000, pace: 'marathon', rest: 120 }]);
     expect(p('6x1000m à 10 km, récup 1 min 30').blocks).toMatchObject([{ reps: 6, value: 1000, pace: '10k', rest: 90 }]);

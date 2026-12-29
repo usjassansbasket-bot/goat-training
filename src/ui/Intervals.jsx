@@ -100,7 +100,7 @@ function Schedule({ w, paces, onPlan, onReplace, quality, onBack }) {
       <DateInput label="Le" value={date} onChange={(v) => v && setDate(v)} weekStartsOn="mon" />
       <Button label="Prévoir ce jour-là" variant="primary" icon={<Icon icon={CalendarPlus} />}
         onClick={() => onPlan({ id: newId(), date, time: null, sport: 'course', duration: minutes, ...planned })} />
-      <SendToWatch uid={w.id ? `goat-${w.id}-${date}` : undefined} name={w.name || SUBTYPES[w.subtype]} date={date} description={intervalToIcu(w, paces)} />
+      <SendToWatch threshold={paces?.seuil && Math.round(paces.seuil)} uid={w.id ? `goat-${w.id}-${date}` : undefined} name={w.name || SUBTYPES[w.subtype]} date={date} description={intervalToIcu(w, paces)} />
       {quality.length > 0 && (
         <VStack gap={2}>
           <Text weight="semibold">Ou remplacer une séance du programme</Text>
