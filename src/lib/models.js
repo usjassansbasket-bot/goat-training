@@ -1,5 +1,6 @@
 // Modèles proposés quand on prévoit une séance de course : mes séances, celles de mon programme, et des modèles prêts.
 import { PRESETS, plannedInterval, describeInterval } from './intervals.js';
+import { sessionSteps } from './steps.js';
 
 export const INTERVAL_TYPES = ['fractionne', 'seuil', 'cotes'];
 
@@ -24,7 +25,7 @@ const fromInterval = (w, paces, key) => {
 };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // « 20 min de footing, puis 10 × 400 m allure VMA (4:11/km), récup 1 min 30 » → « 10 × 400 m allure VMA »
-const shortTitle = (d) => cap(d.replace(/^\d+ min de [^,]+, puis /, '').split(/ \(\d|, /)[0]);
+const shortTitle = (d) => sessionSteps(d).name || cap(d.replace(/^\d+ min de [^,]+, puis /, '').split(/ \(\d|, /)[0]);
 
 function fromProgram(program, subtype, today) {
   const isInterval = INTERVAL_TYPES.includes(subtype);

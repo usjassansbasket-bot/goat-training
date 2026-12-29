@@ -10,9 +10,9 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Card } from '@astryxdesign/core/Card';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
-import { Footprints, Dumbbell, Trophy, Bike, HeartPulse, UserRound, ChevronRight, Moon, Flag, CalendarDays, Upload, PlayCircle, Thermometer, Sunrise, Sparkles, Flame, Wind, Check, CalendarPlus, PauseCircle } from 'lucide-react';
+import { Footprints, Dumbbell, Trophy, Bike, HeartPulse, UserRound, ChevronRight, Moon, Flag, CalendarDays, Upload, PlayCircle, Thermometer, Sunrise, Sparkles, Flame, Wind, Check, CalendarPlus, PauseCircle, ChevronDown, RotateCcw } from 'lucide-react';
 import { QuickRate } from '../ui/QuickRate.jsx';
-import { GuardBanner, PauseBanner, PauseDialog, CycleEndCard, FuelDialog, PainTrends, raceMinutes } from '../ui/Coach.jsx';
+import { StatusPill, GuardBanner, PauseBanner, PauseDialog, CycleEndCard, FuelDialog, PainTrends, raceMinutes } from '../ui/Coach.jsx';
 import { injuryGuard, logPains, cyclePhase } from '../lib/guard.js';
 import { pauseProgram, resumeProgram, isCycleOver, programEnd } from '../lib/pause.js';
 import { needsFuel } from '../lib/fuel.js';
@@ -28,7 +28,8 @@ import { CountUp } from '../ui/Anim.jsx';
 import { WeatherPicker } from './GearPage.jsx';
 import { adaptItem, checkinLevel, hardYesterday } from '../lib/adapt.js';
 import { manualWeather, fetchWeather } from '../lib/weather.js';
-import { Stories, StoryButton } from '../ui/Stories.jsx';
+import { sessionSteps } from '../lib/steps.js';
+import { Stories, StoryButton, StorySteps } from '../ui/Stories.jsx';
 import { FabMenu } from '../ui/FabMenu.jsx';
 import { Ring } from '../ui/Ring.jsx';
 import { BodyMap } from '../ui/BodyMap.jsx';
@@ -54,7 +55,7 @@ const km = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 const ART = { course: Footprints, muscu: Dumbbell, basket: Trophy, autre: Bike, rest: Moon, race: Flag, week: CalendarDays };
 const Art = ({ kind }) => {
   const C = ART[kind] || Footprints;
-  return <C size={150} strokeWidth={1.2} color="#fff" style={{ opacity: 0.32, marginTop: 24 }} data-anim="" className="ms-pop" />;
+  return <C size={104} strokeWidth={1.2} color="#fff" style={{ opacity: 0.32, marginTop: 14 }} data-anim="" className="ms-pop" />;
 };
 const GRAD = {
   course: 'radial-gradient(130% 100% at 100% 0%, #6f9dff 0%, #3d7bff 40%, #1d3c9a 100%)',
@@ -73,7 +74,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
   const [open, setOpen] = useState(null);
   const [live, setLive] = useState(null);
   const [pain, setPain] = useState(false);
-  const [showDetails, setShowDetails] = useState(Boolean(features.conseils));
+  const [showDetails, setShowDetails] = useState(false);
   const [rate, setRate] = useState(null);
   const [recap, setRecap] = useState(null);
   const [story, setStory] = useState(null);
@@ -145,17 +146,23 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
     const done = main.state === 'faite';
     const a = !done && adapted?.changed ? adapted : null;
     const LV = { vert: 'Feu vert', orange: 'Version allégée', rouge: 'On lève le pied' };
+    const { name, intro, steps } = sessionSteps(a ? a.details : main.details);
+    const notes = done ? [] : adapted?.notes || [];
+    const extras = [
+      !done && needsFuel(main, weather?.temp) && <StoryButton key="f" isGhost label="Ravitos" onClick={() => setFuel({ title: main.title, minutes: (a ? a.duration : main.duration) || (main.isRace && race ? raceMinutes(race, profile) : 60), intensity: main.isRace ? 'course' : main.isQuality ? 'soutenu' : 'facile' })} />,
+      main.source === 'programme' && <StoryButton key="w" isGhost label="Pourquoi ?" onClick={() => setOpen(main.workout)} />,
+    ].filter(Boolean);
+    const hasMore = steps.length > 0 || notes.length > 0 || extras.length > 0;
     cards.push({
       key: 'today', bg: a?.level === 'rouge' ? GRAD.rest : GRAD[main.kind] || GRAD.course,
       kicker: done ? 'Fait aujourd\'hui' : adapted?.level ? `À faire aujourd'hui · ${LV[adapted.level]}` : 'À faire aujourd\'hui',
       art: <Art kind={main.isRace ? 'race' : a?.level === 'rouge' ? 'rest' : main.kind} />, big: a ? a.title : main.title,
-      text: [(a ? a.duration : main.duration) ? formatDuration(a ? a.duration : main.duration) : null, showDetails ? (a ? a.details : main.details) : null, ...(done ? [] : adapted?.notes || [])].filter(Boolean).join(' · '),
+      text: [(a ? a.duration : main.duration) ? formatDuration(a ? a.duration : main.duration) : null, name, ...(showDetails ? [] : notes.map((n) => n.split(' : ')[0].replace(/ \([^)\d]*\)/, '')))].filter(Boolean).join(' · '),
+      isOpen: showDetails && hasMore, more: <StorySteps intro={intro} steps={steps} notes={notes}>{extras.length ? extras : null}</StorySteps>,
       actions: [
         !done && !main.isRace && main.kind === 'course' && a?.level !== 'rouge' && <StoryButton key="run" label="Je sors courir" onClick={() => setRunMode(true)} />,
         !done && !main.isRace && <StoryButton key="go" isGhost={main.kind === 'course' && a?.level !== 'rouge'} label={main.kind === 'muscu' ? 'Démarrer' : 'C\'est fait'} onClick={() => doItem(main)} />,
-        !done && needsFuel(main, weather?.temp) && <StoryButton key="f" isGhost label="Ravitos" onClick={() => setFuel({ title: main.title, minutes: (a ? a.duration : main.duration) || (main.isRace && race ? raceMinutes(race, profile) : 60), intensity: main.isRace ? 'course' : main.isQuality ? 'soutenu' : 'facile' })} />,
-        main.details && <StoryButton key="d" isGhost label={showDetails ? 'Moins' : 'Détails'} onClick={() => setShowDetails(!showDetails)} />,
-        main.source === 'programme' && <StoryButton key="w" isGhost label="Pourquoi ?" onClick={() => setOpen(main.workout)} />,
+        hasMore && <StoryButton key="d" isPlain icon={ChevronDown} isOpen={showDetails} label={showDetails ? 'Moins' : 'Détails'} onClick={() => setShowDetails(!showDetails)} />,
       ].filter(Boolean),
     });
   } else {
@@ -171,7 +178,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
     cards.push({
       key: 'forme', bg: GRAD.forme, kicker: 'Ta forme', big: f.ratio == null ? 'À découvrir' : f.label,
       text: f.ratio == null ? 'Note quelques semaines de séances pour voir ta tendance.' : `Charge des 7 derniers jours : ${Math.round(f.ratio * 100)} % de ton habitude.`,
-      art: <div style={{ color: '#fff' }}><Ring value={pct == null ? 0 : pct / 100} size={170} color="#fff" track="rgba(255,255,255,.25)" label={pct == null ? '—' : `${Math.round(f.ratio * 100)} %`} /></div>,
+      art: <div style={{ color: "#fff", marginTop: 12 }}><Ring value={pct == null ? 0 : pct / 100} size={124} color="#fff" track="rgba(255,255,255,.25)" label={pct == null ? '—' : `${Math.round(f.ratio * 100)} %`} /></div>,
     });
   }
   if (race) {
@@ -186,12 +193,12 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
   cards.push({
     key: 'week', bg: 'radial-gradient(130% 100% at 100% 0%, #3a4262 0%, #23283a 55%, #12151d 100%)', kicker: 'Ta semaine',
     art: (
-      <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', height: 150, marginTop: 30 }}>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', height: 122, marginTop: 6 }}>
         {days.map((d) => {
           const m = d.items.reduce((a, x) => a + x.duration, 0);
           return (
             <div key={d.date} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-              <div style={{ width: 26, height: Math.max(6, Math.min(120, m)), borderRadius: 8, overflow: 'hidden', display: 'flex', flexDirection: 'column', background: 'rgba(255,255,255,.2)', outline: d.date === t ? '2px solid #fff' : 'none' }}>
+              <div style={{ width: 26, height: Math.max(6, Math.min(96, m * 0.8)), borderRadius: 8, overflow: 'hidden', display: 'flex', flexDirection: 'column', background: 'rgba(255,255,255,.2)', outline: d.date === t ? '2px solid #fff' : 'none' }}>
                 {d.items.map((x) => <div key={x.key} style={{ flex: x.duration || 1, background: kindColor(x.kind), opacity: x.state === 'faite' || x.source === 'libre' ? 1 : 0.55 }} />)}
               </div>
               <span style={{ fontSize: 12, fontWeight: 600, opacity: 0.85 }}>{DAYS[d.dow]}</span>
@@ -265,11 +272,14 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
           </VStack>
         </Card></div>
       )}
-      {level && (
-        <div className="ms-pop" role="status" style={{ padding: '12px 16px', borderRadius: 16, fontWeight: 600, color: level === 'orange' ? '#1b1400' : '#fff', background: { vert: '#2fbf71', orange: '#f2c14e', rouge: '#ff5d6e' }[level], display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'space-between' }}>
-          <span>{{ vert: 'Feu vert : séance comme prévu.', orange: 'Feu orange : séance allégée.', rouge: 'Feu rouge : on lève le pied aujourd\'hui.' }[level]}</span>
-          <button type="button" onClick={() => setPrefs({ checkin: null })} style={{ border: 0, background: 'rgba(0,0,0,.15)', color: 'inherit', borderRadius: 10, minHeight: 36, padding: '0 10px', font: 'inherit', cursor: 'pointer' }}>Refaire</button>
-        </div>
+      {(level || guard.alerts.length > 0) && (
+        <HStack gap={2} wrap="wrap">
+          {level && (
+            <StatusPill color={{ vert: '#2fbf71', orange: '#f2c14e', rouge: '#ff5d6e' }[level]} icon={RotateCcw}
+              label={{ vert: 'Feu vert', orange: 'Feu orange', rouge: 'Feu rouge' }[level]} hint="Refaire le point du matin" onClick={() => setPrefs({ checkin: null })} />
+          )}
+          <GuardBanner guard={guard} log={prefs.pain_log} today={t} />
+        </HStack>
       )}
 
       {program && features.programme && <PauseBanner program={program} onOpen={() => setPausing(true)} />}
@@ -278,7 +288,6 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
           onChain={async (p) => { await saveProgram(p); setPrefs({ cycle_seen: programEnd(program) }); showToast({ text: `Nouveau programme : ${p.name}` }); }}
           onDismiss={() => setPrefs({ cycle_seen: programEnd(program) })} />
       )}
-      <GuardBanner guard={guard} log={prefs.pain_log} today={t} />
 
       {showRecap && (
         <button type="button" onClick={openRecap} className="ms-pop"
@@ -294,10 +303,11 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
           {[['echauffement', 'Avant', Flame], ['retour', 'Après', Wind]].map(([k, when, Ic]) => (
             <button key={k} type="button" onClick={() => setRoutine(ROUTINES[k])}
-              style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderRadius: 16, border: '1px solid var(--color-border)', background: 'var(--color-background-muted)', color: 'inherit', font: 'inherit', textAlign: 'start', cursor: 'pointer' }}>
-              <span style={{ color: '#4fd1c5', display: 'grid' }}><Icon icon={Ic} color="inherit" /></span>
-              <span><span style={{ display: 'block', fontSize: 12, color: 'var(--color-text-secondary)' }}>{when}</span>
-                <span style={{ display: 'block', fontWeight: 700 }}>{`${k === 'echauffement' ? 'Échauffement' : 'Étirements'} ${Math.round(routineSeconds(ROUTINES[k]) / 60)} min`}</span></span>
+              aria-label={`${when} : ${k === 'echauffement' ? 'échauffement' : 'étirements'}`}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--spacing-2)', minHeight: 44, padding: '0 var(--spacing-2)', borderRadius: 'var(--radius-full)', border: '1px solid var(--color-border)', background: 'transparent', color: 'inherit', font: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+              <span style={{ color: '#4fd1c5', display: 'grid' }}><Icon icon={Ic} size="sm" color="inherit" /></span>
+              <Text size="sm" weight="semibold">{k === 'echauffement' ? 'Échauffement' : 'Étirements'}</Text>
+              <Text size="sm" color="secondary">{`${Math.round(routineSeconds(ROUTINES[k]) / 60)} min`}</Text>
             </button>
           ))}
         </div>

@@ -150,7 +150,7 @@ export function ConnectionsTile({ sessions, prefs, setPrefs, profile, onImport }
   };
 
   return (
-    <Tile icon={Link2} title="Mes applis de sport" aside={intervalsConnected() ? 'Montre connectée' : connected ? 'Strava connecté' : null}>
+    <Tile icon={Link2} title="Mes applis de sport" aside={intervalsConnected() ? 'Montre connectée' : connected ? 'Strava connecté' : 'Relie ta montre ou Strava'}>
       <Text color="secondary">Après chaque sortie, l'appli récupère tout : trace, allure au km, cœur, dénivelé. La charge, ton niveau et tes chronos possibles s'ajustent tout seuls.</Text>
 
       {intervalsReady && <IntervalsBlock sessions={sessions} prefs={prefs} profile={profile} onChange={() => force((x) => x + 1)} />}

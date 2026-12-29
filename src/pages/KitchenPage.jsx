@@ -11,7 +11,8 @@ import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { ChevronLeft, Shuffle, Plus, BookOpen, ShoppingCart, Copy, RotateCcw, Check, X, IceCream, Clock, Flame, Beef, Package } from 'lucide-react';
+import { ChevronLeft, Shuffle, Plus, BookOpen, ShoppingCart, Copy, RotateCcw, Check, X, IceCream, Clock, Flame, Beef, Package, UtensilsCrossed } from 'lucide-react';
+import { Tile, TileGroup } from '../ui/Tile.jsx';
 import { Plate, PlateLegend } from '../ui/Plate.jsx';
 import { Chips } from '../ui/Chips.jsx';
 import { showToast } from '../ui/Toast.jsx';
@@ -549,16 +550,9 @@ export function TodayKitchenCard({ days, today, kitchen, onOpen }) {
   const menu = dayMenu(ctx, k.days[today], dow <= 4 ? k.batch[startOfWeek(today)] : null);
   const main = menu.filter((m) => m.meal === 'midi' || m.meal === 'soir');
   return (
-    <Card padding={4}>
+    <TileGroup><Tile icon={UtensilsCrossed} title="Mon assiette du jour" note={LEVELS[ctx.level].label}>
       <button type="button" onClick={onOpen} style={{ all: 'unset', cursor: 'pointer', display: 'block', width: '100%' }} aria-label="Ouvrir la cuisine">
         <VStack gap={2}>
-          <HStack hAlign="between" vAlign="center">
-            <Text weight="semibold" size="lg">Mon assiette du jour</Text>
-            <HStack gap={1.5} vAlign="center">
-              <span style={{ width: 10, height: 10, borderRadius: 10, background: LEVEL_COLOR[ctx.level] }} />
-              <Text size="sm" color="secondary">{LEVELS[ctx.level].label}</Text>
-            </HStack>
-          </HStack>
           {main.map((m) => (
             <HStack key={m.meal} gap={2} vAlign="center">
               <Text size="sm" color="secondary" style={{ width: 64 }}>{m.label}</Text>
@@ -566,8 +560,9 @@ export function TodayKitchenCard({ days, today, kitchen, onOpen }) {
               <Text weight="semibold" style={{ flex: 1, minWidth: 0 }}>{m.recipe.name}</Text>
             </HStack>
           ))}
+          <Text size="sm" weight="semibold" color="accent">Ouvrir la cuisine</Text>
         </VStack>
       </button>
-    </Card>
+    </Tile></TileGroup>
   );
 }

@@ -9,7 +9,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { DateInput } from '@astryxdesign/core/DateInput';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { Gauge, ShieldCheck, ShieldAlert, Activity, PauseCircle, PlayCircle, Flag, Sparkles, CupSoda, TrendingUp, TrendingDown, Footprints } from 'lucide-react';
+import { Gauge, ShieldCheck, ShieldAlert, Activity, PauseCircle, PlayCircle, Flag, Sparkles, CupSoda, TrendingUp, TrendingDown, Footprints, ChevronRight } from 'lucide-react';
 import { Tile } from './Tile.jsx';
 import { Chips } from './Chips.jsx';
 import { RiskBody, RISK_COLOR, BodyShape, BODY_POINTS, Spot, VIEW_W, VIEW_H } from './Body.jsx';
@@ -172,6 +172,18 @@ export function GuardTile({ guard, log, today }) {
   );
 }
 
+// Pastille d'état : un point de couleur, deux mots, et le détail au toucher.
+export function StatusPill({ color, label, hint, icon, onClick }) {
+  return (
+    <button type="button" onClick={onClick} className="ms-pop" aria-label={`${label}. ${hint}`}
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-2)', minHeight: 44, padding: '0 var(--spacing-3)', borderRadius: 'var(--radius-full)', border: 0, background: `color-mix(in srgb, ${color} 18%, transparent)`, color: 'var(--color-text-primary)', font: 'inherit', cursor: 'pointer' }}>
+      <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 'var(--radius-full)', background: color }} />
+      <Text size="sm" weight="semibold">{label}</Text>
+      <Icon icon={icon} size="sm" color="secondary" />
+    </button>
+  );
+}
+
 export function GuardBanner({ guard, log, today }) {
   const [open, setOpen] = useState(false);
   if (!guard.alerts.length) return null;
@@ -179,17 +191,7 @@ export function GuardBanner({ guard, log, today }) {
   const red = guard.level === 'rouge';
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="ms-pop"
-        style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px 10px 10px', borderRadius: 18, color: red ? '#fff' : '#1b1400', background: red ? 'linear-gradient(135deg, #ff5d6e, #c2304a)' : 'linear-gradient(135deg, #ffd27a, #f2a93b)' }}>
-        <span style={{ display: 'grid', placeItems: 'center', width: 44, height: 64, borderRadius: 12, background: 'rgba(255,255,255,.22)', flexShrink: 0 }}>
-          <RiskBody score={guard.score} height={56} />
-        </span>
-        <span style={{ flex: 1 }}>
-          <span style={{ display: 'block', fontWeight: 800 }}>{`Garde-fou ${guard.score} % · ${a.title.toLowerCase()}`}</span>
-          <span style={{ display: 'block', fontSize: 13, opacity: 0.9 }}>{red ? 'Tes séances dures sont allégées aujourd\'hui.' : 'Touche pour voir le détail.'}</span>
-        </span>
-        <span style={{ fontWeight: 800 }}>Voir</span>
-      </button>
+      <StatusPill color={red ? '#ff5d6e' : '#f2a93b'} icon={ChevronRight} label={`Garde-fou ${guard.score} %`} hint={`${a.title} : voir le détail`} onClick={() => setOpen(true)} />
       {open && <GuardDialog guard={guard} log={log} today={today} onClose={() => setOpen(false)} />}
     </>
   );

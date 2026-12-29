@@ -20,7 +20,7 @@ import { showToast } from '../ui/Toast.jsx';
 import { replanMissed } from '../lib/adapt.js';
 import { storySemaine, storySeance } from '../lib/stories.js';
 import { sortByDateDesc } from '../lib/sessions.js';
-import { Tile } from '../ui/Tile.jsx';
+import { Tile, TileGroup } from '../ui/Tile.jsx';
 import { WeekWheel, BalanceBar, Rules, Legend, Dot, kindColor } from '../ui/Hybrid.jsx';
 import { ShareCard } from '../ui/ShareCard.jsx';
 import { PauseDialog, PauseBanner, CycleTrack, CycleReviewDialog } from '../ui/Coach.jsx';
@@ -297,16 +297,16 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
       )}
 
       {level === 'semaine' && (
-        <>
+        <TileGroup>
           <Tile icon={Scale} title="Équilibre des sports">
             <BalanceBar balance={bal} />
           </Tile>
           {rules.length > 0 && (
-            <Tile icon={Lightbulb} title="Pourquoi ta semaine est faite comme ça">
+            <Tile icon={Lightbulb} title="Pourquoi cette semaine ?">
               <Rules rules={rules} />
             </Tile>
           )}
-        </>
+        </TileGroup>
       )}
 
       <HStack gap={2} wrap="wrap">

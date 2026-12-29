@@ -12,7 +12,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Dumbbell, CalendarDays, Package, Plus, RefreshCw, StretchHorizontal, Check, Sun, Moon, Flame, Wind, ListChecks } from 'lucide-react';
-import { Tile } from '../ui/Tile.jsx';
+import { Tile, TileGroup } from '../ui/Tile.jsx';
 import { Chips } from '../ui/Chips.jsx';
 import { BodyMap } from '../ui/BodyMap.jsx';
 import { LiveSession } from '../ui/LiveSession.jsx';
@@ -156,11 +156,13 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
             </VStack>
           </Tile>
 
-          <Tile icon={Package} title="Mon matériel">
+          <TileGroup>
+          <Tile icon={Package} title="Mon matériel" note={settings.equip.map((k) => EQUIP[k]).filter(Boolean).join(', ') || 'Poids du corps'}>
             <Chips isMulti value={settings.equip} onChange={(v) => setSettings({ equip: v })}
               options={Object.entries(EQUIP).filter(([k]) => k !== 'pdc').map(([value, label]) => ({ value, label }))} />
             <Text size="sm" color="secondary">{settings.equip.length ? 'Les séances utilisent ce matériel, et le poids du corps quand c\'est mieux.' : 'Rien de coché : tout se fait au poids du corps, à la maison.'}</Text>
           </Tile>
+          </TileGroup>
 
           <Collapsible trigger={`Mes séances perso (${sorted.length})`}>
             <VStack gap={2} paddingBlock={2}>

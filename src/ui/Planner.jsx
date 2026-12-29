@@ -12,6 +12,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { TimeInput } from '@astryxdesign/core/TimeInput';
 import { DateInput } from '@astryxdesign/core/DateInput';
 import { GripVertical, Check, Flag, Lock, Plus, Clock, CalendarPlus, StickyNote, Ban, Repeat } from 'lucide-react';
+import { SessionDetails } from './StepList.jsx';
 import { Chips } from './Chips.jsx';
 import { kindColor } from './Hybrid.jsx';
 import { DAYS, DAYS_LONG } from '../lib/profile.js';
@@ -351,7 +352,7 @@ export function ItemSheet({ item, days14, onClose, onSetTime, onMove, onDo, onEd
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} width="min(34rem, 100vw)" maxHeight="92dvh">
       <DialogHeader onOpenChange={(o) => !o && onClose()} title={it.title} subtitle={`${cap(formatDay(it.date))}${it.source === 'fixe' ? ' · créneau fixe' : ''}`} />
       <VStack gap={4} padding={4}>
-        {(it.details || it.workout?.details) && <Text>{it.details || it.workout.details}</Text>}
+        {(it.details || it.workout?.details) && <SessionDetails details={it.details || it.workout.details} />}
         {it.workout?.why && <Text type="supporting" color="secondary">{it.workout.why}</Text>}
         {!done && !it.isRace && (
           <Button label={it.kind === 'muscu' ? 'Démarrer en direct' : 'C\'est fait : noter'} variant="primary" onClick={() => { onDo(it); onClose(); }} />

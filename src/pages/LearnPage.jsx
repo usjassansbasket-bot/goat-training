@@ -12,7 +12,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { ArrowLeft, ExternalLink, PlayCircle, FileText, Newspaper, Mic, Globe, Calculator, BookmarkPlus, Trash2, BookOpen } from 'lucide-react';
-import { Tile } from '../ui/Tile.jsx';
+import { Tile, TileGroup } from '../ui/Tile.jsx';
 import { SECTIONS, RESOURCE_TYPES, rankSections, APP_GUIDE, GLOSSARY, FAQ, cleanUrl } from '../lib/resources.js';
 
 const TYPE_ICONS = { video: PlayCircle, pdf: FileText, article: Newspaper, podcast: Mic, site: Globe, outil: Calculator };
@@ -82,6 +82,7 @@ export function LearnPage({ profile, mine, saveMine, onBack }) {
       {view === 'ressources' && (
         <>
           {profile && <Text type="supporting" color="secondary">Rubriques classées d'après ton profil. Les liens s'ouvrent sur le site de leur auteur.</Text>}
+          <TileGroup>
           <MyResources mine={mine} saveMine={saveMine} />
           {sections.map((s) => (
             <Tile key={s.id} icon={BookOpen} title={s.title}>
@@ -92,6 +93,7 @@ export function LearnPage({ profile, mine, saveMine, onBack }) {
               </List>
             </Tile>
           ))}
+          </TileGroup>
         </>
       )}
 
@@ -110,6 +112,7 @@ export function LearnPage({ profile, mine, saveMine, onBack }) {
       {view === 'questions' && (
         <>
           <Text type="supporting" color="secondary">Les questions qu'on se pose le plus. Conseils généraux : en cas de doute sur une douleur, vois un médecin ou un kiné.</Text>
+          <TileGroup>
           {FAQ.map((g) => (
             <Tile key={g.group} icon={BookOpen} title={g.group}>
               <VStack gap={2}>
@@ -121,6 +124,7 @@ export function LearnPage({ profile, mine, saveMine, onBack }) {
               </VStack>
             </Tile>
           ))}
+          </TileGroup>
         </>
       )}
 

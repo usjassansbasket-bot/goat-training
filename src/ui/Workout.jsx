@@ -19,6 +19,7 @@ import { formatDay, formatDuration, today } from '../lib/dates.js';
 import { explainWorkout } from '../lib/guard.js';
 import { SendToWatch } from './SendToWatch.jsx';
 import { watchPayload } from '../lib/watch.js';
+import { SessionDetails } from './StepList.jsx';
 import { useSetting } from './hooks.js';
 import { FuelButton } from './Coach.jsx';
 
@@ -94,7 +95,7 @@ export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave
         ) : (
           <>
             {w.state && <Text weight="semibold" color={w.state === 'faite' ? 'accent' : 'secondary'}>{STATE_LABELS[w.state]}</Text>}
-            <Text size="lg">{w.details}</Text>
+            <SessionDetails details={w.details} />
             {hasExplanations && (
               <VStack gap={3} padding={3} style={{ background: 'var(--color-background-muted)', borderRadius: 'var(--radius-element)' }}>
                 <Text weight="semibold">Pourquoi cette séance ?</Text>

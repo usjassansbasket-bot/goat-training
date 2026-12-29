@@ -27,7 +27,7 @@ import { LEVELS, FEATURES, QUESTIONS, recommendedFeatures, formatPace, DAYS } fr
 import { fixedWeekly } from '../lib/hybrid.js';
 import { Slider } from '@astryxdesign/core/Slider';
 import { normalizeWall, shrinkImage } from '../lib/wallpaper.js';
-import { Tile } from '../ui/Tile.jsx';
+import { Tile, TileGroup } from '../ui/Tile.jsx';
 import { showToast } from '../ui/Toast.jsx';
 import { AccountTile } from '../ui/Account.jsx';
 import { parseGarmin, previewImport } from '../lib/garmin.js';
@@ -158,14 +158,14 @@ function ProfileTile({ profile, onOpenProfile }) {
     profile.paces && ['Footing', `${formatPace(profile.paces.facile[0]).replace('/km', '')}–${formatPace(profile.paces.facile[1])}`],
   ].filter(Boolean);
   return (
-    <Tile light icon={UserRound} title={a.prenom || 'Mon profil'} aside={LEVELS[profile.level]?.label}>
+    <TileGroup><Tile icon={UserRound} title={a.prenom || 'Mon profil'} note={[LEVELS[profile.level]?.label, a.objectif && answerLabel('objectif', a.objectif, a)].filter((x) => x && x !== '—').join(' · ')}>
       <VStack gap={2}>
         {rows.map(([k, v]) => (
           <HStack key={k} hAlign="between" gap={3}><Text color="secondary">{k}</Text><Text weight="semibold" hasTabularNumbers style={{ textAlign: 'right' }}>{String(v)}</Text></HStack>
         ))}
       </VStack>
       <HStack><Button label="Refaire le questionnaire" onClick={onOpenProfile} /></HStack>
-    </Tile>
+    </Tile></TileGroup>
   );
 }
 
@@ -307,7 +307,7 @@ function WeatherPlace({ prefs, setPrefs }) {
     setBusy(false);
   };
   return (
-    <Tile icon={CloudSun} title="Météo">
+    <Tile icon={CloudSun} title="Météo" aside={prefs.weather_place?.name || 'Choisis ta ville'}>
       <Text color="secondary">Ta ville, pour adapter les séances (chaleur, gel, pluie, vent).</Text>
       <HStack gap={2} vAlign="end" wrap="wrap">
         <div style={{ flex: '1 1 12rem' }}><TextInput label="Ville" value={q} onChange={setQ} placeholder="Ex. Lyon" /></div>
@@ -344,12 +344,8 @@ function GearTile({ gear, sessions, onOpen }) {
   const g = { ...EMPTY_GEAR, ...(gear || {}) };
   const worn = g.shoes.filter((x) => !x.retired && shoeWear(x, sessions).status !== 'ok');
   return (
-    <Tile icon={Footprints} title="Mon matos" aside={`${g.shoes.filter((x) => !x.retired).length} paire${g.shoes.length > 1 ? 's' : ''} · ${g.routes.length} parcours`}>
-      <Text color="secondary">{worn.length ? `${worn.map((x) => x.name).join(', ')} : bientôt à changer.` : 'Chaussures et leur usure, tes parcours favoris.'}</Text>
-      <HStack gap={2} wrap="wrap">
-        <Button label="Ouvrir" variant="primary" onClick={onOpen} />
-      </HStack>
-    </Tile>
+    <Tile icon={Footprints} title="Mon matos" aside={`${g.shoes.filter((x) => !x.retired).length} paire${g.shoes.length > 1 ? 's' : ''} · ${g.routes.length} parcours`}
+      note={worn.length ? `${worn.map((x) => x.name).join(', ')} : bientôt à changer` : undefined} onOpen={onOpen} />
   );
 }
 
@@ -360,22 +356,14 @@ export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImag
     <VStack gap={4}>
       <Heading level={1}>Moi</Heading>
       <ProfileTile profile={profile} onOpenProfile={onOpenProfile} />
+      {importing && <ImportActivity gear={gear} saveGear={saveGear} sessions={sessions} prefs={prefs} profile={profile} onClose={() => setImporting(false)} />}
+      <StorageStatus />
+      <TileGroup>
       <ConnectionsTile sessions={sessions} prefs={prefs} setPrefs={setPrefs} profile={profile} onImport={() => setImporting(true)} />
       {features.matos !== false && <GearTile gear={gear} sessions={sessions} onOpen={onOpenGear} />}
-      {importing && <ImportActivity gear={gear} saveGear={saveGear} sessions={sessions} prefs={prefs} profile={profile} onClose={() => setImporting(false)} />}
-      {onOpenKitchen && (
-        <Tile icon={UtensilsCrossed} title="Cuisine">
-          <Text color="secondary">Ton menu du jour selon tes séances, l'assiette à ajuster avec ce que tu as, tes recettes et la liste de courses.</Text>
-          <HStack><Button label="Ouvrir" onClick={onOpenKitchen} /></HStack>
-        </Tile>
-      )}
-      {onOpenLearn && (
-        <Tile icon={GraduationCap} title="Apprendre">
-          <Text color="secondary">Les questions fréquentes (douleurs, entraînement, récup), le mode d'emploi, le lexique et des ressources d'autres auteurs.</Text>
-          <HStack><Button label="Ouvrir" onClick={onOpenLearn} /></HStack>
-        </Tile>
-      )}
-      <Tile icon={MessageCircle} title="Demander une modif à Claude">
+      {onOpenKitchen && <Tile icon={UtensilsCrossed} title="Cuisine" note="Menu du jour, recettes, courses" onOpen={onOpenKitchen} />}
+      {onOpenLearn && <Tile icon={GraduationCap} title="Apprendre" note="Questions, mode d'emploi, lexique" onOpen={onOpenLearn} />}
+      <Tile icon={MessageCircle} title="Demander une modif à Claude" note="Une idée, un bug, une envie">
         <Text color="secondary">Une idée, un bug, une envie pour l'appli ? Ouvre Claude, choisis le dépôt goat-training et décris ce que tu veux : la modif arrive ici après la mise en ligne.</Text>
         <HStack gap={2} wrap="wrap">
           <Button label="Ouvrir Claude" variant="primary" onClick={() => window.open('https://claude.ai/code', '_blank', 'noopener')} />
@@ -384,15 +372,16 @@ export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImag
           }} />
         </HStack>
       </Tile>
+      </TileGroup>
       <button type="button" onClick={() => setMore(!more)} aria-expanded={more}
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, padding: '0 18px', borderRadius: 18, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-text-primary)', font: 'inherit', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, padding: '0 var(--spacing-1)', border: 0, background: 'transparent', color: 'var(--color-text-primary)', font: 'inherit', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>
         Réglages
         <ChevronDown size={20} style={{ transform: more ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
       </button>
-      {more && (<>
+      {more && (<TileGroup>
       <AccountTile />
       {setUiMode && (
-        <Tile icon={LayoutGrid} title="Mon appli">
+        <Tile icon={LayoutGrid} title="Mon appli" aside={uiMode === 'simple' ? 'Simple' : 'Complet'}>
           <SegmentedControl value={uiMode} onChange={setUiMode} layout="fill">
             <SegmentedControlItem value="simple" label="Simple" />
             <SegmentedControlItem value="complet" label="Complet" />
@@ -404,9 +393,8 @@ export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImag
       )}
       <WeatherPlace prefs={prefs} setPrefs={setPrefs} />
       {(profile?.answers?.sexe !== 'homme' || prefs.cycle?.enabled) && <CycleTile prefs={prefs} setPrefs={setPrefs} />}
-      <StorageStatus />
       <FeaturesTile profile={profile} features={features} onToggle={onToggleFeature} setPrefs={setPrefs} />
-      <Tile icon={Palette} title="Apparence">
+      <Tile icon={Palette} title="Apparence" aside={`${ACCENTS.find((a) => a.value === prefs.accent)?.label || 'Bleu'} · ${{ light: 'clair', dark: 'sombre' }[prefs.mode] || 'auto'}`}>
         <AccentPicker value={prefs.accent} onChange={(v) => setPrefs({ accent: v })} />
         <VStack gap={1}>
           <Text weight="semibold">Thème</Text>
@@ -424,7 +412,7 @@ export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImag
         <Text color="secondary">Vos données restent sur cet appareil. Exportez-les de temps en temps.</Text>
         <HStack><Button label="Exporter mes données (JSON)" onClick={exportData} /></HStack>
       </Tile>
-      </>)}
+      </TileGroup>)}
     </VStack>
   );
 }
