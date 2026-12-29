@@ -26,6 +26,8 @@ import { SettingsPage } from './pages/SettingsPage.jsx';
 import { BottomNav } from './ui/BottomNav.jsx';
 import { useSwipeTabs } from './ui/useSwipeTabs.js';
 import { GearPage } from './pages/GearPage.jsx';
+import { CoachPage } from './pages/CoachPage.jsx';
+import { useCoachShare } from './ui/ShareCoach.jsx';
 import { KitchenPage } from './pages/KitchenPage.jsx';
 import { ToastHost, showToast } from './ui/Toast.jsx';
 import { finishStravaAuth } from './lib/strava.js';
@@ -45,7 +47,7 @@ const TABS = [
 ];
 
 // Pages hors barre d'onglets, et l'option qui les rend accessibles.
-const EXTRA_PAGES = { programme: 'programme', apprendre: 'ressources', matos: 'matos', cuisine: 'cuisine' };
+const EXTRA_PAGES = { programme: 'programme', apprendre: 'ressources', matos: 'matos', cuisine: 'cuisine', athletes: 'coach' };
 // Anciennes adresses (#sport, #planning…) toujours valables.
 const LEGACY = { sport: 'aujourdhui', planning: 'progres', objectifs: 'progres', reglages: 'moi', muscu: 'renfo' };
 
@@ -62,7 +64,7 @@ export function App() {
   const [profile, saveProfile] = useSetting('profile');
   const [program, saveProgram] = useSetting('program');
   const [editingProfile, setEditingProfile] = useState(false);
-  const features = { ...ALL_FEATURES, ...(prefs.features || {}) };
+  const features = { ...ALL_FEATURES, ...(prefs.features || {}), coach: true };
   const [mine, saveMine] = useSetting('my_resources');
   const [gear, saveGear] = useSetting('gear');
   const [planning, savePlanning] = useSetting('planning');
@@ -161,6 +163,7 @@ export function App() {
   }, [medalKey, prefsLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ready = sessions && goals && templates && prefsLoaded && profile !== undefined && program !== undefined && gear !== undefined && planning !== undefined;
+  useCoachShare({ isReady: Boolean(ready), sessions, goals, profile, program, planning, prefs, saveProgram });
   const showOnboarding = ready && (editingProfile || (!profile && !prefs.onboarding_skipped));
 
   const finishOnboarding = async (answers, target) => {
@@ -202,10 +205,11 @@ export function App() {
     else if (current === 'renfo') page = <RenfoPage sessions={sessions} goals={goals} templates={templates} prefs={prefs} setPrefs={setPrefs} profile={profile}
       program={program} saveProgram={saveProgram} features={features} sports={sportsOn} planning={planning} />;
     else if (current === 'cuisine') page = <KitchenPage kitchen={kitchen} saveKitchen={saveKitchen} program={program} profile={profile} sessions={sessions} planning={planning} features={features} onBack={back} />;
+    else if (current === 'athletes') page = <CoachPage onBack={() => go('moi')} />;
     else if (current === 'apprendre') page = <LearnPage profile={profile} mine={mine} saveMine={saveMine} onBack={back} />;
     else page = <SettingsPage prefs={prefs} setPrefs={setPrefs} sessions={sessions} wallImage={wallImage} setWallImage={setWallImage}
       profile={profile} features={features} onToggleFeature={toggleFeature} onOpenProfile={openProfile} onOpenLearn={features.ressources ? openLearn : null}
-      gear={gear} saveGear={saveGear} onOpenGear={() => go('matos')} onOpenKitchen={features.cuisine ? () => go('cuisine') : null} uiMode={uiMode} setUiMode={setUiMode} />;
+      gear={gear} saveGear={saveGear} onOpenGear={() => go('matos')} onOpenCoach={() => go('athletes')} onOpenKitchen={features.cuisine ? () => go('cuisine') : null} uiMode={uiMode} setUiMode={setUiMode} />;
   }
 
   return (
@@ -224,7 +228,7 @@ export function App() {
             </VStack>
           </LayoutContent>
         }
-        footer={showOnboarding ? null : <BottomNav tabs={tabs} value={{ programme: 'semaine', apprendre: 'moi', matos: 'moi', cuisine: backTo === 'moi' ? 'moi' : 'aujourdhui' }[current] || current} onChange={go} />}
+        footer={showOnboarding ? null : <BottomNav tabs={tabs} value={{ programme: 'semaine', apprendre: 'moi', matos: 'moi', athletes: 'moi', cuisine: backTo === 'moi' ? 'moi' : 'aujourdhui' }[current] || current} onChange={go} />}
       />
       <ToastHost />
       {steps !== 0 && <Footsteps dir={steps} onDone={() => setSteps(0)} />}

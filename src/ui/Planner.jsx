@@ -174,7 +174,7 @@ function EventRow({ ev, onOpen }) {
 
 // ---------- Vue liste : un jour par ligne ----------
 
-export function AgendaList({ days, today, onOpenItem, onOpenEvent, onOpenDay, onMove }) {
+export function AgendaList({ days, today, onOpenItem, onOpenEvent, onOpenDay, onMove, canMove = null }) {
   const rootRef = useRef(null);
   const target = (x, y) => {
     const el = document.elementFromPoint(x, y)?.closest?.('[data-drop]');
@@ -207,12 +207,12 @@ export function AgendaList({ days, today, onOpenItem, onOpenEvent, onOpenDay, on
               )}
               {!d.items.length && !d.events.length && !st && !d.note && <span style={{ fontSize: 14, color: 'var(--color-text-secondary)' }}>Repos</span>}
               {d.items.map((it) => (
-                <ItemCard key={it.key} it={it} handle={onMove && isMovable(it) ? handleProps(it) : null} isDragging={drag?.item.key === it.key}
+                <ItemCard key={it.key} it={it} handle={onMove && isMovable(it) && (!canMove || canMove(it)) ? handleProps(it) : null} isDragging={drag?.item.key === it.key}
                   clash={it.state !== 'faite' ? clashWith(it, d.events) : null} onOpen={() => onOpenItem(it)} />
               ))}
               {d.events.map((ev) => <EventRow key={ev.key} ev={ev} onOpen={() => onOpenEvent(ev)} />)}
             </div>
-            <Button label={`Organiser le ${formatDay(d.date)}`} isIconOnly variant="ghost" size="sm" icon={<Icon icon={Plus} />} onClick={() => onOpenDay(d.date)} />
+            {onOpenDay && <Button label={`Organiser le ${formatDay(d.date)}`} isIconOnly variant="ghost" size="sm" icon={<Icon icon={Plus} />} onClick={() => onOpenDay(d.date)} />}
           </section>
         );
       })}

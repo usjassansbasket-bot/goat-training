@@ -63,16 +63,19 @@ function Models({ groups, picked, onPick, onClear, onCustomize, onCreate, onRemo
   );
 }
 
-export function PlanDialog({ plan, sports = ['course'], onSave, onDelete, onClose }) {
-  const [profile] = useSetting('profile');
-  const [program] = useSetting('program');
+// athlete : séance ajoutée par un coach au programme de quelqu'un d'autre (son profil, son programme, pas d'envoi sur ma montre).
+export function PlanDialog({ plan, sports = ['course'], athlete = null, onSave, onDelete, onClose }) {
+  const [myProfile] = useSetting('profile');
+  const [myProgram] = useSetting('program');
+  const profile = athlete ? athlete.profile : myProfile;
+  const program = athlete ? athlete.program : myProgram;
   const [custom, saveCustom] = useSetting('my_workouts');
   const [editing, setEditing] = useState(null); // fractionné en cours de création ou de modification
   const isNew = !plan.id;
   const startSport = plan.sport || (sports.includes('course') ? 'course' : sports[0] || 'course');
   const [p, setP] = useState({ date: today(), time: null, duration: DEFAULT_MIN[startSport], details: '', ...plan, sport: startSport, subtype: plan.subtype || typesOf(startSport)[0].value });
   const set = (patch) => setP((cur) => ({ ...cur, ...patch }));
-  const sportList = [...new Set([...sports.filter((s) => SPORTS[s] && s !== 'muscu'), 'muscu'])];
+  const sportList = athlete ? ['course'] : [...new Set([...sports.filter((s) => SPORTS[s] && s !== 'muscu'), 'muscu'])];
   const ok = p.date && Number(p.duration) > 0;
   const save = (toWatch) => {
     const pl = { ...p, id: p.id || newId(), duration: Number(p.duration) };
@@ -80,7 +83,7 @@ export function PlanDialog({ plan, sports = ['course'], onSave, onDelete, onClos
     if (toWatch) sendToWatch(watchPayload(pl, profile?.paces));
     onClose();
   };
-  const groups = p.sport === 'course' ? modelsFor({ subtype: p.subtype, program, mine: custom?.items, paces: profile?.paces, today: today() }) : [];
+  const groups = p.sport === 'course' ? modelsFor({ subtype: p.subtype, program, mine: custom?.items, paces: profile?.paces, today: today() }).map((g) => (athlete && g.id === 'programme' ? { ...g, label: 'Dans son programme' } : g)) : [];
   const picked = groups.flatMap((g) => g.items).find((m) => isModel(m, p)) || null;
   const pick = (m) => set({ subtype: m.subtype, duration: m.duration, details: m.details, interval: m.interval });
   const clearModel = { details: '', interval: null };
@@ -101,10 +104,10 @@ export function PlanDialog({ plan, sports = ['course'], onSave, onDelete, onClos
       </Dialog>
     );
   }
-  const canWatch = intervalsConnected() && p.date >= today() && Boolean(watchPayload(p));
+  const canWatch = !athlete && intervalsConnected() && p.date >= today() && Boolean(watchPayload(p));
   return (
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} purpose="form" width="min(32rem, 100vw)" maxHeight="92dvh">
-      <DialogHeader onOpenChange={(o) => !o && onClose()} title={isNew ? 'Séance à prévoir' : 'Modifier la séance prévue'} subtitle="Hors programme : tu pourras la déplacer ensuite." />
+      <DialogHeader onOpenChange={(o) => !o && onClose()} title={isNew ? 'Séance à prévoir' : 'Modifier la séance prévue'} subtitle={athlete ? `Ajoutée au programme de ${athlete.name}` : 'Hors programme : tu pourras la déplacer ensuite.'} />
       <VStack gap={4} padding={4}>
         <Chips label="Sport" value={p.sport} onChange={(v) => v && change({ sport: v, subtype: typesOf(v)[0].value, duration: DEFAULT_MIN[v] })}
           options={sportList.map((s) => ({ value: s, label: SPORTS[s].label, color: kindColor(s) }))} />

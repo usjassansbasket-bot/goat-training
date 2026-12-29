@@ -62,7 +62,7 @@ export function WorkoutRow({ w, onClick, hasDate = true }) {
   );
 }
 
-export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave, onRemove, isReadOnly = false, moveDays = null, isEditing = false, program = null, adapted = null, guard = null, cycle = null, extra = null }) {
+export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave, onRemove, isReadOnly = false, moveDays = null, isEditing = false, program = null, adapted = null, guard = null, cycle = null, extra = null, isCoach = false }) {
   const [edit, setEdit] = useState(null);
   const [profile] = useSetting('profile');
   useEffect(() => setEdit(isEditing && workout ? { ...workout } : null), [workout, isEditing]);
@@ -71,7 +71,7 @@ export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave
   const isNew = !w.id;
   const form = edit || (isNew ? w : null);
   const set = (patch) => setEdit({ ...(form || w), ...patch });
-  const watch = w.state !== 'faite' && w.date >= today() ? watchPayload(w, profile?.paces) : null;
+  const watch = !isCoach && w.state !== 'faite' && w.date >= today() ? watchPayload(w, profile?.paces) : null;
 
   return (
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} purpose="form" width="min(34rem, 100vw)" maxHeight="92dvh">
@@ -112,7 +112,7 @@ export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave
             {watch && <SendToWatch {...watch} />}
             {w.subtype !== 'competition' && <Text type="supporting" color="secondary">{`Effort visé : ${w.effort}/10`}</Text>}
             <VStack gap={2}>
-              {w.state !== 'faite' && w.subtype !== 'competition' && (
+              {!isCoach && w.state !== 'faite' && w.subtype !== 'competition' && (
                 <Button label="Noter cette séance" variant="primary" onClick={() => { onLog(sessionFromWorkout(w)); onClose(); }} />
               )}
               {!isReadOnly && moveDays && w.state !== 'faite' && w.subtype !== 'competition' && (

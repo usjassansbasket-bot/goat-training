@@ -14,11 +14,13 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import * as store from '../lib/store.js';
-import { ChevronDown, Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap, UtensilsCrossed, MessageCircle, Footprints, Watch, CloudSun, LayoutGrid, Moon } from 'lucide-react';
+import { ChevronDown, Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap, UtensilsCrossed, MessageCircle, Users, Footprints, Watch, CloudSun, LayoutGrid, Moon } from 'lucide-react';
 import { DateInput } from '@astryxdesign/core/DateInput';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { cyclePhase } from '../lib/guard.js';
 import { TextInput } from '@astryxdesign/core/TextInput';
+import { ShareCoachTile } from '../ui/ShareCoach.jsx';
+import { coachReady } from '../lib/coach.js';
 import { ConnectionsTile } from '../ui/Connections.jsx';
 import { ImportActivity } from '../ui/ImportActivity.jsx';
 import { EMPTY_GEAR, shoeWear } from '../lib/gear.js';
@@ -349,7 +351,7 @@ function GearTile({ gear, sessions, onOpen }) {
   );
 }
 
-export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImage, profile, features = {}, onToggleFeature, onOpenProfile, onOpenLearn, gear, saveGear, onOpenGear, onOpenKitchen, uiMode = 'complet', setUiMode }) {
+export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImage, profile, features = {}, onToggleFeature, onOpenProfile, onOpenLearn, gear, saveGear, onOpenGear, onOpenKitchen, onOpenCoach, uiMode = 'complet', setUiMode }) {
   const [importing, setImporting] = useState(false);
   const [more, setMore] = useState(false);
   return (
@@ -361,6 +363,8 @@ export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImag
       <TileGroup>
       <ConnectionsTile sessions={sessions} prefs={prefs} setPrefs={setPrefs} profile={profile} onImport={() => setImporting(true)} />
       {features.matos !== false && <GearTile gear={gear} sessions={sessions} onOpen={onOpenGear} />}
+      {coachReady && <ShareCoachTile sessions={sessions} profile={profile} prefs={prefs} />}
+      {coachReady && <Tile icon={Users} title="Mes athlètes" note="Suivre quelqu'un et faire son programme" onOpen={onOpenCoach} />}
       {onOpenKitchen && <Tile icon={UtensilsCrossed} title="Cuisine" note="Menu du jour, recettes, courses" onOpen={onOpenKitchen} />}
       {onOpenLearn && <Tile icon={GraduationCap} title="Apprendre" note="Questions, mode d'emploi, lexique" onOpen={onOpenLearn} />}
       <Tile icon={MessageCircle} title="Demander une modif à Claude" note="Une idée, un bug, une envie">

@@ -62,7 +62,7 @@ function initialTarget(profile, goals) {
   return { type: profile ? defaultTarget(profile.answers) : 'forme', ...(g ? { goal_id: g.id, date: g.date, name: g.name } : {}) };
 }
 
-function ProposeDialog({ profile, goals, onClose, onCreate, isReplacing }) {
+export function ProposeDialog({ profile, goals, onClose, onCreate, isReplacing }) {
   const [target, setTarget] = useState(() => initialTarget(profile, goals));
   const [start, setStart] = useState(today());
   return (
@@ -73,7 +73,7 @@ function ProposeDialog({ profile, goals, onClose, onCreate, isReplacing }) {
         <RaceFields target={target} setTarget={setTarget} goals={goals} />
         <DateInput label="Début" value={start} onChange={(v) => v && setStart(v)} />
         <Text type="supporting" color="secondary">{target.date ? 'Le programme va jusqu\'au jour de la course, avec affûtage la dernière semaine.' : `Durée : ${TARGETS[target.type].weeks} semaines.`}</Text>
- {isReplacing && <Text type="supporting" color="secondary">Il remplacera ton programme actuel. Tes séances notées restent.</Text>}
+ {isReplacing && <Text type="supporting" color="secondary">Il remplacera le programme actuel. Les séances notées restent.</Text>}
         <Button label="Créer le programme" variant="primary" onClick={() => onCreate(buildAutoProgram(profile, target, start))} />
       </VStack>
     </Dialog>
@@ -96,7 +96,7 @@ function defaultPattern(profile) {
   });
 }
 
-function BuilderDialog({ profile, goals, onClose, onCreate, isReplacing, onOpenLearn }) {
+export function BuilderDialog({ profile, goals, onClose, onCreate, isReplacing, onOpenLearn }) {
   const [target, setTarget] = useState(() => initialTarget(profile, goals));
   const [pattern, setPattern] = useState(() => defaultPattern(profile));
   const [weeks, setWeeks] = useState(8);
@@ -147,7 +147,7 @@ function BuilderDialog({ profile, goals, onClose, onCreate, isReplacing, onOpenL
         </VStack>
         <Switch label="Une semaine allégée toutes les 4 semaines" value={hasRecovery} onChange={setHasRecovery} />
         <DateInput label="Début" value={start} onChange={(v) => v && setStart(v)} />
-        {isReplacing && <Text type="supporting" color="secondary">Il remplacera ton programme actuel. Tes séances notées restent.</Text>}
+        {isReplacing && <Text type="supporting" color="secondary">Il remplacera le programme actuel. Les séances notées restent.</Text>}
         <Button label="Créer mon programme" variant="primary" isDisabled={!active.length}
           onClick={() => onCreate(buildCustomProgram({ pattern: active, weeks, progression: Number(progression), hasRecovery, start, target, name: name.trim() || undefined }))} />
       </VStack>
