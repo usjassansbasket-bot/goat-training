@@ -85,6 +85,19 @@ export function intervalErrors(w) {
   return e;
 }
 
+// Séance construite → champs d'une séance prévue. On garde les blocs (« interval ») pour pouvoir les envoyer à la montre.
+export function plannedInterval(w, paces = null) {
+  const minutes = estimateInterval(w, paces).minutes;
+  const details = `${w.name} : ${describeInterval(w, paces)}`;
+  return { subtype: w.subtype, minutes, details, interval: { ...w, plannedAs: { subtype: w.subtype, minutes, details } } };
+}
+
+// Blocs d'une séance prévue, seulement s'ils correspondent encore à ce qui est affiché (sinon la séance a été modifiée à la main).
+export function intervalOf(x) {
+  const p = x?.interval?.plannedAs;
+  return p && p.details === x.details && p.subtype === x.subtype && p.minutes === Number(x.duration_min ?? x.duration) ? x.interval : null;
+}
+
 export function upsertInterval(store, w) {
   const items = store?.items || [];
   const id = w.id || `int-${Date.now().toString(36)}`;

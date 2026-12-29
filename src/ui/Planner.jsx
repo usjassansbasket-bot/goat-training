@@ -15,10 +15,13 @@ import { GripVertical, Check, Flag, Lock, Plus, Clock, CalendarPlus, StickyNote,
 import { Chips } from './Chips.jsx';
 import { kindColor } from './Hybrid.jsx';
 import { DAYS, DAYS_LONG } from '../lib/profile.js';
-import { addDays, formatDay, formatDuration } from '../lib/dates.js';
+import { addDays, formatDay, formatDuration, today } from '../lib/dates.js';
 import { toMin, toTime, timeLabel, DAY_STATUS, EVENT_KINDS, clashWith } from '../lib/planning.js';
 import { newId } from '../lib/store.js';
 import { FuelButton } from './Coach.jsx';
+import { SendToWatch } from './SendToWatch.jsx';
+import { watchPayload } from '../lib/watch.js';
+import { useSetting } from './hooks.js';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export const isMovable = (it) => it.state !== 'faite' && !it.isRace && (it.source === 'programme' || it.source === 'fixe' || it.source === 'prevu');
@@ -338,10 +341,13 @@ export function HourGrid({ days, today, onOpenItem, onOpenEvent, onAdd, onMove }
 
 /** Actions d'une séance : heure, déplacement (2 semaines), noter, modifier, retirer / sauter. */
 export function ItemSheet({ item, days14, onClose, onSetTime, onMove, onDo, onEdit, onRemove, onSkip, onReset, onExport }) {
+  const [profile] = useSetting('profile');
   if (!item) return null;
   const it = item;
   const movable = isMovable(it);
   const done = it.state === 'faite' || it.source === 'libre';
+  const planned = it.workout || it.plan;
+  const watch = !done && it.kind === 'course' && planned && it.date >= today() ? watchPayload({ ...planned, date: it.date }, profile?.paces) : null;
   return (
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} width="min(34rem, 100vw)" maxHeight="92dvh">
       <DialogHeader onOpenChange={(o) => !o && onClose()} title={it.title} subtitle={`${cap(formatDay(it.date))}${it.source === 'fixe' ? ' · créneau fixe' : ''}`} />
@@ -352,6 +358,7 @@ export function ItemSheet({ item, days14, onClose, onSetTime, onMove, onDo, onEd
           <Button label={it.kind === 'muscu' ? 'Démarrer en direct' : 'C\'est fait : noter'} variant="primary" onClick={() => { onDo(it); onClose(); }} />
         )}
         {!done && it.kind === 'course' && <FuelButton title={it.title} minutes={it.duration ?? it.workout?.duration_min} subtype={it.workout?.subtype || it.subtype} />}
+        {watch && <SendToWatch {...watch} />}
         {done && it.session && <Button label="Voir la séance notée" variant="primary" onClick={() => { onDo(it); onClose(); }} />}
 
         {movable && (

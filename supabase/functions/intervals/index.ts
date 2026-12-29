@@ -1,4 +1,4 @@
-// v6
+// v7
 // Relais intervals.icu pour GOAT Training (fonction Supabase, Deno).
 // intervals.icu reçoit tes sorties Garmin directement (gratuit). Ce relais évite les blocages du navigateur (CORS).
 // Il ne stocke rien : la clé de l'utilisateur, gardée sur son téléphone, est transmise à chaque appel.
@@ -41,8 +41,10 @@ Deno.serve(async (req) => {
     const description = typeof p.description === 'string' ? p.description.slice(0, 4000) : '';
     const type = ['Run', 'WeightTraining', 'Workout'].includes(String(p.type)) ? String(p.type) : 'Run';
     if (!date || !name || !description) return json({ error: 'Séance incomplète.' }, 400, headers);
-    path = `/athlete/${athlete}/events`;
-    init = { method: 'POST', body: JSON.stringify({ category: 'WORKOUT', start_date_local: `${date}T00:00:00`, name, description, type }) };
+    // uid : renvoyer la même séance la met à jour au lieu d'en créer une deuxième.
+    const uid = /^[\w-]{1,100}$/.test(String(p.uid ?? '')) ? String(p.uid) : undefined;
+    path = `/athlete/${athlete}/events?upsertOnUid=${Boolean(uid)}`;
+    init = { method: 'POST', body: JSON.stringify({ category: 'WORKOUT', start_date_local: `${date}T00:00:00`, name, description, type, uid }) };
   } else if (p.action === 'athlete') path = `/athlete/${athlete}`;
   else if (p.action === 'activities') {
     const oldest = day(p.oldest);

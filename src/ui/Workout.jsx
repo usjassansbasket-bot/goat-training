@@ -15,10 +15,10 @@ import { Check, Circle, X, Flag, Dot } from 'lucide-react';
 import { WORKOUT_TYPES, PHASES } from '../lib/program.js';
 import { emptySession } from '../lib/sessions.js';
 import { STARTER_TEMPLATES, EXERCISE_BY_ID } from '../lib/exercises.js';
-import { formatDay, formatDuration } from '../lib/dates.js';
+import { formatDay, formatDuration, today } from '../lib/dates.js';
 import { explainWorkout } from '../lib/guard.js';
 import { SendToWatch } from './SendToWatch.jsx';
-import { workoutToIcu } from '../lib/watch.js';
+import { watchPayload } from '../lib/watch.js';
 import { useSetting } from './hooks.js';
 import { FuelButton } from './Coach.jsx';
 
@@ -70,6 +70,7 @@ export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave
   const isNew = !w.id;
   const form = edit || (isNew ? w : null);
   const set = (patch) => setEdit({ ...(form || w), ...patch });
+  const watch = w.state !== 'faite' && w.date >= today() ? watchPayload(w, profile?.paces) : null;
 
   return (
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} purpose="form" width="min(34rem, 100vw)" maxHeight="92dvh">
@@ -107,9 +108,7 @@ export function WorkoutDialog({ workout, hasExplanations, onClose, onLog, onSave
             )}
             {extra}
             <FuelButton title={workoutTitle(w)} minutes={w.duration_min} subtype={w.subtype} />
-            {w.state !== 'faite' && w.subtype !== 'renfo' && w.subtype !== 'competition' && (
-              <SendToWatch name={workoutTitle(w)} date={w.date} description={`${w.details ? `${w.details}\n\n` : ''}${workoutToIcu(w, profile?.paces)}`} />
-            )}
+            {watch && <SendToWatch {...watch} />}
             {w.subtype !== 'competition' && <Text type="supporting" color="secondary">{`Effort visé : ${w.effort}/10`}</Text>}
             <VStack gap={2}>
               {w.state !== 'faite' && w.subtype !== 'competition' && (

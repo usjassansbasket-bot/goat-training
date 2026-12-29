@@ -8,10 +8,16 @@ import { DateInput } from '@astryxdesign/core/DateInput';
 import { TimeInput } from '@astryxdesign/core/TimeInput';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { TextInput } from '@astryxdesign/core/TextInput';
+import { Icon } from '@astryxdesign/core/Icon';
+import { Watch } from 'lucide-react';
 import { Chips } from './Chips.jsx';
 import { kindColor } from './Hybrid.jsx';
 import { SPORTS } from '../lib/sessions.js';
 import { FOCUS } from '../lib/renfo.js';
+import { intervalsConnected } from '../lib/icu.js';
+import { watchPayload } from '../lib/watch.js';
+import { sendToWatch } from './SendToWatch.jsx';
+import { useSetting } from './hooks.js';
 import { newId } from '../lib/store.js';
 import { today } from '../lib/dates.js';
 
@@ -21,12 +27,20 @@ const typesOf = (sport) => (sport === 'muscu'
   : Object.entries(SPORTS[sport].subtypes).map(([value, label]) => ({ value, label })));
 
 export function PlanDialog({ plan, sports = ['course'], onSave, onDelete, onClose }) {
+  const [profile] = useSetting('profile');
   const isNew = !plan.id;
   const startSport = plan.sport || (sports.includes('course') ? 'course' : sports[0] || 'course');
   const [p, setP] = useState({ date: today(), time: null, duration: DEFAULT_MIN[startSport], details: '', ...plan, sport: startSport, subtype: plan.subtype || typesOf(startSport)[0].value });
   const set = (patch) => setP((cur) => ({ ...cur, ...patch }));
   const sportList = [...new Set([...sports.filter((s) => SPORTS[s] && s !== 'muscu'), 'muscu'])];
   const ok = p.date && Number(p.duration) > 0;
+  const save = (toWatch) => {
+    const pl = { ...p, id: p.id || newId(), duration: Number(p.duration) };
+    onSave(pl);
+    if (toWatch) sendToWatch(watchPayload(pl, profile?.paces));
+    onClose();
+  };
+  const canWatch = intervalsConnected() && p.date >= today() && Boolean(watchPayload(p));
   return (
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} purpose="form" width="min(32rem, 100vw)" maxHeight="92dvh">
       <DialogHeader onOpenChange={(o) => !o && onClose()} title={isNew ? 'Séance à prévoir' : 'Modifier la séance prévue'} subtitle="Hors programme : tu pourras la déplacer ensuite." />
@@ -40,11 +54,12 @@ export function PlanDialog({ plan, sports = ['course'], onSave, onDelete, onClos
           <NumberInput label="Durée" units="min" value={p.duration ?? ''} min={5} max={600} step={5} onChange={(v) => set({ duration: v })} />
         </HStack>
         <TextInput label="Note (facultatif)" value={p.details || ''} onChange={(v) => set({ details: v })} placeholder="Ex. 6 × 400 m, avec le club…" />
+        {canWatch && <Button label="Prévoir et envoyer sur ma montre" icon={<Icon icon={Watch} />} isDisabled={!ok} onClick={() => save(true)} />}
         <HStack gap={2} hAlign="between" wrap="wrap">
           {!isNew ? <Button label="Supprimer" variant="ghost" onClick={() => { onDelete(p); onClose(); }} /> : <span />}
           <HStack gap={2}>
             <Button label="Annuler" variant="ghost" onClick={onClose} />
-            <Button label="Prévoir" variant="primary" isDisabled={!ok} onClick={() => { onSave({ ...p, id: p.id || newId(), duration: Number(p.duration) }); onClose(); }} />
+            <Button label="Prévoir" variant="primary" isDisabled={!ok} onClick={() => save(false)} />
           </HStack>
         </HStack>
       </VStack>

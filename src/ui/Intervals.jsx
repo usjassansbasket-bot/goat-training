@@ -15,7 +15,7 @@ import { Chips } from './Chips.jsx';
 import { SendToWatch } from './SendToWatch.jsx';
 import { intervalToIcu } from '../lib/watch.js';
 import {
-  PRESETS, PACE_KEYS, REST_KINDS, SUBTYPES, emptyInterval, emptyBlock, describeInterval, estimateInterval, intervalErrors, upsertInterval, removeInterval,
+  PRESETS, PACE_KEYS, REST_KINDS, SUBTYPES, emptyInterval, emptyBlock, describeInterval, estimateInterval, plannedInterval, intervalErrors, upsertInterval, removeInterval,
 } from '../lib/intervals.js';
 import { newId } from '../lib/store.js';
 import { useSetting } from './hooks.js';
@@ -93,20 +93,20 @@ function Editor({ initial, paces, onSave, onCancel }) {
 
 function Schedule({ w, paces, onPlan, onReplace, quality, onBack }) {
   const [date, setDate] = useState(addDays(todayFn(), 1));
-  const est = estimateInterval(w, paces);
+  const { minutes, ...planned } = plannedInterval(w, paces);
   return (
     <VStack gap={4}>
       <Card w={w} paces={paces} />
       <DateInput label="Le" value={date} onChange={(v) => v && setDate(v)} weekStartsOn="mon" />
       <Button label="Prévoir ce jour-là" variant="primary" icon={<Icon icon={CalendarPlus} />}
-        onClick={() => onPlan({ id: newId(), date, time: null, sport: 'course', subtype: w.subtype, duration: est.minutes, details: `${w.name} : ${describeInterval(w, paces)}` })} />
-      <SendToWatch name={w.name || SUBTYPES[w.subtype]} date={date} description={intervalToIcu(w, paces)} />
+        onClick={() => onPlan({ id: newId(), date, time: null, sport: 'course', duration: minutes, ...planned })} />
+      <SendToWatch uid={w.id ? `goat-${w.id}-${date}` : undefined} name={w.name || SUBTYPES[w.subtype]} date={date} description={intervalToIcu(w, paces)} />
       {quality.length > 0 && (
         <VStack gap={2}>
           <Text weight="semibold">Ou remplacer une séance du programme</Text>
           {quality.map((q) => (
             <Button key={q.id} label={`${formatDay(q.date)} · ${q.title}`} icon={<Icon icon={Repeat} />}
-              onClick={() => onReplace(q, { subtype: w.subtype, duration_min: est.minutes, details: `${w.name} : ${describeInterval(w, paces)}`, custom_id: w.id })} />
+              onClick={() => onReplace(q, { duration_min: minutes, ...planned, custom_id: w.id })} />
           ))}
         </VStack>
       )}

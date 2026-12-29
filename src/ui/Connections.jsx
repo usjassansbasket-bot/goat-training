@@ -111,9 +111,10 @@ function IntervalsBlock({ sessions, prefs, profile, onChange }) {
       <Text size="sm" color="secondary">1. Crée un compte gratuit sur intervals.icu et relie ta montre (Settings → Connections).</Text>
       <Text size="sm" color="secondary">Apple Watch : installe l'appli HealthFit sur l'iPhone, active l'envoi automatique vers intervals.icu, et tes séances de Santé y partent toutes seules.</Text>
       <Text size="sm" color="secondary">2. Settings → Developer Settings : copie l'« API Key » et ton « Athlete ID » (ex. i123456).</Text>
+      <Text size="sm" color="secondary">3. Pour recevoir tes séances sur la montre : dans Settings, à ta marque de montre, coche « Upload planned workouts ».</Text>
       <TextInput label="API Key" type="password" value={key} onChange={setKey} placeholder="Colle ta clé" />
       <TextInput label="Athlete ID" value={athlete} onChange={setAthlete} placeholder="i123456" />
-      <Text size="xs" color="secondary">La clé reste sur ton téléphone et sert seulement à lire tes sorties.</Text>
+      <Text size="xs" color="secondary">La clé reste sur ton téléphone et sert à lire tes sorties et à envoyer les séances que tu choisis.</Text>
       <HStack gap={2} wrap="wrap">
         <Button label="Connecter" variant="primary" isLoading={Boolean(busy)} isDisabled={key.trim().length < 8} onClick={connect} />
         <Button label="Annuler" variant="ghost" onClick={() => { setOpen(false); setErr(null); }} />

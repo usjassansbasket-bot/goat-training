@@ -118,7 +118,27 @@ export async function syncIntervals({ sessions, hr, sex, save, onProgress, max =
   return count;
 }
 
-// Envoie une séance au calendrier intervals.icu (qui la transmet à la montre Garmin si l'option est cochée là-bas).
-export async function pushWorkout({ name, date, description, type = 'Run' }) {
-  return call('event', { name, date, description, type });
+// Services montre qu'intervals.icu sait alimenter en séances prévues (réglage « Upload planned workouts »).
+const WATCH_UPLOADS = {
+  icu_garmin_upload_workouts: 'Garmin', suunto_upload_workouts: 'Suunto', coros_upload_workouts: 'Coros',
+  zepp_upload_workouts: 'Amazfit', huawei_upload_workouts: 'Huawei', wahoo_upload_workouts: 'Wahoo',
+};
+export const watchServices = (athlete) => Object.entries(WATCH_UPLOADS).filter(([k]) => athlete?.[k] === true).map(([, label]) => label);
+
+// Ce qui attend vraiment l'utilisateur après l'envoi. services : null si on n'a pas pu lire les réglages.
+export function watchMessage({ services, date, errors = [], today = toISODate(new Date()) }) {
+  if (errors.length) return { ok: false, text: `Séance dans intervals.icu, mais ${errors[0].service || 'la montre'} l'a refusée : ${errors[0].message || 'erreur inconnue'}` };
+  if (services && !services.length) {
+    return { ok: false, text: 'Séance dans intervals.icu, mais l\'envoi vers ta montre n\'y est pas activé. Sur intervals.icu : Settings, ta marque de montre, coche « Upload planned workouts ».' };
+  }
+  const to = services?.length ? services.join(', ') : 'ta montre';
+  if (date > addDays(today, 6)) return { ok: true, text: `Séance dans intervals.icu : elle partira vers ${to} dans la semaine qui précède (7 jours avant au plus)` };
+  return { ok: true, text: `Séance envoyée vers ${to} : synchronise ta montre pour la voir` };
+}
+
+// Envoie une séance au calendrier intervals.icu, puis vérifie qu'il est bien réglé pour la transmettre à la montre.
+export async function pushWorkout({ name, date, description, uid, type = 'Run' }) {
+  const event = await call('event', { name, date, description, type, uid });
+  const services = await call('athlete').then(watchServices).catch(() => null);
+  return watchMessage({ services, date, errors: event?.push_errors || [] });
 }
