@@ -14,7 +14,7 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import * as store from '../lib/store.js';
-import { ChevronDown, Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap, UtensilsCrossed, Footprints, Watch, CloudSun, LayoutGrid, Moon } from 'lucide-react';
+import { ChevronDown, Palette, Upload, Download, FlaskConical, ImageIcon, UserRound, SlidersHorizontal, GraduationCap, UtensilsCrossed, MessageCircle, Footprints, Watch, CloudSun, LayoutGrid, Moon } from 'lucide-react';
 import { DateInput } from '@astryxdesign/core/DateInput';
 import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { cyclePhase } from '../lib/guard.js';
@@ -28,6 +28,7 @@ import { fixedWeekly } from '../lib/hybrid.js';
 import { Slider } from '@astryxdesign/core/Slider';
 import { normalizeWall, shrinkImage } from '../lib/wallpaper.js';
 import { Tile } from '../ui/Tile.jsx';
+import { showToast } from '../ui/Toast.jsx';
 import { AccountTile } from '../ui/Account.jsx';
 import { parseGarmin, previewImport } from '../lib/garmin.js';
 import { demoData } from '../lib/demo.js';
@@ -374,6 +375,15 @@ export function SettingsPage({ prefs, setPrefs, sessions, wallImage, setWallImag
           <HStack><Button label="Ouvrir" onClick={onOpenLearn} /></HStack>
         </Tile>
       )}
+      <Tile icon={MessageCircle} title="Demander une modif à Claude">
+        <Text color="secondary">Une idée, un bug, une envie pour l'appli ? Ouvre Claude, choisis le dépôt goat-training et décris ce que tu veux : la modif arrive ici après la mise en ligne.</Text>
+        <HStack gap={2} wrap="wrap">
+          <Button label="Ouvrir Claude" variant="primary" onClick={() => window.open('https://claude.ai/code', '_blank', 'noopener')} />
+          <Button label="Copier le début du message" variant="ghost" onClick={async () => {
+            try { await navigator.clipboard.writeText("Sur mon appli GOAT Training (dépôt goat-training), j'aimerais : "); showToast({ text: 'Copié : colle-le dans Claude' }); } catch { /* presse-papiers indisponible */ }
+          }} />
+        </HStack>
+      </Tile>
       <button type="button" onClick={() => setMore(!more)} aria-expanded={more}
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, padding: '0 18px', borderRadius: 18, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-text-primary)', font: 'inherit', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>
         Réglages
