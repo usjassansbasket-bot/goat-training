@@ -23,8 +23,9 @@ const hueOf = (s = '') => HUES[[...String(s)].reduce((a, c) => a + c.charCodeAt(
 
 const Group = createContext(null);
 
-export function TileGroup({ children }) {
-  const [open, setOpen] = useState(null);
+// defaultOpen : titre de la ligne déroulée à l'arrivée.
+export function TileGroup({ children, defaultOpen = null }) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <Group.Provider value={{ open, setOpen }}>
       <Card padding={0} width="100%">
@@ -39,7 +40,7 @@ const rowStyle = {
   display: 'flex', alignItems: 'center', gap: 'var(--spacing-3)', cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
 };
 
-function TileRow({ icon, title, note, hue, children, onOpen, group }) {
+function TileRow({ icon, title, note, value, hue, children, onOpen, group }) {
   const isOpen = !onOpen && group.open === title;
   return (
     <VStack gap={0} style={{ borderTop: 'var(--border-width, 1px) solid var(--color-border)' }}>
@@ -53,6 +54,7 @@ function TileRow({ icon, title, note, hue, children, onOpen, group }) {
           <Text weight="semibold">{title}</Text>
           {note && <Text type="supporting" color="secondary" maxLines={1}>{note}</Text>}
         </VStack>
+        {value && <Text weight="bold" hasTabularNumbers style={{ flexShrink: 0 }}>{value}</Text>}
         <Icon icon={onOpen ? ChevronRight : ChevronDown} size="sm" color="secondary" style={{ flexShrink: 0, transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
       </button>
       {isOpen && <VStack gap={4} className="ms-rise" style={{ padding: 'var(--spacing-1) var(--spacing-4) var(--spacing-5)' }}>{children}</VStack>}
@@ -60,11 +62,11 @@ function TileRow({ icon, title, note, hue, children, onOpen, group }) {
   );
 }
 
-// note : résumé d'une ligne sous le titre (à défaut, la mention). onOpen : la ligne ouvre une page au lieu de se dérouler.
-export function Tile({ icon, title, aside, note, onOpen, children, padding = 4, light = false, tone, color }) {
+// note : résumé d'une ligne sous le titre (à défaut, la mention). value : chiffre clé à droite. onOpen : la ligne ouvre une page au lieu de se dérouler.
+export function Tile({ icon, title, aside, note, value, onOpen, children, padding = 4, light = false, tone, color }) {
   const hue = color || hueOf(title);
   const group = useContext(Group);
-  if (group) return <TileRow icon={icon} title={title} note={note || aside} hue={hue} onOpen={onOpen} group={group}>{children}</TileRow>;
+  if (group) return <TileRow icon={icon} title={title} note={note || aside} value={value} hue={hue} onOpen={onOpen} group={group}>{children}</TileRow>;
   const card = (
     <Card padding={padding} width="100%">
       <VStack gap={4}>

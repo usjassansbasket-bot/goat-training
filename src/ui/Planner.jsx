@@ -132,25 +132,26 @@ function ItemCard({ it, handle, onOpen, isGhost, isDragging, clash }) {
       onClick={onOpen} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen?.(); } }}
       className={isGhost ? '' : 'ms-pop'}
       style={{
-        display: 'flex', alignItems: 'stretch', minHeight: 60, borderRadius: 16, overflow: 'hidden', cursor: 'pointer', userSelect: 'none', WebkitUserSelect: 'none',
+        display: 'flex', alignItems: 'stretch', minHeight: 44, borderRadius: 12, overflow: 'hidden', cursor: 'pointer', userSelect: 'none', WebkitUserSelect: 'none',
         background: done ? c : `color-mix(in srgb, ${c} 18%, var(--color-background-surface))`, color: done ? '#fff' : 'var(--color-text-primary)',
-        border: `1.5px solid ${c}`, opacity: isDragging ? 0.3 : it.state === 'manquee' ? 0.55 : 1,
+        opacity: isDragging ? 0.3 : it.state === 'manquee' ? 0.55 : 1,
         boxShadow: isGhost ? '0 16px 36px rgba(0,0,0,.4)' : 'none', transform: isGhost ? 'scale(1.03) rotate(-1deg)' : 'none',
       }}>
       {handle ? (
         <span {...handle} aria-label="Déplacer" role="button" tabIndex={-1} onClick={(e) => e.stopPropagation()}
-          style={{ ...handle.style, width: 40, flexShrink: 0, display: 'grid', placeItems: 'center', cursor: 'grab', background: `color-mix(in srgb, ${c} 30%, transparent)` }}>
-          <GripVertical size={20} />
+          style={{ ...handle.style, width: 36, flexShrink: 0, display: 'grid', placeItems: 'center', cursor: 'grab', color: c }}>
+          <GripVertical size={18} />
         </span>
-      ) : <span style={{ width: 8, flexShrink: 0, background: c }} />}
-      <div style={{ flex: 1, minWidth: 0, padding: '9px 12px', display: 'grid', gap: 2, alignContent: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 16 }}>
+      ) : <span style={{ width: 4, flexShrink: 0, background: c }} />}
+      <div style={{ flex: 1, minWidth: 0, padding: handle ? '6px 12px 6px 0' : '6px 12px', display: 'grid', gap: 0, alignContent: 'center' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 15 }}>
           {it.isRace && <Flag size={16} />}
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.title}</span>
           {it.state === 'faite' && <Check size={16} strokeWidth={3} />}
           {it.source === 'fixe' && it.state !== 'faite' && <Lock size={14} style={{ opacity: 0.7 }} />}
+          {it.duration > 0 && <span style={{ marginInlineStart: 'auto', flexShrink: 0, fontSize: 13, fontWeight: 500, opacity: 0.85 }}>{formatDuration(it.duration)}</span>}
         </div>
-        <div style={{ fontSize: 13, opacity: 0.85 }}>{itemLine(it) || 'Touche pour voir'}</div>
+        {itemLine({ ...it, duration: null }) && <div style={{ fontSize: 12, opacity: 0.8 }}>{itemLine({ ...it, duration: null })}</div>}
         {clash && <div style={{ fontSize: 12, fontWeight: 600, color: done ? '#fff' : '#e8a33d' }}>{`Pendant « ${clash.title} »`}</div>}
       </div>
     </div>
@@ -182,35 +183,36 @@ export function AgendaList({ days, today, onOpenItem, onOpenEvent, onOpenDay, on
   const { drag, handleProps } = useDragMove({ rootRef, target, onDrop: (it, date) => { if (date !== it.date) onMove(it, date); } });
 
   return (
-    <div ref={rootRef} data-noswipe="" style={{ display: 'grid', gap: 8 }}>
-      {days.map((d) => {
+    <div ref={rootRef} data-noswipe="" style={{ display: 'grid', borderRadius: 'var(--radius-container)', overflow: 'hidden', background: 'var(--color-background-surface)', border: '1px solid var(--color-border)' }}>
+      {days.map((d, i) => {
         const isToday = d.date === today;
         const isOver = drag && drag.over === d.date && drag.item.date !== d.date;
         const st = d.status ? DAY_STATUS[d.status] : null;
         return (
           <section key={d.date} data-drop={d.date} aria-label={formatDay(d.date)}
-            style={{ borderRadius: 20, padding: 12, display: 'grid', gap: 8, transition: 'background .15s, outline-color .15s',
-              background: isOver ? 'color-mix(in srgb, var(--color-accent) 20%, var(--color-background-surface))' : 'var(--color-background-surface)',
-              outline: isOver ? '2px dashed var(--color-accent)' : isToday ? '2px solid var(--color-accent)' : '1px solid var(--color-border)', outlineOffset: -1,
+            style={{ padding: '8px 8px 8px 12px', display: 'flex', alignItems: 'center', gap: 10, borderTop: i ? '1px solid var(--color-border)' : 0, transition: 'background .15s, outline-color .15s',
+              background: isOver ? 'color-mix(in srgb, var(--color-accent) 20%, var(--color-background-surface))' : isToday ? 'color-mix(in srgb, var(--color-accent) 8%, var(--color-background-surface))' : 'transparent',
+              outline: isOver ? '2px dashed var(--color-accent)' : 'none', outlineOffset: -2,
               opacity: d.status === 'indispo' && !isOver ? 0.75 : 1 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div style={{ display: 'grid', justifyItems: 'center', width: 42, flexShrink: 0 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: isToday ? 'var(--color-accent)' : 'var(--color-text-secondary)' }}>{DAYS[d.dow]}</span>
-                <span style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.1, color: isToday ? 'var(--color-accent)' : 'var(--color-text-primary)' }}>{Number(d.date.slice(8))}</span>
-              </div>
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-                {isToday && <Badge color="var(--color-accent)">Aujourd'hui</Badge>}
-                {st && <Badge color={d.status === 'indispo' ? '#ff5d6e' : '#e8a33d'}>{st.label}</Badge>}
-                {d.note && <span style={{ fontSize: 13, color: 'var(--color-text-secondary)', fontStyle: 'italic', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>{`« ${d.note} »`}</span>}
-                {!d.items.length && !d.events.length && !st && !d.note && <span style={{ fontSize: 14, color: 'var(--color-text-secondary)' }}>Repos</span>}
-              </div>
-              <Button label={`Organiser le ${formatDay(d.date)}`} isIconOnly variant="ghost" size="sm" icon={<Icon icon={Plus} />} onClick={() => onOpenDay(d.date)} />
+            <div style={{ display: 'grid', justifyItems: 'center', width: 34, flexShrink: 0 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: isToday ? 'var(--color-accent)' : 'var(--color-text-secondary)' }}>{DAYS[d.dow]}</span>
+              <span style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.1, color: isToday ? 'var(--color-accent)' : 'var(--color-text-primary)' }}>{Number(d.date.slice(8))}</span>
             </div>
-            {d.items.map((it) => (
-              <ItemCard key={it.key} it={it} handle={onMove && isMovable(it) ? handleProps(it) : null} isDragging={drag?.item.key === it.key}
-                clash={it.state !== 'faite' ? clashWith(it, d.events) : null} onOpen={() => onOpenItem(it)} />
-            ))}
-            {d.events.map((ev) => <EventRow key={ev.key} ev={ev} onOpen={() => onOpenEvent(ev)} />)}
+            <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 6 }}>
+              {(st || d.note) && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                  {st && <Badge color={d.status === 'indispo' ? '#ff5d6e' : '#e8a33d'}>{st.label}</Badge>}
+                  {d.note && <span style={{ fontSize: 13, color: 'var(--color-text-secondary)', fontStyle: 'italic', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>{`« ${d.note} »`}</span>}
+                </div>
+              )}
+              {!d.items.length && !d.events.length && !st && !d.note && <span style={{ fontSize: 14, color: 'var(--color-text-secondary)' }}>Repos</span>}
+              {d.items.map((it) => (
+                <ItemCard key={it.key} it={it} handle={onMove && isMovable(it) ? handleProps(it) : null} isDragging={drag?.item.key === it.key}
+                  clash={it.state !== 'faite' ? clashWith(it, d.events) : null} onOpen={() => onOpenItem(it)} />
+              ))}
+              {d.events.map((ev) => <EventRow key={ev.key} ev={ev} onOpen={() => onOpenEvent(ev)} />)}
+            </div>
+            <Button label={`Organiser le ${formatDay(d.date)}`} isIconOnly variant="ghost" size="sm" icon={<Icon icon={Plus} />} onClick={() => onOpenDay(d.date)} />
           </section>
         );
       })}

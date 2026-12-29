@@ -9,9 +9,9 @@ import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
-import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { Dumbbell, CalendarDays, Package, Plus, RefreshCw, StretchHorizontal, Check, Sun, Moon, Flame, Wind, ListChecks } from 'lucide-react';
+import { Dumbbell, CalendarDays, Package, Plus, RefreshCw, StretchHorizontal, Check, Sun, Moon, Flame, Wind, ListChecks, SlidersHorizontal, HeartPulse } from 'lucide-react';
+import { StoryButton } from '../ui/Stories.jsx';
 import { Tile, TileGroup } from '../ui/Tile.jsx';
 import { Chips } from '../ui/Chips.jsx';
 import { BodyMap } from '../ui/BodyMap.jsx';
@@ -94,10 +94,7 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
 
   return (
     <VStack gap={4}>
-      <VStack gap={1}>
-        <Heading level={1}>Renfo</Heading>
-        <Text color="secondary">Courir plus fort et te blesser moins : le renfo et la mobilité font partie de l'entraînement, pas du bonus.</Text>
-      </VStack>
+      <Heading level={1}>Renfo</Heading>
       <SegmentedControl value={part} onChange={setPart} layout="fill">
         <SegmentedControlItem value="renfo" label="Renforcement" />
         <SegmentedControlItem value="mobilite" label="Mobilité" />
@@ -105,7 +102,39 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
 
       {part === 'renfo' && (
         <>
-          <Tile icon={CalendarDays} title="Ma semaine de renfo" aside={`${plan.filter((p) => p.done).length} / ${Math.max(plan.length, settings.perWeek)} faites`}>
+          <VStack gap={3} padding={5} className="ms-pop" style={{ borderRadius: 28, color: '#fff', background: 'radial-gradient(130% 100% at 100% 0%, #c9a4ff 0%, #8f52f0 45%, #46208f 100%)' }}>
+            <VStack gap={1}>
+              <Text weight="semibold" color="inherit" style={{ opacity: 0.85 }}>{current ? `${formatDay(current.date)}${current.source === 'suggestion' ? ' · conseillé' : ''}` : 'Quand tu veux'}</Text>
+              <Text size="3xl" weight="bold" color="inherit">{FOCUS[focus].label}</Text>
+              <Text color="inherit" style={{ opacity: 0.92 }}>{`${minutes} min · ${seance.exercises.length} exercices`}</Text>
+              {seance.notes.map((n) => <Text key={n} size="sm" color="inherit" style={{ opacity: 0.85 }}>{n}</Text>)}
+            </VStack>
+            {seance.exercises.length > 0 && (
+              <HStack gap={2} wrap="wrap">
+                <StoryButton label="Démarrer" onClick={startLive} />
+                <StoryButton isGhost label="C'est fait" onClick={logNoTimer} />
+                {current?.source === 'suggestion' && prog && <StoryButton isPlain label="+ Ajouter à ma semaine" onClick={() => addToWeek(current)} />}
+              </HStack>
+            )}
+          </VStack>
+
+          <TileGroup>
+            <Tile icon={Dumbbell} title="Les exercices" note={seance.exercises.map((x) => x.name).join(', ')}>
+              <VStack gap={0}>{seance.exercises.map((x) => <ExerciseRow key={`${x.slot}-${x.exercise_id}`} x={x} onSwap={() => swap(x.slot)} onOpen={() => setSheet({ id: x.exercise_id, name: x.name })} />)}</VStack>
+            </Tile>
+            <Tile icon={SlidersHorizontal} title="Thème et durée" note={`${FOCUS[focus].short} · ${minutes} min`}>
+              <Chips value={focus} onChange={(v) => { if (v) { setFocusPick(v); setSwaps({}); } }}
+                options={Object.entries(FOCUS).map(([value, f]) => ({ value, label: f.short, color: kindColor('muscu') }))} />
+              <Text size="sm" color="secondary">{seance.why}</Text>
+              <Chips value={minutes} onChange={(v) => v && setMinutesPick(v)} options={[15, 25, 35].map((m) => ({ value: m, label: `${m} min` }))} />
+            </Tile>
+            <Tile icon={HeartPulse} title="Une douleur ?" note={Object.keys(pains).length ? `${Object.keys(pains).length} zone${Object.keys(pains).length > 1 ? 's' : ''} aujourd'hui, séance adaptée` : 'Touche la zone, la séance s\'adapte'}>
+              <BodyMap value={pains} onChange={setPains} />
+            </Tile>
+          </TileGroup>
+
+          <TileGroup>
+          <Tile icon={CalendarDays} title="Ma semaine de renfo" aside={`${plan.filter((p) => p.done).length} / ${Math.max(plan.length, settings.perWeek)} faites${current ? ` · prochaine ${formatDay(current.date)}` : ''}`}>
             <VStack gap={2}>
               {plan.map((p) => {
                 const isSel = current?.date === p.date;
@@ -129,43 +158,18 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
                 );
               })}
               {plan.length < settings.perWeek && <Text color="secondary">{plan.length ? 'Pas d\'autre bon jour cette semaine sans gêner tes séances clés : une routine de mobilité fera l\'affaire.' : 'Pas de bon jour libre cette semaine : une routine de mobilité fera l\'affaire.'}</Text>}
-              {current?.source === 'suggestion' && prog && (
-                <HStack><Button label={`Ajouter le ${formatDay(current.date)} à ma semaine`} icon={<Icon icon={Plus} />} onClick={() => addToWeek(current)} /></HStack>
-              )}
               <Chips label="Séances de renfo par semaine" value={settings.perWeek} onChange={(v) => v && setSettings({ perWeek: v })}
                 options={[1, 2, 3].map((n) => ({ value: n, label: `${n}` }))} />
               <Text size="sm" color="secondary">Jamais la veille d'un fractionné, d'une sortie longue ou d'un match, ni deux jours de suite.</Text>
             </VStack>
           </Tile>
-
-          <Tile icon={Dumbbell} title={current ? `Séance du ${formatDay(current.date)}` : 'Ma séance'} aside={`${seance.exercises.length} exercices`}>
-            <VStack gap={3}>
-              <Chips value={focus} onChange={(v) => { if (v) { setFocusPick(v); setSwaps({}); } }}
-                options={Object.entries(FOCUS).map(([value, f]) => ({ value, label: f.short, color: kindColor('muscu') }))} />
-              <Text size="sm" color="secondary">{seance.why}</Text>
-              <Chips value={minutes} onChange={(v) => v && setMinutesPick(v)} options={[15, 25, 35].map((m) => ({ value: m, label: `${m} min` }))} />
-              <Collapsible trigger={Object.keys(pains).length ? `Douleurs aujourd'hui (${Object.keys(pains).length})` : 'Une douleur ? Touche la zone'} defaultIsOpen={Object.keys(pains).length > 0}>
-                <VStack paddingBlock={2}><BodyMap value={pains} onChange={setPains} /></VStack>
-              </Collapsible>
-              {seance.notes.map((n) => <Text key={n} size="sm" color="accent">{n}</Text>)}
-              <div>{seance.exercises.map((x) => <ExerciseRow key={`${x.slot}-${x.exercise_id}`} x={x} onSwap={() => swap(x.slot)} onOpen={() => setSheet({ id: x.exercise_id, name: x.name })} />)}</div>
-              <HStack gap={2} wrap="wrap">
-                <Button label="Démarrer en direct" variant="primary" isDisabled={!seance.exercises.length} onClick={startLive} />
-                <Button label="Noter sans chrono" isDisabled={!seance.exercises.length} onClick={logNoTimer} />
-              </HStack>
-            </VStack>
-          </Tile>
-
-          <TileGroup>
           <Tile icon={Package} title="Mon matériel" note={settings.equip.map((k) => EQUIP[k]).filter(Boolean).join(', ') || 'Poids du corps'}>
             <Chips isMulti value={settings.equip} onChange={(v) => setSettings({ equip: v })}
               options={Object.entries(EQUIP).filter(([k]) => k !== 'pdc').map(([value, label]) => ({ value, label }))} />
             <Text size="sm" color="secondary">{settings.equip.length ? 'Les séances utilisent ce matériel, et le poids du corps quand c\'est mieux.' : 'Rien de coché : tout se fait au poids du corps, à la maison.'}</Text>
           </Tile>
-          </TileGroup>
-
-          <Collapsible trigger={`Mes séances perso (${sorted.length})`}>
-            <VStack gap={2} paddingBlock={2}>
+          <Tile icon={ListChecks} title="Mes séances perso" note={`${sorted.length} séance${sorted.length > 1 ? 's' : ''} enregistrée${sorted.length > 1 ? 's' : ''}`}>
+            <VStack gap={2}>
               {sorted.map((x) => (
                 <HStack key={x.id} gap={2} vAlign="center">
                   <div style={{ flex: 1 }}><div><Text weight="semibold">{x.name}</Text></div><div><Text size="sm" color="secondary">{`${x.exercises.length} exercices`}</Text></div></div>
@@ -175,38 +179,32 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
               ))}
               <HStack><Button label="Créer une séance perso" icon={<Icon icon={ListChecks} />} onClick={() => setEditingTpl({ name: '', exercises: [] })} /></HStack>
             </VStack>
-          </Collapsible>
+          </Tile>
+          </TileGroup>
         </>
       )}
 
       {part === 'mobilite' && (
         <>
           {todayMain && (
-            <Tile icon={StretchHorizontal} title={`Autour de ta séance : ${todayMain.title}`}>
-              <Text color="secondary">Quelques minutes avant pour préparer les articulations, quelques minutes après pour récupérer.</Text>
+            <VStack gap={2}>
+              <Text weight="semibold">{`Autour de ta séance : ${todayMain.title}`}</Text>
               <HStack gap={2} wrap="wrap">
                 <Button label={`Avant · ${Math.round(routineSeconds(ROUTINES.echauffement) / 60)} min`} variant="primary" icon={<Icon icon={Flame} />} onClick={() => setRoutine(ROUTINES.echauffement)} />
                 <Button label={`Après · ${Math.round(routineSeconds(ROUTINES.retour) / 60)} min`} icon={<Icon icon={Wind} />} onClick={() => setRoutine(ROUTINES.retour)} />
               </HStack>
-            </Tile>
+            </VStack>
           )}
-          <VStack gap={2}>
+          <TileGroup>
             {Object.entries(ROUTINES).map(([k, r]) => (
-              <button key={k} type="button" onClick={() => setRoutine(r)}
-                style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '16px', borderRadius: 18, border: '1px solid var(--color-border)', background: 'var(--color-background-muted)', font: 'inherit', color: 'inherit', textAlign: 'start', cursor: 'pointer' }}>
-                <div style={{ width: 44, height: 44, borderRadius: 14, display: 'grid', placeItems: 'center', background: 'color-mix(in srgb, #2bb3a6 25%, transparent)', color: '#4fd1c5' }}>
-                  <Icon icon={ROUTINE_ICON[k] || StretchHorizontal} color="inherit" />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 700 }}>{r.name}</div>
-                  <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{`${r.when} · ${Math.round(routineSeconds(r) / 60)} min · ${r.steps.length} mouvements`}</div>
-                  <div style={{ display: 'flex', gap: 4, marginTop: 8 }}>
-                    {r.steps.slice(0, 4).map((st) => <div key={st.fig} style={{ width: 46 }}><ExerciseFigure id={st.fig} animate={false} radius={8} bg label={st.name} /></div>)}
-                  </div>
-                </div>
-              </button>
+              <Tile key={k} icon={ROUTINE_ICON[k] || StretchHorizontal} color="#2bb3a6" title={r.name} note={r.when} value={`${Math.round(routineSeconds(r) / 60)} min`}>
+                <HStack gap={2} wrap="wrap">
+                  {r.steps.map((st, n) => <VStack key={`${st.fig}-${n}`} style={{ width: 'calc(var(--spacing-1) * 16)' }}><ExerciseFigure id={st.fig} animate={false} radius={8} bg label={st.name} /></VStack>)}
+                </HStack>
+                <HStack><Button label="Lancer" variant="primary" onClick={() => setRoutine(r)} /></HStack>
+              </Tile>
             ))}
-          </VStack>
+          </TileGroup>
           <Text size="sm" color="secondary">Étirements lents et sans douleur. Avant l'effort, du mouvement plutôt que des étirements tenus.</Text>
         </>
       )}

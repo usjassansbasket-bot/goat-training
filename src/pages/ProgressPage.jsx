@@ -9,7 +9,7 @@ import { Card } from '@astryxdesign/core/Card';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { CalendarDays, Gauge as GaugeIcon, Award, Sparkles } from 'lucide-react';
+import { CalendarDays, Gauge as GaugeIcon, Award, Sparkles, HeartPulse, ListChecks } from 'lucide-react';
 import { Medal } from '../ui/Anim.jsx';
 import { LevelTile, GuardTile, PainTrends, FuelDialog, raceMinutes } from '../ui/Coach.jsx';
 import { injuryGuard } from '../lib/guard.js';
@@ -19,7 +19,7 @@ import { ShareCard } from '../ui/ShareCard.jsx';
 import { earnedMedals, monthRecap, monthName } from '../lib/medals.js';
 import { storyMois, storyRecord } from '../lib/stories.js';
 import { addMonths, startOfMonth, formatShort } from '../lib/dates.js';
-import { Tile } from '../ui/Tile.jsx';
+import { Tile, TileGroup } from '../ui/Tile.jsx';
 import { Ring } from '../ui/Ring.jsx';
 import { YearWall } from '../ui/YearWall.jsx';
 import { Simulator } from '../ui/Simulator.jsx';
@@ -33,7 +33,7 @@ import { SPORTS, sortByDateDesc, sportLabel, subtypeLabel } from '../lib/session
 import { today as todayFn, formatDay, formatDuration, diffDays } from '../lib/dates.js';
 import { predictTime, formatTime } from '../lib/profile.js';
 
-const PAGE = 20;
+const PAGE = 8;
 const km = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 const ZONE_COLOR = { allegee: 'var(--color-data-categorical-blue)', equilibree: 'var(--color-data-categorical-green)', hausse: 'var(--color-data-categorical-orange)', inconnue: 'var(--color-text-secondary)' };
 const ZONE_TEXT = {
@@ -82,6 +82,7 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
   const [bib, setBib] = useState(false);
   const [fuel, setFuel] = useState(false);
   const guard = injuryGuard(sessions, t, { painLog: prefs.pain_log });
+  const [allMedals, setAllMedals] = useState(false);
   const [recap, setRecap] = useState(null);
   const [story, setStory] = useState(null);
   const medals = earnedMedals(sessions, { gear, profile, program, today: t });
@@ -99,24 +100,8 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
       </SegmentedControl>
 
       {section === 'resume' && (<>
-      {(features.forme || race) && (
-        <HStack gap={3} wrap="wrap" vAlign="stretch">
-          {features.forme && (
-            <Card padding={4} style={{ flex: '1 1 15rem' }}>
-              <HStack gap={4} vAlign="center">
-                <div style={{ color: 'var(--color-text-primary)' }}>
-                  <Ring value={f.ratio == null ? 0 : Math.min(1, f.ratio / 1.5)} size={118} stroke={12} color={ZONE_COLOR[f.zone]} label={f.ratio == null ? '—' : `${Math.round(f.ratio * 100)}%`} ariaLabel={`Forme : ${f.label}`} />
-                </div>
-                <VStack gap={1} style={{ flex: 1 }}>
-                  <Text type="supporting" color="secondary">Ta forme</Text>
-                  <Text size="xl" weight="semibold">{f.label}</Text>
-                  <Text type="supporting" color="secondary">{ZONE_TEXT[f.zone]}</Text>
-                </VStack>
-              </HStack>
-            </Card>
-          )}
           {race && (
-            <Card padding={4} style={{ flex: '1 1 12rem', background: 'radial-gradient(130% 100% at 100% 0%, #ff9bb8 0%, #f0507f 45%, #8a1840 100%)', color: '#fff' }}>
+            <Card padding={4} style={{ background: 'radial-gradient(130% 100% at 100% 0%, #ff9bb8 0%, #f0507f 45%, #8a1840 100%)', color: '#fff' }}>
               <VStack gap={1}>
                 <Text color="inherit" style={{ opacity: 0.85 }}>{race.name}</Text>
                 <Text size="4xl" weight="bold" color="inherit">{race.date === t ? 'Jour J' : `J-${diffDays(t, race.date)}`}</Text>
@@ -129,12 +114,19 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
               </VStack>
             </Card>
           )}
-        </HStack>
-      )}
-
-      <LevelTile sessions={sessions} profile={profile} saveProfile={saveProfile} program={program} saveProgram={saveProgram} today={t} />
-      <GuardTile guard={guard} log={prefs.pain_log} today={t} />
-      <PainTrends log={prefs.pain_log} today={t} compact />
+      <TileGroup>
+        {features.forme && (
+          <Tile icon={HeartPulse} color={ZONE_COLOR[f.zone]} title="Ta forme" note={f.label} value={f.ratio == null ? null : `${Math.round(f.ratio * 100)} %`}>
+            <HStack gap={4} vAlign="center">
+              <Ring value={f.ratio == null ? 0 : Math.min(1, f.ratio / 1.5)} size={96} stroke={10} color={ZONE_COLOR[f.zone]} label={f.ratio == null ? '—' : `${Math.round(f.ratio * 100)}%`} ariaLabel={`Forme : ${f.label}`} />
+              <Text size="sm" color="secondary" style={{ flex: 1 }}>{ZONE_TEXT[f.zone]}</Text>
+            </HStack>
+          </Tile>
+        )}
+        <LevelTile sessions={sessions} profile={profile} saveProfile={saveProfile} program={program} saveProgram={saveProgram} today={t} />
+        <GuardTile guard={guard} log={prefs.pain_log} today={t} />
+        <PainTrends log={prefs.pain_log} today={t} />
+      </TileGroup>
       </>)}
 
       {section === 'trophees' && (<>
@@ -143,7 +135,6 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
         <Card padding={4} style={{ background: 'radial-gradient(130% 100% at 100% 0%, #6f9dff 0%, #3d7bff 40%, #14266b 100%)', color: '#fff' }}>
           <VStack gap={3}>
             <HStack gap={2} vAlign="center"><Sparkles size={20} aria-hidden="true" /><Text weight="semibold" size="lg" color="inherit">Ton récap du mois</Text></HStack>
-            <Text color="inherit" style={{ opacity: 0.9 }}>Tes chiffres en écrans animés, à partager en story.</Text>
             <HStack gap={2} wrap="wrap">
               {months.map((m) => (
                 <button key={m} type="button" onClick={() => setRecap(monthRecap(sessions, m, gear, { goals, medals }))}
@@ -156,9 +147,10 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
         </Card>
       )}
 
+      <TileGroup defaultOpen="Médailles">
       <Tile icon={Award} title="Médailles" aside={`${won.length} sur ${medals.length}`}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 14 }}>
-          {[...won, ...medals.filter((m) => !m.date)].map((m) => (
+          {(allMedals ? [...won, ...medals.filter((m) => !m.date)] : [...won, ...medals.filter((m) => !m.date)].slice(0, 6)).map((m) => (
             <button key={m.base} type="button" disabled={!m.date} onClick={() => setStory({ record: storyRecord(sessions, m, name) })}
               aria-label={`${m.name} : ${m.date ? `gagnée le ${formatShort(m.date)}` : m.desc}`}
               style={{ all: 'unset', cursor: m.date ? 'pointer' : 'default', display: 'grid', justifyItems: 'center', gap: 4, textAlign: 'center' }}>
@@ -173,24 +165,26 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
             </button>
           ))}
         </div>
+        {medals.length > 6 && <HStack><Button label={allMedals ? 'Voir moins' : `Voir les ${medals.length} médailles`} size="sm" onClick={() => setAllMedals(!allMedals)} /></HStack>}
         {won.length > 0 && <Text type="supporting" color="secondary">Touche une médaille gagnée pour en faire une story.</Text>}
       </Tile>
 
       <Tile icon={CalendarDays} title="Ton année" aside="une case = un jour">
         <YearWall sessions={sessions} today={t} />
       </Tile>
+      </TileGroup>
 
       </>)}
 
       {section === 'seances' && features.stats && <PlanningPage sessions={sessions} goals={goals} isEmbedded />}
       {section === 'objectifs' && <GoalsPage goals={goals} isEmbedded />}
       {section === 'objectifs' && features.allures && (
-        <Tile icon={GaugeIcon} title="Et si…" aside="simulateur de chrono">
+        <TileGroup><Tile icon={GaugeIcon} title="Et si…" note="Simulateur de chrono">
           <Simulator initialVma={profile?.paces?.vma_kmh} />
-        </Tile>
+        </Tile></TileGroup>
       )}
 
-      {section === 'seances' && <Card padding={4}><History sessions={sessions} sports={sports} onOpen={setEdit} /></Card>}
+      {section === 'seances' && <TileGroup defaultOpen="Mes séances"><Tile icon={ListChecks} title="Mes séances" note={`${sessions.length} séance${sessions.length > 1 ? 's' : ''} notée${sessions.length > 1 ? 's' : ''}`}><History sessions={sessions} sports={sports} onOpen={setEdit} /></Tile></TileGroup>}
 
       <SessionForm isOpen={Boolean(edit)} initial={edit} sessions={sessions} onClose={() => setEdit(null)} sports={sports} />
       {fuel && race && <FuelDialog title={race.name} minutes={raceMinutes(race, profile)} intensity="course" onClose={() => setFuel(false)} />}

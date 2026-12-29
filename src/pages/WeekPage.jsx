@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import { VStack } from '@astryxdesign/core/VStack';
 import { HStack } from '@astryxdesign/core/HStack';
+import { MoreMenu } from '@astryxdesign/core/MoreMenu';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
@@ -12,6 +13,7 @@ import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/Segme
 import { ChevronLeft, ChevronRight, Scale, Lightbulb, Share2, Settings2, Check, Flag, Lock, RefreshCw, CalendarPlus, Plus, Move } from 'lucide-react';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { MoveBoard } from '../ui/MoveBoard.jsx';
+import { SessionDetails } from '../ui/StepList.jsx';
 import { AgendaList, HourGrid, ItemSheet, DaySheet, EventDialog } from '../ui/Planner.jsx';
 import { PlanDialog } from '../ui/PlanDialog.jsx';
 import { exportToCalendar, toCalItem } from '../ui/calendarExport.js';
@@ -75,14 +77,15 @@ function DayDetail({ day, onOpen, onDo }) {
       {day.items.map((it) => (
         <Card key={it.key} padding={4}>
           <VStack gap={2}>
-            <HStack gap={2.5} vAlign="center">
+            <HStack gap={2} vAlign="center">
               <Dot kind={it.kind} size={12} />
               <Text weight="semibold" size="lg" style={{ flex: 1 }}>{it.title}</Text>
               {it.state === 'faite' && <Icon icon={Check} color="success" />}
               {it.isRace && <Icon icon={Flag} color="accent" />}
               {it.source === 'fixe' && <Icon icon={Lock} size="sm" color="secondary" />}
             </HStack>
-            <Text color="secondary">{[it.duration ? formatDuration(it.duration) : null, it.source === 'fixe' ? 'créneau fixe' : it.source === 'libre' ? 'séance notée' : null, it.details].filter(Boolean).join(' · ')}</Text>
+            <Text color="secondary">{[it.duration ? formatDuration(it.duration) : null, it.source === 'fixe' ? 'créneau fixe' : it.source === 'libre' ? 'séance notée' : null].filter(Boolean).join(' · ')}</Text>
+            {it.details && <SessionDetails details={it.details} />}
             <HStack gap={2} wrap="wrap">
               {it.state !== 'faite' && !it.isRace && <Button label={it.kind === 'muscu' ? 'Démarrer en direct' : 'C\'est fait : noter'} variant="primary" onClick={() => onDo(it)} />}
               {it.state === 'faite' && it.session && <Button label="Voir la séance" onClick={() => onDo(it)} />}
@@ -219,28 +222,31 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
     <VStack gap={4}>
       <HStack hAlign="between" vAlign="center">
         <Heading level={1}>Semaine</Heading>
-        <HStack gap={1}>
-          <Button label="Envoyer vers mon calendrier" isIconOnly variant="ghost" icon={<Icon icon={CalendarPlus} />} tooltip="Envoyer vers mon calendrier" onClick={() => setExporting(true)} />
-          <Button label="Créer ma story" isIconOnly variant="ghost" icon={<Icon icon={Share2} />} tooltip="Créer ma story" onClick={() => setShare(true)} />
-        </HStack>
+        <MoreMenu label="Plus d'actions" alignment="end" items={[
+          { label: 'Déplacer mes séances', icon: <Icon icon={Move} />, onClick: () => setMoving(true) },
+          prog && isThisWeek && !prog.pause && (compressed
+            ? { label: 'Annuler l\'allègement', icon: <Icon icon={Undo2} />, onClick: () => change(undoCompress(prog), 'Semaine remise comme prévu') }
+            : { label: 'Semaine chargée : alléger', icon: <Icon icon={Zap} />, onClick: busyWeek }),
+          { label: 'Ajouter un créneau perso', icon: <Icon icon={Plus} />, onClick: () => addEvent(selDay.date) },
+          { label: 'Envoyer vers mon calendrier', icon: <Icon icon={CalendarPlus} />, onClick: () => setExporting(true) },
+          { label: 'Créer ma story', icon: <Icon icon={Share2} />, onClick: () => setShare(true) },
+        ].filter(Boolean)} />
       </HStack>
       {prog?.reprise && <PauseBanner program={{ reprise: prog.reprise }} onOpen={() => setPausing(true)} />}
       {prog && features.programme && <CycleTrack program={prog} today={t} onPause={() => setPausing(true)} onReview={() => setReview(true)} />}
       {replan && (
-        <Card padding={4}>
+        <TileGroup><Tile icon={RefreshCw} title={`${replan.count} séance${replan.count > 1 ? 's' : ''} manquée${replan.count > 1 ? 's' : ''}`} note="Pas de panique : on réorganise ?">
           <VStack gap={3}>
-            <HStack gap={3} vAlign="center">
-              <Icon icon={RefreshCw} color="accent" />
-              <Text weight="semibold">{`${replan.count} séance${replan.count > 1 ? 's' : ''} manquée${replan.count > 1 ? 's' : ''} cette semaine. Pas de panique.`}</Text>
-            </HStack>
             <Text color="secondary">{replan.moved.length ? `On garde le ${replan.moved[0].title.toLowerCase()} (le plus utile) et on le recale le ${formatDay(replan.moved[0].to)}, sans tout empiler sur le week-end.` : replan.replaced ? `On garde le ${replan.replaced.title.toLowerCase()} à la place d'un footing, le reste est laissé de côté.` : 'Ce n\'étaient que des séances faciles : on les laisse de côté et on repart.'}</Text>
             <HStack><Button label="Réorganiser ma semaine" variant="primary" onClick={applyReplan} /></HStack>
           </VStack>
-        </Card>
+        </Tile></TileGroup>
       )}
 
-      <SegmentedControl value={level} onChange={setLevel} layout="fill">
-        <SegmentedControlItem value="semaine" label="Semaine" />
+      <SegmentedControl value={level === 'saison' ? 'saison' : view} onChange={(v) => { if (v === 'saison') setLevel(v); else { setLevel('semaine'); setView(v); } }} layout="fill">
+        <SegmentedControlItem value="liste" label="Jours" />
+        <SegmentedControlItem value="heures" label="Heures" />
+        <SegmentedControlItem value="roue" label="Roue" />
         <SegmentedControlItem value="saison" label="Saison" />
       </SegmentedControl>
 
@@ -262,19 +268,9 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
             </VStack>
             <Button label="Semaine suivante" isIconOnly variant="ghost" icon={<Icon icon={ChevronRight} />} onClick={() => setWeek(addDays(monday, 7))} />
           </HStack>
-          <SegmentedControl value={view} onChange={setView} layout="fill" size="sm">
-            <SegmentedControlItem value="liste" label="Jours" />
-            <SegmentedControlItem value="heures" label="Heures" />
-            <SegmentedControlItem value="roue" label="Roue" />
-          </SegmentedControl>
-
           <HStack gap={2} wrap="wrap">
             <Button label="Prévoir une séance" size="sm" icon={<Icon icon={Plus} />} onClick={() => setPlanEdit({ sport: sports.includes('course') ? 'course' : undefined, date: monday > t ? monday : t })} />
-            <Button label="Déplacer" size="sm" icon={<Icon icon={Move} />} onClick={() => setMoving(true)} />
             <Button label="Sur ma montre" size="sm" icon={<Icon icon={Watch} />} onClick={() => setToWatch(true)} />
-            {prog && isThisWeek && !prog.pause && (compressed
-              ? <Button label="Annuler l'allègement" size="sm" variant="ghost" icon={<Icon icon={Undo2} />} onClick={() => change(undoCompress(prog), 'Semaine remise comme prévu')} />
-              : <Button label="Semaine chargée" size="sm" icon={<Icon icon={Zap} />} onClick={busyWeek} />)}
           </HStack>
           {view === 'liste' && (
             <>
@@ -298,21 +294,18 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
 
       {level === 'semaine' && (
         <TileGroup>
-          <Tile icon={Scale} title="Équilibre des sports">
+          <Tile icon={Scale} title="Équilibre des sports" note="La part de chaque sport cette semaine">
             <BalanceBar balance={bal} />
           </Tile>
           {rules.length > 0 && (
-            <Tile icon={Lightbulb} title="Pourquoi cette semaine ?">
+            <Tile icon={Lightbulb} title="Pourquoi cette semaine ?" note={warnings.length ? `${warnings.length} point${warnings.length > 1 ? 's' : ''} à surveiller` : 'Comment elle est construite'}>
               <Rules rules={rules} />
             </Tile>
           )}
+          {features.programme && <Tile icon={Settings2} title={prog ? 'Gérer mon programme' : 'Créer mon programme'} note={prog?.name} onOpen={() => go('programme')} />}
         </TileGroup>
       )}
 
-      <HStack gap={2} wrap="wrap">
-        {features.programme && <Button label={prog ? 'Gérer mon programme' : 'Créer mon programme'} icon={<Icon icon={Settings2} />} onClick={() => go('programme')} />}
-        <Button label="Créneau perso" variant="ghost" icon={<Icon icon={Plus} />} onClick={() => addEvent(selDay.date)} />
-      </HStack>
       {review && prog && <CycleReviewDialog program={prog} sessions={sessions} goals={goals} profile={profile} today={t} onClose={() => setReview(false)}
         onChain={(np) => change(np, `Nouveau programme : ${np.name}`)} />}
       {pausing && prog && <PauseDialog program={prog} today={t} onClose={() => setPausing(false)}

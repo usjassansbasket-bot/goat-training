@@ -9,7 +9,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { DateInput } from '@astryxdesign/core/DateInput';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { Gauge, ShieldCheck, ShieldAlert, Activity, PauseCircle, PlayCircle, Flag, Sparkles, CupSoda, TrendingUp, TrendingDown, Footprints, ChevronRight } from 'lucide-react';
+import { Gauge, ShieldCheck, ShieldAlert, Activity, PauseCircle, PlayCircle, Flag, Sparkles, CupSoda, TrendingUp, TrendingDown, Footprints, ChevronRight, ChevronDown } from 'lucide-react';
 import { Tile } from './Tile.jsx';
 import { Chips } from './Chips.jsx';
 import { RiskBody, RISK_COLOR, BodyShape, BODY_POINTS, Spot, VIEW_W, VIEW_H } from './Body.jsx';
@@ -35,7 +35,7 @@ export function LevelTile({ sessions, profile, saveProfile, program, saveProgram
   const [done, setDone] = useState(false);
   if (!est) {
     return (
-      <Tile icon={Gauge} title="Mon niveau">
+      <Tile icon={Gauge} title="Mon niveau" note="Note 2 ou 3 sorties pour le voir">
         <Text color="secondary">Note 2 ou 3 sorties avec la distance (footing, sortie longue ou course) : ta VMA et tes chronos possibles se calculent tout seuls, et se mettent à jour à chaque sortie.</Text>
       </Tile>
     );
@@ -47,7 +47,7 @@ export function LevelTile({ sessions, profile, saveProfile, program, saveProgram
     setDone(true);
   };
   return (
-    <Tile tone="accent" icon={Gauge} title="Mon niveau" aside="d'après tes sorties">
+    <Tile tone="accent" icon={Gauge} title="Mon niveau" aside="d'après tes sorties" value={kmh(est.vma_kmh)} note={est.shouldUpdate && saveProfile && !done ? 'Allures à mettre à jour' : 'VMA estimée d\'après tes sorties'}>
       <VStack gap={4}>
         <HStack gap={4} vAlign="end" wrap="wrap">
           <VStack gap={0}>
@@ -151,7 +151,7 @@ export function GuardTile({ guard, log, today }) {
   const [open, setOpen] = useState(false);
   if (!guard.checks.length) {
     return (
-      <Tile icon={ShieldCheck} title="Garde-fou blessure">
+      <Tile icon={ShieldCheck} title="Garde-fou blessure" note="Pas encore assez de séances">
         <HStack gap={4} vAlign="center">
           <RiskBody score={0} height={150} />
           <Text color="secondary" style={{ flex: 1 }}>Note tes séances quelques semaines : le corps se remplira avec ta charge, du vert au rouge, pour te prévenir avant la blessure.</Text>
@@ -161,7 +161,7 @@ export function GuardTile({ guard, log, today }) {
   }
   return (
     <>
-      <Tile icon={guard.level === 'ok' ? ShieldCheck : ShieldAlert} title="Garde-fou blessure" aside={<Pill color={LV[guard.level]}>{{ ok: 'Au vert', orange: 'À surveiller', rouge: 'Lève le pied' }[guard.level]}</Pill>}>
+      <Tile icon={guard.level === 'ok' ? ShieldCheck : ShieldAlert} title="Garde-fou blessure" color={LV[guard.level]} value={`${guard.score} %`} note={{ ok: 'Au vert', orange: 'À surveiller', rouge: 'Lève le pied' }[guard.level]} aside={<Pill color={LV[guard.level]}>{{ ok: 'Au vert', orange: 'À surveiller', rouge: 'Lève le pied' }[guard.level]}</Pill>}>
         <VStack gap={3}>
           <GuardView guard={guard} log={log} today={today} />
           <div><Button label="Comprendre" size="sm" variant="secondary" onClick={() => setOpen(true)} /></div>
@@ -238,7 +238,7 @@ export function PainTrends({ log, today, compact = false }) {
   const [plan, setPlan] = useState(null);
   if (!trends.length) {
     return compact ? null : (
-      <Tile icon={Activity} title="Mes douleurs">
+      <Tile icon={Activity} title="Mes douleurs" note="Rien de signalé">
         <Text color="secondary">Rien de signalé ces dernières semaines. Quand une zone tire, signale-la avec le bouton + : tu verras ici si elle revient, s'améliore ou disparaît.</Text>
       </Tile>
     );
@@ -276,7 +276,7 @@ function PainBodyTile({ trends, today, color }) {
   const p = trends.find((x) => x.zone === sel) || trends[0];
   return (
     <>
-      <Tile icon={Activity} title="Mes douleurs" aside="en direct · 28 jours">
+      <Tile icon={Activity} title="Mes douleurs" aside="en direct · 28 jours" note={trends.map((x) => x.label).join(', ')}>
         <VStack gap={4}>
           <HStack gap={3} vAlign="center">
             <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} height={250} style={{ flexShrink: 0, overflow: 'visible', color: 'var(--color-text-primary)' }} role="group" aria-label="Carte de mes douleurs">
@@ -443,16 +443,18 @@ export function CycleTrack({ program, today, onPause, onReview }) {
   const phase = program.phases?.[wk - 1];
   const left = diffDays(today, end);
   const paused = Boolean(program.pause);
+  const [open, setOpen] = useState(false);
   return (
     <Card padding={4}>
-      <VStack gap={3}>
-        <HStack hAlign="between" vAlign="center">
+      <VStack gap={2}>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--spacing-2)', width: '100%' }}>
           <VStack gap={0}>
             <Text weight="semibold" size="lg">{progress >= 1 ? 'Cycle terminé' : `Semaine ${wk} / ${weeks}`}</Text>
             <Text size="sm" color="secondary">{paused ? 'En pause' : left > 0 ? `${program.name} · fin dans ${left} j` : program.name}</Text>
           </VStack>
-          {phase && <span style={{ padding: '4px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: `color-mix(in srgb, ${PHASE_COLOR[phase]} 20%, transparent)`, color: PHASE_COLOR[phase] }}>{PHASES[phase]}</span>}
-        </HStack>
+          {phase && <span style={{ padding: '4px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: `color-mix(in srgb, ${PHASE_COLOR[phase]} 20%, transparent)`, color: PHASE_COLOR[phase], marginInlineStart: 'auto' }}>{PHASES[phase]}</span>}
+          <Icon icon={ChevronDown} size="sm" color="secondary" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
+        </button>
         <div style={{ position: 'relative', padding: '8px 0 4px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))`, gap: 3 }}>
             {Array.from({ length: weeks }, (_, i) => {
@@ -462,7 +464,8 @@ export function CycleTrack({ program, today, onPause, onReview }) {
           </div>
           <span aria-hidden="true" style={{ position: 'absolute', top: 3, left: `calc(${progress * 100}% - 8px)`, width: 16, height: 16, borderRadius: 16, background: '#fff', boxShadow: `0 0 0 4px ${paused ? '#5d6680' : 'var(--color-accent)'}, 0 2px 8px rgba(0,0,0,.4)`, transition: 'left .6s' }} />
         </div>
-        <HStack gap={2}>
+        {open && (
+        <HStack gap={2} className="ms-rise">
           {[
             [paused ? PlayCircle : PauseCircle, paused ? 'Reprendre' : 'Pause', onPause, paused ? '#2fbf71' : '#8a93a8'],
             [Flag, 'Mon bilan', onReview, '#f2a93b'],
@@ -473,6 +476,7 @@ export function CycleTrack({ program, today, onPause, onReview }) {
             </button>
           ))}
         </HStack>
+        )}
       </VStack>
     </Card>
   );

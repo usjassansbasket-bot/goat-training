@@ -17,7 +17,7 @@ import { Switch } from '@astryxdesign/core/Switch';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { Plus, Flag, History } from 'lucide-react';
-import { Tile } from '../ui/Tile.jsx';
+import { Tile, TileGroup } from '../ui/Tile.jsx';
 import * as store from '../lib/store.js';
 import { PRIORITIES, emptyGoal, validateGoal, normalizeGoal, goalStatus } from '../lib/goals.js';
 import { today, formatDay, addDays } from '../lib/dates.js';
@@ -109,6 +109,7 @@ export function GoalsPage({ goals, isEmbedded = false }) {
         <Button label="Ajouter" variant="primary" icon={<Icon icon={Plus} />} onClick={() => setEditing(emptyGoal(addDays(t, 60)))} />
       </HStack>
       {goals.length === 0 && <EmptyState title="Aucun objectif" description="Ajoute tes courses : le compte à rebours et la préparation apparaîtront ici." />}
+      {goals.length > 0 && <TileGroup key={active.length ? 'a' : 'p'} defaultOpen={active.length ? 'À venir' : 'Passés'}>
       {active.length > 0 && (
         <Tile icon={Flag} title="À venir" aside={`${active.length}`}>
           <List hasDividers edge="flush">{active.map((g) => <GoalRow key={g.id} g={g} t={t} onClick={() => setEditing(g)} />)}</List>
@@ -119,6 +120,7 @@ export function GoalsPage({ goals, isEmbedded = false }) {
           <List hasDividers edge="flush">{done.map((g) => <GoalRow key={g.id} g={g} t={t} onClick={() => setEditing(g)} />)}</List>
         </Tile>
       )}
+      </TileGroup>}
       {editing && <GoalForm initial={editing} onClose={() => setEditing(null)} />}
     </VStack>
   );
