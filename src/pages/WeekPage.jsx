@@ -24,9 +24,8 @@ import { Tile } from '../ui/Tile.jsx';
 import { WeekWheel, BalanceBar, Rules, Legend, Dot, kindColor } from '../ui/Hybrid.jsx';
 import { ShareCard } from '../ui/ShareCard.jsx';
 import { PauseDialog, PauseBanner, CycleTrack, CycleReviewDialog } from '../ui/Coach.jsx';
-import { IntervalsDialog, upcomingQuality } from '../ui/Intervals.jsx';
 import { pauseProgram, resumeProgram, compressWeek, undoCompress } from '../lib/pause.js';
-import { PauseCircle, Timer, Zap, Undo2 } from 'lucide-react';
+import { PauseCircle, Zap, Undo2 } from 'lucide-react';
 import { Watch } from 'lucide-react';
 import { WatchWeekDialog } from '../ui/SendToWatch.jsx';
 import { itemPayload } from '../lib/watch.js';
@@ -185,7 +184,6 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
 
   const [review, setReview] = useState(false);
   const [pausing, setPausing] = useState(false);
-  const [intervals, setIntervals] = useState(false);
   const isThisWeek = monday === startOfWeek(t);
   const compressed = prog?.compressed?.monday === startOfWeek(t);
   const busyWeek = () => {
@@ -271,6 +269,7 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
           </SegmentedControl>
 
           <HStack gap={2} wrap="wrap">
+            <Button label="Prévoir une séance" size="sm" icon={<Icon icon={Plus} />} onClick={() => setPlanEdit({ sport: sports.includes('course') ? 'course' : undefined, date: monday > t ? monday : t })} />
             <Button label="Déplacer" size="sm" icon={<Icon icon={Move} />} onClick={() => setMoving(true)} />
             <Button label="Sur ma montre" size="sm" icon={<Icon icon={Watch} />} onClick={() => setToWatch(true)} />
             {prog && isThisWeek && !prog.pause && (compressed
@@ -312,7 +311,6 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
 
       <HStack gap={2} wrap="wrap">
         {features.programme && <Button label={prog ? 'Gérer mon programme' : 'Créer mon programme'} icon={<Icon icon={Settings2} />} onClick={() => go('programme')} />}
-        <Button label="Mes fractionnés" variant="ghost" icon={<Icon icon={Timer} />} onClick={() => setIntervals(true)} />
         <Button label="Créneau perso" variant="ghost" icon={<Icon icon={Plus} />} onClick={() => addEvent(selDay.date)} />
       </HStack>
       {review && prog && <CycleReviewDialog program={prog} sessions={sessions} goals={goals} profile={profile} today={t} onClose={() => setReview(false)}
@@ -320,9 +318,6 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
       {pausing && prog && <PauseDialog program={prog} today={t} onClose={() => setPausing(false)}
         onPause={(d, r) => change(pauseProgram(prog, d, r), 'Programme en pause')}
         onResume={(d) => { const p = resumeProgram(prog, d); change(p, p.reprise ? `Reprise progressive sur ${p.reprise.steps.length} semaine${p.reprise.steps.length > 1 ? 's' : ''}` : 'Programme repris'); }} />}
-      {intervals && <IntervalsDialog paces={profile?.paces} quality={upcomingQuality(prog, t)} onClose={() => setIntervals(false)}
-        onPlan={(pl) => changePlanning(upsertPlan(planning, pl), `Séance prévue le ${formatDay(pl.date)}`)}
-        onReplace={(q, patch) => change(updateWorkout(prog, q.id, patch), `Séance du ${formatDay(q.date)} remplacée`)} />}
 
       {planEdit && <PlanDialog plan={planEdit} sports={sports} onClose={() => setPlanEdit(null)}
         onSave={(pl) => changePlanning(upsertPlan(planning, pl), `${pl.id === planEdit.id ? 'Séance modifiée' : 'Séance prévue'} le ${formatDay(pl.date)}`)}

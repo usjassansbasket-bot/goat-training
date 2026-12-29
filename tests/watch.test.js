@@ -36,7 +36,7 @@ describe('envoi montre', () => {
     expect(d).toBe('footing avec le club\ntranquille\n\nFooting\n- 40m Z2 Pace');
   });
   it('côtes : pas d\'allure imposée', () => {
-    expect(intervalToIcu(PRESETS[5])).toContain('10x\n- En côte 30s\n- Récup marche 1m intensity=rest');
+    expect(intervalToIcu(PRESETS.find((x) => x.name === '10 côtes de 30 s'))).toContain('10x\n- En côte 30s\n- Récup marche 1m intensity=rest');
   });
   it('un bloc de 10 km reste un bloc de 10 km', () => {
     const w = { warmup: 0, cooldown: 0, sets: 1, blocks: [{ reps: 1, kind: 'dist', value: 10000, pace: 'marathon', rest: 0 }] };

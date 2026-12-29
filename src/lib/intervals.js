@@ -22,6 +22,8 @@ export const PRESETS = [
   { name: '10 × 400 m', subtype: 'fractionne', warmup: 20, cooldown: 10, sets: 1, setRest: 0, blocks: [{ reps: 10, kind: 'dist', value: 400, pace: 'vma', rest: 90, restKind: 'trot' }] },
   { name: '6 × 1000 m', subtype: 'fractionne', warmup: 20, cooldown: 10, sets: 1, setRest: 0, blocks: [{ reps: 6, kind: 'dist', value: 1000, pace: '10k', rest: 90, restKind: 'trot' }] },
   { name: '3 × 10 min au seuil', subtype: 'seuil', warmup: 20, cooldown: 10, sets: 1, setRest: 0, blocks: [{ reps: 3, kind: 'time', value: 600, pace: 'seuil', rest: 120, restKind: 'trot' }] },
+  { name: '4 × 6 min au seuil', subtype: 'seuil', warmup: 20, cooldown: 10, sets: 1, setRest: 0, blocks: [{ reps: 4, kind: 'time', value: 360, pace: 'seuil', rest: 90, restKind: 'trot' }] },
+  { name: '2 × 15 min au seuil', subtype: 'seuil', warmup: 15, cooldown: 10, sets: 1, setRest: 0, blocks: [{ reps: 2, kind: 'time', value: 900, pace: 'seuil', rest: 180, restKind: 'trot' }] },
   { name: 'Pyramide', subtype: 'fractionne', warmup: 20, cooldown: 10, sets: 1, setRest: 0, blocks: [
     { reps: 1, kind: 'dist', value: 200, pace: 'vma', rest: 60, restKind: 'trot' },
     { reps: 1, kind: 'dist', value: 400, pace: 'vma', rest: 90, restKind: 'trot' },
@@ -30,6 +32,7 @@ export const PRESETS = [
     { reps: 1, kind: 'dist', value: 200, pace: 'vma', rest: 60, restKind: 'trot' },
   ] },
   { name: '10 côtes de 30 s', subtype: 'cotes', warmup: 20, cooldown: 10, sets: 1, setRest: 0, blocks: [{ reps: 10, kind: 'time', value: 30, pace: 'cotes', rest: 60, restKind: 'marche' }] },
+  { name: '6 côtes de 1 min', subtype: 'cotes', warmup: 20, cooldown: 10, sets: 1, setRest: 0, blocks: [{ reps: 6, kind: 'time', value: 60, pace: 'cotes', rest: 90, restKind: 'marche' }] },
 ];
 
 const fmtDist = (m) => (m >= 1000 ? `${String(Math.round(m / 100) / 10).replace('.', ',')} km` : `${m} m`);

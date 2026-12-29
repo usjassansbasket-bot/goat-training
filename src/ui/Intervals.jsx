@@ -40,7 +40,7 @@ function Card({ w, paces, onPick, actions }) {
   );
 }
 
-function Editor({ initial, paces, onSave, onCancel }) {
+export function IntervalEditor({ initial, paces, onSave, onCancel }) {
   const [w, setW] = useState(initial);
   const set = (patch) => setW((c) => ({ ...c, ...patch }));
   const setBlock = (i, patch) => set({ blocks: w.blocks.map((b, k) => (k === i ? { ...b, ...patch } : b)) });
@@ -154,7 +154,7 @@ export function IntervalsDialog({ paces, quality = [], onPlan, onReplace, onClos
             </VStack>
           </>
         )}
-        {mode.kind === 'edit' && <Editor initial={mode.w} paces={paces} onSave={save} onCancel={() => setMode({ kind: 'list' })} />}
+        {mode.kind === 'edit' && <IntervalEditor initial={mode.w} paces={paces} onSave={save} onCancel={() => setMode({ kind: 'list' })} />}
         {mode.kind === 'plan' && (
           <Schedule w={mode.w} paces={paces} quality={quality} onBack={() => setMode({ kind: 'list' })}
             onPlan={(pl) => { onPlan(pl); onClose(); }} onReplace={(q, patch) => { onReplace(q, patch); onClose(); }} />

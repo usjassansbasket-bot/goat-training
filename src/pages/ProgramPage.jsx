@@ -291,7 +291,7 @@ export function ProgramPage({ program, saveProgram, profile, sessions, goals, fe
       )}
       <HStack gap={2} wrap="wrap">
         <Button label="Voir ma semaine" variant="primary" onClick={onOpenWeek} />
-        <Button label="Mes fractionnés" variant="ghost" icon={<Icon icon={Timer} />} onClick={() => setIntervals(true)} />
+        <Button label="Remplacer un fractionné" variant="ghost" icon={<Icon icon={Timer} />} onClick={() => setIntervals(true)} />
       </HStack>
 
       {features.allures && profile?.paces && <Paces paces={profile.paces} />}
