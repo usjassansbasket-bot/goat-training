@@ -20,7 +20,7 @@ import { toMin, toTime, timeLabel, DAY_STATUS, EVENT_KINDS, clashWith } from '..
 import { newId } from '../lib/store.js';
 import { FuelButton } from './Coach.jsx';
 import { SendToWatch } from './SendToWatch.jsx';
-import { watchPayload } from '../lib/watch.js';
+import { itemPayload } from '../lib/watch.js';
 import { useSetting } from './hooks.js';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -346,8 +346,7 @@ export function ItemSheet({ item, days14, onClose, onSetTime, onMove, onDo, onEd
   const it = item;
   const movable = isMovable(it);
   const done = it.state === 'faite' || it.source === 'libre';
-  const planned = it.workout || it.plan;
-  const watch = !done && it.kind === 'course' && planned && it.date >= today() ? watchPayload({ ...planned, date: it.date }, profile?.paces) : null;
+  const watch = itemPayload(it, today(), profile?.paces);
   return (
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} width="min(34rem, 100vw)" maxHeight="92dvh">
       <DialogHeader onOpenChange={(o) => !o && onClose()} title={it.title} subtitle={`${cap(formatDay(it.date))}${it.source === 'fixe' ? ' · créneau fixe' : ''}`} />

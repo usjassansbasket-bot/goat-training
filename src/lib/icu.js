@@ -126,19 +126,46 @@ const WATCH_UPLOADS = {
 export const watchServices = (athlete) => Object.entries(WATCH_UPLOADS).filter(([k]) => athlete?.[k] === true).map(([, label]) => label);
 
 // Ce qui attend vraiment l'utilisateur après l'envoi. services : null si on n'a pas pu lire les réglages.
-export function watchMessage({ services, date, errors = [], today = toISODate(new Date()) }) {
-  if (errors.length) return { ok: false, text: `Séance dans intervals.icu, mais ${errors[0].service || 'la montre'} l'a refusée : ${errors[0].message || 'erreur inconnue'}` };
+export function watchMessage({ services, date, errors = [], count = 1, today = toISODate(new Date()) }) {
+  const what = count > 1 ? `${count} séances` : 'Séance';
+  if (errors.length) return { ok: false, text: `${what} dans intervals.icu, mais ${errors[0].service || 'la montre'} signale un refus : ${errors[0].message || 'erreur inconnue'}` };
   if (services && !services.length) {
-    return { ok: false, text: 'Séance dans intervals.icu, mais l\'envoi vers ta montre n\'y est pas activé. Sur intervals.icu : Settings, ta marque de montre, coche « Upload planned workouts ».' };
+    return { ok: false, text: `${what} dans intervals.icu, mais l'envoi vers ta montre n'y est pas activé. Sur intervals.icu : Settings, ta marque de montre, coche « Upload planned workouts ».` };
   }
   const to = services?.length ? services.join(', ') : 'ta montre';
-  if (date > addDays(today, 6)) return { ok: true, text: `Séance dans intervals.icu : elle partira vers ${to} dans la semaine qui précède (7 jours avant au plus)` };
-  return { ok: true, text: `Séance envoyée vers ${to} : synchronise ta montre pour la voir` };
+  if (date > addDays(today, 6)) return { ok: true, text: `${what} dans intervals.icu : chaque séance part vers ${to} toute seule, au plus tôt 7 jours avant` };
+  return { ok: true, text: `${what} envoyée${count > 1 ? 's' : ''} vers ${to} : synchronise ta montre` };
 }
 
-// Envoie une séance au calendrier intervals.icu, puis vérifie qu'il est bien réglé pour la transmettre à la montre.
-export async function pushWorkout({ name, date, description, uid, type = 'Run' }) {
-  const event = await call('event', { name, date, description, type, uid });
+// Envoie des séances au calendrier intervals.icu, puis vérifie qu'il est bien réglé pour les transmettre à la montre.
+// Renvoie { sent, failed: [{ payload, message }], ok, text } ; text explique ce qui attend vraiment l'utilisateur.
+export async function pushWorkouts(list, onProgress) {
+  const failed = [];
+  const errors = [];
+  let sent = 0;
+  for (const [i, p] of list.entries()) {
+    onProgress?.(i + 1, list.length);
+    try {
+      const event = await call('event', { type: 'Run', ...p });
+      errors.push(...(event?.push_errors || []));
+      sent += 1;
+    } catch (e) {
+      failed.push({ payload: p, message: e.message });
+      if ([401, 403, 429].includes(e.status)) { // inutile d'insister
+        failed.push(...list.slice(i + 1).map((payload) => ({ payload, message: e.message })));
+        break;
+      }
+    }
+  }
+  if (!sent) return { sent, failed, ok: false, text: failed[0]?.message || 'Rien à envoyer.' };
   const services = await call('athlete').then(watchServices).catch(() => null);
-  return watchMessage({ services, date, errors: event?.push_errors || [] });
+  const last = list.reduce((a, p) => (p.date > a ? p.date : a), '');
+  const m = watchMessage({ services, date: last, errors, count: sent });
+  return { sent, failed, ok: m.ok && !failed.length, text: failed.length ? `${m.text}. ${failed.length} non envoyée${failed.length > 1 ? 's' : ''} : ${failed[0].message}` : m.text };
+}
+
+export async function pushWorkout(payload) {
+  const r = await pushWorkouts([payload]);
+  if (!r.sent) throw new Error(r.text);
+  return r;
 }

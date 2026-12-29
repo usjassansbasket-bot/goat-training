@@ -27,6 +27,9 @@ import { PauseDialog, PauseBanner, CycleTrack, CycleReviewDialog } from '../ui/C
 import { IntervalsDialog, upcomingQuality } from '../ui/Intervals.jsx';
 import { pauseProgram, resumeProgram, compressWeek, undoCompress } from '../lib/pause.js';
 import { PauseCircle, Timer, Zap, Undo2 } from 'lucide-react';
+import { Watch } from 'lucide-react';
+import { WatchWeekDialog } from '../ui/SendToWatch.jsx';
+import { itemPayload } from '../lib/watch.js';
 import { LiveSession } from '../ui/LiveSession.jsx';
 import { SessionForm } from '../ui/SessionForm.jsx';
 import { WorkoutDialog, sessionFromWorkout } from '../ui/Workout.jsx';
@@ -106,6 +109,7 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
   const [daySheet, setDaySheet] = useState(null); // { date, time }
   const [event, setEvent] = useState(null); // créneau perso
   const [exporting, setExporting] = useState(false);
+  const [toWatch, setToWatch] = useState(false);
   const [moving, setMoving] = useState(false);
   const [planEdit, setPlanEdit] = useState(null); // séance à prévoir (nouvelle ou existante)
   const [log, setLog] = useState(null);
@@ -266,8 +270,9 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
             <SegmentedControlItem value="roue" label="Roue" />
           </SegmentedControl>
 
-          <HStack gap={2}>
+          <HStack gap={2} wrap="wrap">
             <Button label="Déplacer" size="sm" icon={<Icon icon={Move} />} onClick={() => setMoving(true)} />
+            <Button label="Sur ma montre" size="sm" icon={<Icon icon={Watch} />} onClick={() => setToWatch(true)} />
             {prog && isThisWeek && !prog.pause && (compressed
               ? <Button label="Annuler l'allègement" size="sm" variant="ghost" icon={<Icon icon={Undo2} />} onClick={() => change(undoCompress(prog), 'Semaine remise comme prévu')} />
               : <Button label="Semaine chargée" size="sm" icon={<Icon icon={Zap} />} onClick={busyWeek} />)}
@@ -322,6 +327,7 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
       {planEdit && <PlanDialog plan={planEdit} sports={sports} onClose={() => setPlanEdit(null)}
         onSave={(pl) => changePlanning(upsertPlan(planning, pl), `${pl.id === planEdit.id ? 'Séance modifiée' : 'Séance prévue'} le ${formatDay(pl.date)}`)}
         onDelete={(pl) => changePlanning(removePlan(planning, pl.id), 'Séance retirée')} />}
+      {toWatch && <WatchWeekDialog title={`Semaine du ${formatDay(monday)}`} payloads={days.flatMap((d) => d.items).map((it) => itemPayload(it, t, profile?.paces)).filter(Boolean)} onClose={() => setToWatch(false)} />}
       {moving && <MoveBoard days={days} monday={monday} today={t} onWeek={setWeek} onMove={(it, date) => moveItem(it, date)} onClose={() => setMoving(false)} />}
       {sheet && (
         <ItemSheet item={sheet} days14={days14} onClose={() => setSheet(null)} onSetTime={setTime} onMove={(it, date) => moveItem(it, date)} onDo={doItem}
