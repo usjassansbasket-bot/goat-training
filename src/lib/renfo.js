@@ -49,6 +49,20 @@ export const FOCUS = {
       ['souleve_roumain', 'deadlift_une_jambe', 'pont_une_jambe'],
     ],
   },
+  // Reste de périostite : mollets et tibia progressifs, hanches, sans aucun saut. Si le tibia tire, les versions douces prennent le relais.
+  periostite: {
+    label: 'Spécial périostite', short: 'Périostite',
+    why: 'Tibia fragile : mollets, avant de jambe, voûte du pied et hanches, sans saut. La douleur reste à 3 sur 10 maximum, et rien de plus le lendemain matin.',
+    source: ['Renfo des hanches et périostite (essai 2024)', 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11520670/'],
+    slots: [
+      ['mollets_flechis', 'mollets_maintien'],
+      ['pointes_mur'],
+      ['bassin_marche', 'abduction_allongee'],
+      ['pied_court'],
+      ['equilibre'],
+      ['pont_une_jambe', 'gainage_lateral'],
+    ],
+  },
   pieds: {
     label: 'Pieds, chevilles et mollets', short: 'Pieds', why: 'Tendons et chevilles solides : la base du coureur, contre tendinites et entorses.',
     slots: [

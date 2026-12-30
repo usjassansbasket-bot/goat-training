@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { programFromCode } from '../src/lib/plancode.js';
+import { programFromCode, RENFO_CODES } from '../src/lib/plancode.js';
 import { watchPayload } from '../src/lib/watch.js';
+import { FOCUS, buildRenfo } from '../src/lib/renfo.js';
+import { adaptItem } from '../src/lib/adapt.js';
 import { weekDays } from '../src/lib/hybrid.js';
 import { programStatus } from '../src/lib/program.js';
 
@@ -39,6 +41,19 @@ describe('Programme collé', () => {
     expect([at('course'), at('autre')]).toEqual(['manquee', 'faite']);
     const [item] = weekDays({ program: p, sessions: [], monday: '2027-01-04', today: '2027-01-04' })[6].items;
     expect([item.kind, item.title]).toEqual(['autre', 'Randonnée']);
+  });
+
+  it('renfo prévention, trail et périostite : reconnus, et la séance périostite reste en place si le tibia tire', () => {
+    const p = programFromCode(encode({ ...plan, w: RENFO_CODES.map((_, i) => [i, 5, 20, 2, i]) }));
+    expect(p.workouts.map((w) => w.template)).toEqual(RENFO_CODES);
+    for (const t of RENFO_CODES) expect(FOCUS[t], t).toBeTruthy();
+    const at = (template, pains) => adaptItem({ kind: 'muscu', duration: 20, workout: { template } }, { pains }).template;
+    expect(at('periostite', { jambe: 'legere' })).toBeUndefined();
+    expect(at('periostite', { jambe: 'legere', genou: 'forte' })).toBe('hanches');
+    expect(at('trail', { jambe: 'legere' })).toBe('hanches');
+    const ids = (pains) => buildRenfo({ focus: 'periostite', minutes: 20, pains }).exercises.map((e) => e.exercise_id);
+    expect(ids({})).toEqual(['mollets_flechis', 'pointes_mur', 'bassin_marche', 'pied_court', 'equilibre']);
+    expect(ids({ jambe: 'legere' })[0]).toBe('mollets_maintien');
   });
 
   it('refuse un code coupé ou des valeurs impossibles', () => {

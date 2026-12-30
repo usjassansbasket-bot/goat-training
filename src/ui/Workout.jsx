@@ -16,6 +16,7 @@ import { WORKOUT_TYPES, PHASES } from '../lib/program.js';
 import { emptySession } from '../lib/sessions.js';
 import { STARTER_TEMPLATES, EXERCISE_BY_ID } from '../lib/exercises.js';
 import { formatDay, formatDuration, today } from '../lib/dates.js';
+import { FOCUS, buildRenfo } from '../lib/renfo.js';
 import { explainWorkout } from '../lib/guard.js';
 import { SendToWatch } from './SendToWatch.jsx';
 import { watchPayload } from '../lib/watch.js';
@@ -35,7 +36,7 @@ export function workoutTitle(w) {
 // Séance à noter, pré-remplie depuis le programme.
 export function sessionFromWorkout(w) {
   if (w.subtype === 'renfo') {
-    const tpl = STARTER_TEMPLATES.find((t) => t.starter === w.template);
+    const tpl = STARTER_TEMPLATES.find((t) => t.starter === w.template) || (FOCUS[w.template] && buildRenfo({ focus: w.template, minutes: w.duration_min || 25 }));
     return {
       ...emptySession('muscu', w.date), workout_id: w.id, duration_min: w.duration_min || '', effort: w.effort || 4, note: tpl?.name || w.details || '',
       exercises: (tpl?.exercises || []).map((x) => ({ exercise_id: x.exercise_id, name: EXERCISE_BY_ID[x.exercise_id]?.name || '', sets: x.sets.map((s) => ({ ...s })) })),

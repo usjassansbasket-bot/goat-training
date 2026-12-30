@@ -1,11 +1,13 @@
 // Programme sur mesure reçu sous forme de code à coller : « GOAT1. » suivi d'un JSON compact encodé en base64.
 // { n: nom, t: type d'objectif, r: { n, d } course finale, s: lundi de départ, p: phases, e: [min, max] allure facile en s/km,
 //   d: [consignes], w: [[jour depuis le départ, type, minutes, n° de consigne, modèle de renfo]] }
-import { makeWorkout, withIds, TARGETS, RENFO_ROTATION } from './program.js';
+import { makeWorkout, withIds, TARGETS } from './program.js';
 import { addDays, startOfWeek } from './dates.js';
 
 const PREFIX = 'GOAT1.';
 export const CODE_TYPES = ['footing', 'sortie_longue', 'seuil', 'cotes', 'competition', 'renfo', 'fractionne', 'rando'];
+// Ordre figé : les codes déjà envoyés s'appuient dessus.
+export const RENFO_CODES = ['hanches', 'pieds', 'force', 'prevention', 'trail', 'periostite'];
 const PHASE = { b: 'base', d: 'developpement', r: 'recup', a: 'affutage', c: 'course' };
 const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const isDate = (v) => /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v));
@@ -36,7 +38,7 @@ export function programFromCode(code) {
     const week = Math.floor(day / 7);
     return {
       ...makeWorkout({ date: addDays(j.s, day), subtype, duration: min, details: text(j.d[detail], 500), week, phase: phases[week],
-        template: subtype === 'renfo' ? RENFO_ROTATION[tpl]?.starter : undefined }),
+        template: subtype === 'renfo' ? RENFO_CODES[tpl] : undefined }),
       ...(easy && !['renfo', 'rando', 'competition'].includes(subtype) ? { easy } : {}),
     };
   });

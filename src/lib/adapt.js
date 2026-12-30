@@ -90,7 +90,9 @@ export function adaptItem(item, ctx = {}) {
     const strong = Object.keys(ctx.pains || {}).filter((k) => ctx.pains[k]);
     if (strong.length) {
       out.notes.push(`Renfo adapté : on évite ${strong.map((k) => PAIN_AREAS[k].toLowerCase()).join(', ')}.`);
-      out.template = strong.some((k) => ['genou', 'cheville', 'jambe', 'pied'].includes(k)) ? 'hanches' : strong.includes('hanche') ? 'pieds' : undefined;
+      // La séance périostite se dose déjà toute seule quand c'est le tibia qui tire : on la garde.
+      const isTibia = (item.workout?.template || item.template) === 'periostite' && strong.every((k) => k === 'jambe');
+      out.template = isTibia ? undefined : strong.some((k) => ['genou', 'cheville', 'jambe', 'pied'].includes(k)) ? 'hanches' : strong.includes('hanche') ? 'pieds' : undefined;
       out.changed = Boolean(out.template);
     }
     if (level === 'rouge') Object.assign(out, { duration: Math.min(item.duration, 15), details: 'Version courte et douce : gainage et mobilité.', changed: true });
