@@ -135,8 +135,10 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
               <VStack gap={0}>{seance.exercises.map((x) => <ExerciseRow key={`${x.slot}-${x.exercise_id}`} x={x} onSwap={() => swap(x.slot)} onOpen={() => setSheet({ id: x.exercise_id, name: x.name })} />)}</VStack>
             </Tile>
             <Tile icon={SlidersHorizontal} title="Thème et durée" note={`${FOCUS[focus].short} · ${minutes} min`}>
-              <Chips value={focus} onChange={(v) => { if (v) { setFocusPick(v); setSwaps({}); } }}
-                options={Object.entries(FOCUS).map(([value, f]) => ({ value, label: f.short, color: kindColor('muscu') }))} />
+              {[['Coureur', false], ['Haut du corps', true]].map(([label, isUpper]) => (
+                <Chips key={label} label={label} value={focus} onChange={(v) => { if (v) { setFocusPick(v); setSwaps({}); } }}
+                  options={Object.entries(FOCUS).filter(([, f]) => Boolean(f.isUpper) === isUpper).map(([value, f]) => ({ value, label: f.short, color: kindColor('muscu') }))} />
+              ))}
               <Text size="sm" color="secondary">{seance.why}</Text>
               {FOCUS[focus].source && <Link href={FOCUS[focus].source[1]} isExternalLink>{FOCUS[focus].source[0]}</Link>}
               <Chips value={minutes} onChange={(v) => v && setMinutesPick(v)} options={[15, 25, 35].map((m) => ({ value: m, label: `${m} min` }))} />

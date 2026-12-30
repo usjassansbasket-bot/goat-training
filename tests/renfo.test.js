@@ -88,3 +88,24 @@ describe('prévention et trail', () => {
     }
   });
 });
+
+describe('kettlebell haut du corps', () => {
+  const kb = ['kb_complet', 'kb_pousser', 'kb_tirer'];
+  it('la kettlebell est sortie même sans matériel coché, et les jambes se reposent', () => {
+    for (const focus of kb) {
+      for (const [minutes, n] of [[15, 4], [25, 5], [35, 6]]) {
+        const r = buildRenfo({ focus, minutes });
+        expect(r.exercises.length, `${focus} ${minutes}`).toBe(n);
+        expect(r.exercises.filter((e) => e.exercise_id.startsWith('kb_')).length).toBeGreaterThan(2);
+        expect(r.exercises.some((e) => ['jambes', 'pieds', 'hanches'].includes(e.group))).toBe(false);
+      }
+    }
+  });
+  it('épaule douloureuse : rien au-dessus de la tête', () => {
+    for (const focus of kb) {
+      const ids = buildRenfo({ focus, minutes: 35, pains: { epaule: 'forte' } }).exercises.map((e) => e.exercise_id);
+      expect(ids.length).toBeGreaterThan(2);
+      for (const id of ['kb_press', 'kb_halo', 'kb_triceps', 'kb_pullover']) expect(ids).not.toContain(id);
+    }
+  });
+});

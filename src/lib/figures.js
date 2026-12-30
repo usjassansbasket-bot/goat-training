@@ -501,6 +501,82 @@ export const FIGURES = {
     how: ['Allongé au sol, genoux pliés.', 'Descends jusqu\'à poser les coudes au sol.', 'Pousse les haltères vers le plafond.'],
     avoid: 'Écarter les coudes à 90° du corps.',
   },
+  // ----- Kettlebell, haut du corps -----
+  kb_rowing: {
+    poses: [
+      ST({ t: 75, hd: -10, hipAt: [-6, -84], nAt: [22, -6], fAt: [-28, -6], aAt: [44, -48], bAt: [72, -54] }),
+      ST({ t: 75, hd: -10, hipAt: [-6, -84], nAt: [22, -6], fAt: [-28, -6], aAt: [22, -82], bAt: [72, -54], pole: { a: [-0.4, -1] } }),
+    ],
+    props: [{ k: 'bench', at: 'handF', dy: 5, dx: 10, w: 56 }, { k: 'kb', at: 'handN' }],
+    period: 2.4, m: ['dorsaux'], m2: ['biceps', 'haut_dos'],
+    how: ['Une main sur une chaise stable, dos plat.', 'Tire la kettlebell vers la hanche, coude près du corps.', 'Redescends lentement, bras tendu.'],
+    avoid: 'Tourner le buste ou hausser l\'épaule pour monter la charge.',
+  },
+  kb_press_sol: {
+    poses: [
+      { ...UP, t: -90, hipAt: [-42, -12], nAt: [3, -6], fAt: [0, -6], nFoot: 90, fFoot: 90, aAt: [-78, -40], b: [88, 4], pole: { a: [0.3, 1], n: [0.3, -1], f: [0.3, -1] } },
+      { t: -90, hipAt: [-42, -12], nAt: [3, -6], fAt: [0, -6], nFoot: 90, fFoot: 90, aAt: [-90, -66], b: [88, 4], pole: { a: [0.3, 1], n: [0.3, -1], f: [0.3, -1] } },
+    ],
+    props: [{ k: 'kb', at: 'handN' }],
+    period: 2.6, m: ['pectoraux', 'triceps'], m2: ['epaules'],
+    how: ['Allongé, genoux pliés. Prends la charge à deux mains pour la mettre en place.', 'Poignet droit, la kettlebell repose sur l\'avant-bras.', 'Pousse vers le plafond, redescends jusqu\'à poser le coude.'],
+    avoid: 'Laisser le poignet se casser vers l\'arrière.',
+  },
+  kb_press: {
+    poses: [ST({ a: [25, 150], b: [-22, 25] }), ST({ t: -1, a: [176, 0], b: [-26, 25] })],
+    props: [{ k: 'kb', at: 'handN' }],
+    period: 2.6, m: ['epaules', 'triceps'], m2: ['abdos', 'obliques'],
+    how: ['Debout, fesses et ventre serrés, kettlebell contre l\'épaule.', 'Pousse droit au-dessus de la tête.', 'Redescends en 2 à 3 s.'],
+    avoid: 'Cambrer ou te pencher sur le côté pour pousser.',
+  },
+  kb_halo: {
+    view: 'front', loop: true, hold: 0,
+    poses: [
+      { hipAt: [0, -88], nAt: [15, -6], fAt: [-15, -6], aAt: [4, -152], bAt: [-4, -152], pole: { a: [1, 0.6], b: [-1, 0.6] } },
+      { hipAt: [0, -88], nAt: [15, -6], fAt: [-15, -6], aAt: [27, -164], bAt: [19, -166], pole: { a: [1, 0.6], b: [-1, 0.6] } },
+      { hipAt: [0, -88], nAt: [15, -6], fAt: [-15, -6], aAt: [4, -184], bAt: [-4, -184], pole: { a: [1, 0.6], b: [-1, 0.6] } },
+      { hipAt: [0, -88], nAt: [15, -6], fAt: [-15, -6], aAt: [-19, -166], bAt: [-27, -164], pole: { a: [1, 0.6], b: [-1, 0.6] } },
+    ],
+    props: [{ k: 'kb', at: 'handN', dx: -4 }],
+    period: 4, m: ['epaules'], m2: ['haut_dos', 'abdos'],
+    how: ['Kettlebell légère tenue à deux mains devant le visage.', 'Fais-la tourner lentement autour de la tête, au plus près.', 'Change de sens à chaque répétition.'],
+    avoid: 'Cambrer ou bouger la tête pour éviter la charge.',
+  },
+  kb_triceps: {
+    poses: [ST({ a: [172, 118], b: [172, 118] }), ST({ a: [176, 4], b: [176, 4] })],
+    props: [{ k: 'kb', at: 'handN' }],
+    period: 2.6, m: ['triceps'], m2: ['epaules', 'abdos'],
+    how: ['Kettlebell légère tenue à deux mains au-dessus de la tête.', 'Plie les coudes : la charge descend derrière la tête.', 'Tends les bras sans bouger les coudes.'],
+    avoid: 'Cambrer le dos ou ouvrir les coudes.',
+  },
+  kb_pullover: {
+    poses: [
+      { ...UP, t: -90, hipAt: [-42, -12], nAt: [3, -6], fAt: [0, -6], nFoot: 90, fFoot: 90, a: [178, 4], b: [178, 4] },
+      { ...UP, t: -90, hipAt: [-42, -12], nAt: [3, -6], fAt: [0, -6], nFoot: 90, fFoot: 90, a: [242, 8], b: [242, 8] },
+    ],
+    props: [{ k: 'kb', at: 'handN' }],
+    period: 3, m: ['dorsaux'], m2: ['pectoraux', 'triceps', 'abdos'],
+    how: ['Allongé, genoux pliés, charge à deux mains au-dessus de la poitrine.', 'Descends-la lentement derrière la tête, bras presque tendus.', 'Garde le bas du dos au sol et ramène.'],
+    avoid: 'Descendre si bas que le dos se décolle.',
+  },
+  kb_curl: {
+    poses: [ST({ a: [4, 8], b: [4, 8] }), ST({ a: [12, 122], b: [12, 122] })],
+    props: [{ k: 'kb', at: 'handN' }],
+    period: 2.4, m: ['biceps'], m2: ['abdos'],
+    how: ['Debout, kettlebell tenue à deux mains par la poignée.', 'Plie les coudes sans les avancer.', 'Redescends en 3 s, bras tendus.'],
+    avoid: 'Se balancer pour lancer la charge.',
+  },
+  kb_valise: {
+    anchor: 'hip', loop: false,
+    poses: [
+      { t: 0, n: [20, 4, 0], f: [-16, 14, 0], a: [2, 2], b: [18, 20] },
+      { t: 0, n: [-16, 14, 0], f: [20, 4, 0], a: [-2, 2], b: [-14, 20] },
+    ],
+    props: [{ k: 'kb', at: 'handN' }],
+    period: 2, m: ['obliques'], m2: ['abdos', 'haut_dos'],
+    how: ['Kettlebell lourde dans une main, comme une valise.', 'Marche lentement en restant bien droit.', 'Fais demi-tour si tu manques de place.'],
+    avoid: 'Se pencher du côté de la charge.',
+  },
   dips: {
     poses: [
       { t: 10, hipAt: [-6, -106], n: [-10, 80, -30], f: [-14, 80, -30], aAt: [2, -102], bAt: [0, -102] },

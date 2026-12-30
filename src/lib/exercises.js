@@ -93,6 +93,15 @@ export const EXERCISES = [
   // Élastiques
   { id: 'rowing_elastique', name: 'Rowing élastique', group: 'tirage', joints: [], loaded: false },
   { id: 'pompes_genoux', name: 'Pompes sur les genoux', group: 'poussee', joints: ['coude_poignet'], loaded: false },
+  // Kettlebell, haut du corps : une seule charge suffit
+  { id: 'kb_rowing', name: 'Rowing kettlebell un bras', group: 'tirage', joints: ['coude_poignet'], loaded: true, side: true },
+  { id: 'kb_press_sol', name: 'Développé au sol, une kettlebell', group: 'poussee', joints: ['coude_poignet'], loaded: true, side: true },
+  { id: 'kb_press', name: 'Développé debout, une kettlebell', group: 'poussee', joints: ['epaule', 'coude_poignet'], loaded: true, side: true },
+  { id: 'kb_halo', name: 'Halo autour de la tête', group: 'poussee', joints: ['epaule'], loaded: true },
+  { id: 'kb_triceps', name: 'Extension triceps, kettlebell', group: 'poussee', joints: ['epaule', 'coude_poignet'], loaded: true },
+  { id: 'kb_pullover', name: 'Pull-over au sol, kettlebell', group: 'tirage', joints: ['epaule'], loaded: true },
+  { id: 'kb_curl', name: 'Curl à deux mains, kettlebell', group: 'tirage', joints: ['coude_poignet'], loaded: true },
+  { id: 'kb_valise', name: 'Marche valise, une kettlebell', group: 'tronc', joints: [], loaded: true, timed: true, side: true },
 ];
 
 
@@ -105,6 +114,7 @@ const EQUIP_OF = {
   developpe_halteres: ['halteres'], landmine_press: ['salle'], tractions: ['salle'], rowing_barre: ['salle'], rowing_haltere: ['halteres', 'salle'],
   tirage_vertical: ['salle'], face_pull: ['elastique', 'salle'], pallof: ['elastique', 'salle'], russian_twist: ['pdc'], dips: ['salle'],
   kettlebell_swing: ['halteres', 'salle'], rowing_elastique: ['elastique'],
+  ...Object.fromEntries(['kb_rowing', 'kb_press_sol', 'kb_press', 'kb_halo', 'kb_triceps', 'kb_pullover', 'kb_curl', 'kb_valise'].map((id) => [id, ['halteres', 'salle']])),
 };
 for (const e of EXERCISES) e.equip = EQUIP_OF[e.id] || ['pdc'];
 

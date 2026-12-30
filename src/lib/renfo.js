@@ -97,7 +97,7 @@ export const FOCUS = {
     ],
   },
   haut: {
-    label: 'Haut du corps et gainage', short: 'Haut', why: 'Bras et dos tiennent la posture en fin de course et dans les contacts.',
+    label: 'Haut du corps et gainage', short: 'Haut', isUpper: true, why: 'Bras et dos tiennent la posture en fin de course et dans les contacts.',
     slots: [
       ['tractions', 'rowing_haltere', 'rowing_elastique', 'rowing_inverse'],
       ['developpe_halteres', 'developpe_couche', 'pompes', 'pompes_genoux'],
@@ -105,6 +105,43 @@ export const FOCUS = {
       ['developpe_militaire', 'pompes_genoux'],
       ['gainage', 'dead_bug'],
       ['russian_twist', 'bird_dog'],
+    ],
+  },
+  // Kettlebell : needs = matériel supposé présent quand on choisit la séance, même s'il n'est pas coché.
+  kb_complet: {
+    label: 'Kettlebell haut du corps', short: 'Kettlebell complet', isUpper: true, needs: 'halteres',
+    why: 'Dos, pecs, épaules et gainage avec une seule kettlebell. Trop légère ? Ralentis la descente ou ajoute des répétitions. Trop lourde pour un bras ? Prends-la à deux mains.',
+    slots: [
+      ['kb_rowing'],
+      ['kb_press_sol', 'pompes', 'pompes_genoux'],
+      ['kb_press', 'kb_halo'],
+      ['kb_valise'],
+      ['kb_pullover', 'kb_curl'],
+      ['kb_curl', 'kb_triceps'],
+    ],
+  },
+  kb_pousser: {
+    label: 'Kettlebell : pecs, épaules, triceps', short: 'Kettlebell pousser', isUpper: true, needs: 'halteres',
+    why: 'Tout ce qui pousse. À alterner avec « Kettlebell tirer », avec au moins un jour entre les deux.',
+    slots: [
+      ['kb_press_sol', 'pompes', 'pompes_genoux'],
+      ['kb_press', 'pompes_genoux'],
+      ['kb_halo', 'dead_bug'],
+      ['kb_triceps', 'pompes_genoux'],
+      ['pompes', 'pompes_genoux'],
+      ['kb_valise', 'gainage'],
+    ],
+  },
+  kb_tirer: {
+    label: 'Kettlebell : dos et biceps', short: 'Kettlebell tirer', isUpper: true, needs: 'halteres',
+    why: 'Dos et bras, pour rester droit quand la fatigue arrive en fin de course.',
+    slots: [
+      ['kb_rowing', 'superman'],
+      ['kb_pullover', 'superman'],
+      ['kb_curl'],
+      ['kb_valise', 'gainage'],
+      ['superman', 'bird_dog'],
+      ['russian_twist', 'dead_bug'],
     ],
   },
 };
@@ -137,7 +174,7 @@ function prescription(ex, level) {
  */
 export function buildRenfo({ focus = 'force', equip = [], pains = {}, level = 'intermediaire', minutes = 25, swaps = {}, injuries = {}, spots = {} }) {
   const f = FOCUS[focus] || FOCUS.force;
-  const have = equipSet(equip);
+  const have = equipSet(f.needs ? [...equip, f.needs] : equip);
   const followed = Object.entries(injuries || {}).filter(([id, stage]) => INJURIES[id]?.stages?.[stage]);
   pains = { ...Object.fromEntries(followed.filter(([, stage]) => stage === 'calme').map(([id]) => [INJURIES[id].zone, 'legere'])), ...Object.fromEntries(Object.entries(pains).filter(([, v]) => v)) };
   const hurt = painfulJoints(pains);
