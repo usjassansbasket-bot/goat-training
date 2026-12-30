@@ -42,6 +42,7 @@ export function shareData({ sessions = [], goals = [], profile = null, program =
     },
     pain_log: Object.fromEntries(Object.entries(prefs.pain_log || {}).filter(([d]) => d >= since)),
     hr: prefs.hr || null,
+    guard: prefs.guard || null,
     sessions: sessions.filter((s) => s.date >= from && s.source !== 'demo' && s.source !== 'strava' && !s.strava_id).map((s) => {
       const { points: _p, stream: _s, route_id: _r, ...rest } = s;
       return rest;
@@ -93,7 +94,7 @@ export function athleteView(row) {
   const isPending = Boolean(row.program_at) && d.applied !== row.program_at;
   return {
     id: row.id, name: row.name || 'Mon athlète', dataAt: row.data_at, isPending,
-    sessions: d.sessions || [], goals: d.goals || [], profile: d.profile || null, planning: d.planning || null, painLog: d.pain_log || {}, hr: d.hr || null,
+    sessions: d.sessions || [], goals: d.goals || [], profile: d.profile || null, planning: d.planning || null, painLog: d.pain_log || {}, guard: d.guard || {}, hr: d.hr || null,
     program: bare(isPending ? row.program : d.program),
   };
 }

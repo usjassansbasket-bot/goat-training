@@ -124,6 +124,117 @@ export const FIGURES = {
     avoid: 'Laisser retomber la pointe du pied entre deux pas.',
   },
 
+  // ----- Ciblés blessures du coureur -----
+  mollets_maintien: {
+    poses: [
+      { ...ST({ hipAt: [-3, -99], nAt: [-2, -17], fAt: [-5, -17], nFoot: 45, fFoot: 45 }), a: [60, 20], b: [55, 20] },
+      { ...ST({ hipAt: [-3, -98], nAt: [-2, -16], fAt: [-5, -16], nFoot: 47, fFoot: 47 }), a: [60, 20], b: [55, 20] },
+    ],
+    props: [{ k: 'wall', at: 'handN', dx: 4 }],
+    period: 3, m: ['mollets'], m2: ['pieds'],
+    how: ['Une main au mur, monte sur la pointe des deux pieds.', 'Tiens à mi-hauteur sans bouger, en respirant.', 'Quand c\'est facile : la même chose sur une jambe.'],
+    avoid: 'Serrer les dents : la douleur reste à 3 sur 10 au plus.',
+  },
+  mollets_flechis: {
+    poses: [
+      { ...ST({ t: 4, hipAt: [-14, -80], nAt: [-6, -6] }), fAt: undefined, f: [0, 95, -20], a: [60, 20], b: [55, 20] },
+      { ...ST({ t: 4, hipAt: [-10, -91], nAt: [-2, -17], nFoot: 45 }), fAt: undefined, f: [0, 95, -20], a: [60, 20], b: [55, 20] },
+    ],
+    props: [{ k: 'wall', at: 'handN', dx: 4 }],
+    period: 3, m: ['mollets'], m2: ['pieds', 'quadriceps'],
+    how: ['Sur une jambe, genou plié, une main au mur.', 'Monte le talon en 2 s sans tendre le genou.', 'Redescends en 3 s. Trop dur ? Fais-le sur deux jambes.'],
+    avoid: 'Tendre le genou en montant : c\'est lui, plié, qui fait travailler le muscle profond.',
+  },
+  mollets_serviette: {
+    poses: [
+      { ...ST({ hipAt: [-6, -92], nAt: [-6.4, -10], nFoot: 100 }), fAt: undefined, f: [5, 85, -20], a: [60, 20], b: [55, 20] },
+      { ...ST({ hipAt: [-3, -104], nAt: [-2, -22], nFoot: 52 }), fAt: undefined, f: [5, 85, -20], a: [60, 20], b: [55, 20] },
+    ],
+    props: [{ k: 'box', at: 'toeN', dx: -4, dy: 2, w: 22, align: 'left' }, { k: 'wall', at: 'handN', dx: 4 }],
+    period: 5, m: ['mollets', 'pieds'],
+    how: ['Une serviette roulée sous les orteils, une main au mur.', 'Monte en 3 s sur un pied, pause 2 s en haut.', 'Redescends en 3 s. Ajoute un sac à dos quand 12 passent bien.'],
+    avoid: 'Aller vite : c\'est la lenteur qui renforce la voûte du pied.',
+  },
+  pointes_mur: {
+    poses: [
+      ST({ t: -8, hipAt: [-22, -86], nAt: [8, -6], fAt: [4, -6], ...HANG }),
+      ST({ t: -8, hipAt: [-22, -86], nAt: [8, -6], fAt: [4, -6], nFoot: 128, fFoot: 128, ...HANG }),
+    ],
+    props: [{ k: 'wall', at: 'hip', dx: -24 }],
+    period: 2, m: ['tibial'], m2: ['pieds'],
+    how: ['Dos et fesses au mur, pieds un pas devant.', 'Lève les pointes vers toi, talons au sol.', 'Redescends lentement, sans claquer.'],
+    avoid: 'Plier les genoux ou décoller les fesses du mur.',
+  },
+  pied_court: {
+    poses: [
+      { ...ST({ hipAt: [0, -88], nAt: [14, -6], fAt: [-14, -6], ...HIPS }) },
+      { ...ST({ hipAt: [0, -89], nAt: [14, -8], fAt: [-14, -8], nFoot: 82, fFoot: 82, ...HIPS }) },
+    ],
+    period: 3, m: ['pieds'],
+    how: ['Pieds à plat, orteils détendus.', 'Rapproche l\'avant du pied du talon : la voûte se creuse. Tiens 5 s.', 'Relâche. Sur un pied quand c\'est facile.'],
+    avoid: 'Crisper ou griffer avec les orteils.',
+  },
+  abduction_allongee: {
+    view: 'front',
+    poses: [
+      { ...sideLine([-110, -10], 1, {}), aAt: [70, -6], b: [-60, 20], pole: { a: [0, 1] } },
+      { ...sideLine([-110, -10], 1, {}), fAt: [-94, -78], aAt: [70, -6], b: [-60, 20], pole: { a: [0, 1] } },
+    ],
+    period: 3, m: ['moyen_fessier'], m2: ['fessiers'],
+    how: ['Allongé sur le côté, corps bien aligné, jambes tendues.', 'Monte la jambe du dessus, talon légèrement vers l\'arrière.', 'Redescends en 3 s.'],
+    avoid: 'Basculer le bassin en arrière ou tourner la pointe vers le plafond.',
+  },
+  fessier_mur: {
+    view: 'front',
+    poses: [
+      { t: 0, hipAt: [-6, -88], nAt: [12, -8], fAt: [-14, -6], a: [10, 0], b: [-55, 60] },
+      { t: 0, hipAt: [-6, -88], nAt: [13, -8], fAt: [-14, -6], a: [10, 0], b: [-55, 60] },
+    ],
+    props: [{ k: 'wall', at: 'ankleN', dx: 14 }],
+    period: 3, m: ['moyen_fessier'], m2: ['fessiers'],
+    how: ['Debout, côté contre un mur, poids sur la jambe éloignée du mur.', 'Pousse l\'autre pied contre le mur sans bouger.', 'Commence à la moitié de ta force, monte doucement.'],
+    avoid: 'Pencher le buste vers le mur.',
+  },
+  bassin_marche: {
+    view: 'front',
+    poses: [
+      { t: 3, hipAt: [0, -118], nAt: [18, -22], fAt: [-9, -36], a: [20, 40], b: [-35, -110] },
+      { t: -4, hipAt: [0, -121], nAt: [14, -44], fAt: [-9, -36], a: [20, 40], b: [-35, -110] },
+    ],
+    props: [{ k: 'box', at: 'ankleF', dx: -8, dy: 6, w: 40 }],
+    period: 3, m: ['moyen_fessier'], m2: ['obliques'],
+    how: ['Un pied sur une marche, l\'autre dans le vide.', 'Laisse descendre doucement la hanche libre.', 'Remonte-la plus haut que l\'autre, genou d\'appui tendu.'],
+    avoid: 'Plier le genou d\'appui : seul le bassin bouge.',
+  },
+  descente_marche: {
+    poses: [
+      { t: 4, hipAt: [0, -120], nAt: [2, -38], nFoot: 90, fAt: [22, -48], fFoot: 95, ...HIPS },
+      { t: 18, hipAt: [-14, -98], nAt: [2, -38], nFoot: 90, fAt: [30, -12], fFoot: 110, ...HIPS },
+    ],
+    props: [{ k: 'box', at: 'ankleN', dy: 5, dx: -6, w: 46 }],
+    period: 3.6, m: ['quadriceps', 'fessiers'], m2: ['moyen_fessier'],
+    how: ['Debout sur une marche, une jambe dans le vide.', 'Plie en 3 s jusqu\'à effleurer le sol du talon.', 'Remonte sans prendre appui en bas.'],
+    avoid: 'Laisser le genou rentrer vers l\'intérieur : il suit le deuxième orteil.',
+  },
+  pont_long: {
+    poses: [
+      { ...UP, t: -92, hipAt: [-60, -12], nAt: [14, -6], fAt: [12, -6], nFoot: 150, fFoot: 150, aAt: [-48, -5], bAt: [-46, -5] },
+      { ...UP, t: -114, hipAt: [-60, -30], nAt: [14, -6], fAt: [12, -6], nFoot: 150, fFoot: 150, aAt: [-48, -5], bAt: [-46, -5] },
+    ],
+    period: 4, m: ['ischios'], m2: ['fessiers'],
+    how: ['Sur le dos, talons loin des fesses, genoux à peine pliés.', 'Monte le bassin en appuyant dans les talons.', 'Tiens. Plus dur : sur une seule jambe.'],
+    avoid: 'Creuser le bas du dos.',
+  },
+  deadlift_une_jambe: {
+    poses: [
+      { ...ST({ hipAt: [0, -88], nAt: [2, -6] }), fAt: undefined, f: [0, 20, 0], ...HANG },
+      { ...ST({ t: 72, hipAt: [-12, -84], nAt: [2, -6] }), fAt: undefined, f: [-68, 6, 0], ...HANG },
+    ],
+    period: 3.6, m: ['ischios', 'fessiers'], m2: ['pieds', 'lombaires'],
+    how: ['Sur une jambe, genou souple.', 'Bascule le buste et tends l\'autre jambe derrière, dos plat.', 'Remonte en serrant la fesse. Un doigt au mur si besoin.'],
+    avoid: 'Ouvrir le bassin sur le côté ou arrondir le dos.',
+  },
+
   // ----- Hanches et fessiers -----
   pont_une_jambe: {
     poses: [

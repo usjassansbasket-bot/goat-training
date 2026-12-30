@@ -59,9 +59,9 @@ function Rows({ rows }) {
 // ---------- Bilan ----------
 
 function Overview({ a, t }) {
-  const f = formRatio(a.sessions, t);
   const est = useMemo(() => estimateLevel(a.sessions, t, a.profile), [a, t]);
-  const guard = useMemo(() => injuryGuard(a.sessions, t, { painLog: a.painLog }), [a, t]);
+  const guard = useMemo(() => injuryGuard(a.sessions, t, { painLog: a.painLog, program: a.program, profile: a.profile, planning: a.planning, settings: a.guard }), [a, t]);
+  const f = formRatio(a.sessions, t, guard.target);
   const pains = painTrends(a.painLog, t);
   const [sel, setSel] = useState(null);
   // Kilomètres de course par semaine : mêmes barres que la charge, avec des km.
@@ -93,9 +93,9 @@ function Overview({ a, t }) {
         ) : <Text color="secondary">Il faut 2 ou 3 sorties avec la distance.</Text>}
       </Tile>
       <Tile icon={HeartPulse} title="Forme" value={f.ratio == null ? null : `${Math.round(f.ratio * 100)} %`} note={f.label}>
-        <Text color="secondary">{f.ratio == null ? 'Il faut quelques semaines de séances pour voir la tendance.' : `Charge des 7 derniers jours par rapport à son habitude (100 % = comme d'habitude).`}</Text>
+        <Text color="secondary">{f.ratio == null ? 'Il faut quelques semaines de séances pour voir la tendance.' : `Charge des 7 derniers jours comparée à ${guard.target.source === 'plan' ? 'son plan' : 'sa semaine normale'} (100 % = pile dedans).`}</Text>
       </Tile>
-      <Tile icon={ShieldCheck} title="Garde-fou blessure" value={guard.checks.length ? `${guard.score} %` : null} note={guard.checks.length ? { ok: 'Au vert', orange: 'À surveiller', rouge: 'À alléger' }[guard.level] : 'Pas encore assez de séances'}>
+      <Tile icon={ShieldCheck} title="Garde-fou blessure" value={guard.checks.length ? `${guard.score}/100` : null} note={guard.checks.length ? { ok: 'Au vert', orange: 'À surveiller', rouge: 'À alléger' }[guard.level] : 'Pas encore assez de séances'}>
         {guard.checks.length ? <GuardList guard={guard} /> : <Text color="secondary">Il faut quelques semaines de séances.</Text>}
       </Tile>
       <Tile icon={Activity} title="Douleurs" note={pains.length ? pains.map((p) => p.label).join(', ') : 'Rien de signalé'}>

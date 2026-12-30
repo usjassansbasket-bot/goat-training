@@ -25,7 +25,7 @@ export function BodyMap({ value = {}, onChange }) {
         {ZONES.map(([k, x, y], i) => (
           <g key={i} role="button" tabIndex={0} aria-label={`${PAIN_AREAS[k]} : ${value[k] === 'forte' ? 'douleur forte' : value[k] === 'legere' ? 'gêne' : 'rien'}`}
             onClick={() => toggle(k)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(k); } }} style={{ cursor: 'pointer' }}>
-            <circle cx={x} cy={y} r="20" fill="transparent" />
+            <circle cx={x} cy={y} r="16" fill="transparent" />
             <circle cx={x} cy={y} r={value[k] ? 12 : 8} fill={COLORS[value[k]] || 'currentColor'} opacity={value[k] ? 0.95 : 0.3} data-anim="" style={{ transition: 'r .2s, fill .2s' }} />
             {value[k] === 'forte' && <circle cx={x} cy={y} r="15" fill="none" stroke={COLORS.forte} strokeWidth="2" opacity=".6" />}
           </g>

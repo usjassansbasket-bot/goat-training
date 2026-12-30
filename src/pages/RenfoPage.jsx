@@ -10,7 +10,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { Dumbbell, CalendarDays, Package, Plus, RefreshCw, StretchHorizontal, Check, Sun, Moon, Flame, Wind, ListChecks, SlidersHorizontal, HeartPulse } from 'lucide-react';
+import { Dumbbell, CalendarDays, Package, Plus, RefreshCw, StretchHorizontal, Check, Sun, Moon, Flame, Wind, ListChecks, SlidersHorizontal, HeartPulse, ShieldPlus } from 'lucide-react';
 import { StoryButton } from '../ui/Stories.jsx';
 import { Tile, TileGroup } from '../ui/Tile.jsx';
 import { Chips } from '../ui/Chips.jsx';
@@ -24,8 +24,10 @@ import { ExerciseSheet } from '../ui/ExerciseSheet.jsx';
 import { FIGURES } from '../lib/figures.js';
 import { showToast } from '../ui/Toast.jsx';
 import { kindColor } from '../ui/Hybrid.jsx';
-import { GROUPS, repsLabel, isTimed } from '../lib/exercises.js';
+import { GROUPS, repsLabel, sideLabel, isTimed } from '../lib/exercises.js';
 import { EQUIP, FOCUS, buildRenfo, planRenfoWeek, ROUTINES, routineSeconds, focusRotation } from '../lib/renfo.js';
+import { INJURIES, STAGES, injuriesFor } from '../lib/injuries.js';
+import { InjuriesPart } from '../ui/Injuries.jsx';
 import { weekDays } from '../lib/hybrid.js';
 import { addWorkout } from '../lib/program.js';
 import { emptySession } from '../lib/sessions.js';
@@ -44,7 +46,7 @@ function ExerciseRow({ x, onSwap, onOpen }) {
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div><Text weight="semibold">{x.name}</Text></div>
-          <div><Text size="sm" color="secondary">{`${x.sets.length} × ${repsLabel(x.exercise_id, x.sets[0].reps)}${isTimed(x.exercise_id) ? '' : ' répétitions'} · ${GROUPS[x.group]}`}</Text></div>
+          <div><Text size="sm" color="secondary">{`${x.sets.length} × ${repsLabel(x.exercise_id, x.sets[0].reps)}${isTimed(x.exercise_id) ? '' : ' répétitions'}${sideLabel(x.exercise_id) ? ` ${sideLabel(x.exercise_id)}` : ''} · ${GROUPS[x.group]}`}</Text></div>
         </div>
       </button>
       {x.alternatives > 1 && <Button label={`Changer ${x.name}`} isIconOnly variant="ghost" size="sm" icon={<Icon icon={RefreshCw} />} tooltip="Un autre exercice" onClick={onSwap} />}
@@ -64,6 +66,7 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
   const [minutesPick, setMinutesPick] = useState(null);
   const [swaps, setSwaps] = useState({});
   const [sheet, setSheet] = useState(null);
+  const [injury, setInjury] = useState(null);
 
   const settings = { equip: [], perWeek: 2, ...(prefs.renfo || {}) };
   const setSettings = (patch) => setPrefs?.({ renfo: { ...settings, ...patch } });
@@ -77,7 +80,9 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
   const current = plan.find((p) => p.date === sel) || plan.find((p) => p.date >= t && !p.done) || null;
   const focus = focusPick || current?.focus || focusRotation(sports)[0];
   const minutes = minutesPick || current?.minutes || 25;
-  const seance = buildRenfo({ focus, equip: settings.equip, pains, level, minutes, swaps });
+  const injuries = settings.injuries || {};
+  const seance = buildRenfo({ focus, equip: settings.equip, pains, level, minutes, swaps, injuries });
+  const openInjury = (id) => { setInjury(id); setPart('blessures'); window.scrollTo({ top: 0 }); };
 
   const choose = (p) => { setSel(p.date); setFocusPick(null); setMinutesPick(null); setSwaps({}); };
   const swap = (slot) => setSwaps((s) => ({ ...s, [slot]: (s[slot] || 0) + 1 }));
@@ -86,8 +91,9 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
     showToast({ text: `Renfo ajouté le ${formatDay(p.date)}` });
   };
   const startLive = () => setLive({ name: seance.name, exercises: seance.exercises });
-  const logNoTimer = () => setLogging({ ...emptySession('muscu', t), note: seance.name, duration_min: minutes,
-    exercises: seance.exercises.map((x) => ({ exercise_id: x.exercise_id, name: x.name, sets: x.sets })) });
+  const logSession = (s) => setLogging({ ...emptySession('muscu', t), note: s.name, duration_min: s.minutes,
+    exercises: s.exercises.map((x) => ({ exercise_id: x.exercise_id, name: x.name, sets: x.sets })) });
+  const logNoTimer = () => logSession({ ...seance, minutes });
 
   const todayMain = days.find((d) => d.date === t)?.items.find((x) => x.kind !== 'muscu' && x.state !== 'faite');
   const sorted = [...templates].sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
@@ -95,8 +101,9 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
   return (
     <VStack gap={4}>
       <Heading level={1}>Renfo</Heading>
-      <SegmentedControl value={part} onChange={setPart} layout="fill">
-        <SegmentedControlItem value="renfo" label="Renforcement" />
+      <SegmentedControl value={part} onChange={(v) => { setPart(v); setInjury(null); }} layout="fill">
+        <SegmentedControlItem value="renfo" label="Séance" />
+        <SegmentedControlItem value="blessures" label="Blessures" />
         <SegmentedControlItem value="mobilite" label="Mobilité" />
       </SegmentedControl>
 
@@ -119,6 +126,7 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
           </VStack>
 
           <TileGroup>
+            <Tile icon={ShieldPlus} title="Mes blessures" note={Object.keys(injuries).length ? Object.entries(injuries).filter(([id]) => INJURIES[id]).map(([id, st]) => `${INJURIES[id].name} (${STAGES[st]?.label})`).join(', ') : 'Périostite, essuie-glace, genou… : un renfo pour chacune'} onOpen={() => { setPart('blessures'); setInjury(null); }} />
             <Tile icon={Dumbbell} title="Les exercices" note={seance.exercises.map((x) => x.name).join(', ')}>
               <VStack gap={0}>{seance.exercises.map((x) => <ExerciseRow key={`${x.slot}-${x.exercise_id}`} x={x} onSwap={() => swap(x.slot)} onOpen={() => setSheet({ id: x.exercise_id, name: x.name })} />)}</VStack>
             </Tile>
@@ -130,6 +138,12 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
             </Tile>
             <Tile icon={HeartPulse} title="Une douleur ?" note={Object.keys(pains).length ? `${Object.keys(pains).length} zone${Object.keys(pains).length > 1 ? 's' : ''} aujourd'hui, séance adaptée` : 'Touche la zone, la séance s\'adapte'}>
               <BodyMap value={pains} onChange={setPains} />
+              {injuriesFor(pains).length > 0 && (
+                <VStack gap={2}>
+                  <Text weight="semibold">Ça ressemble à quoi ?</Text>
+                  <HStack gap={2} wrap="wrap">{injuriesFor(pains).map((x) => <Button key={x.id} label={x.name} size="sm" variant="secondary" onClick={() => openInjury(x.id)} />)}</HStack>
+                </VStack>
+              )}
             </Tile>
           </TileGroup>
 
@@ -182,6 +196,12 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
           </Tile>
           </TileGroup>
         </>
+      )}
+
+      {part === 'blessures' && (
+        <InjuriesPart injuries={injuries} setInjuries={(v) => setSettings({ injuries: v })} equip={settings.equip} open={injury} setOpen={setInjury}
+          onStart={(s) => setLive({ name: s.name, exercises: s.exercises })} onLog={logSession}
+          renderExercise={(x) => <ExerciseRow key={`${x.slot}-${x.exercise_id}`} x={x} onOpen={() => setSheet({ id: x.exercise_id, name: x.name })} />} />
       )}
 
       {part === 'mobilite' && (

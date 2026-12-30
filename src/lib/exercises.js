@@ -13,6 +13,9 @@ export const PAIN_AREAS = {
   genou: 'Genou',
   cheville: 'Cheville',
   hanche: 'Hanche',
+  cuisse: 'Cuisse',
+  jambe: 'Tibia / mollet',
+  pied: 'Pied',
   bas_du_dos: 'Bas du dos',
   epaule: 'Épaule',
   coude_poignet: 'Coude / poignet',
@@ -20,30 +23,30 @@ export const PAIN_AREAS = {
 
 export const EXERCISES = [
   // Pieds et chevilles
-  { id: 'mollets_excentriques', name: 'Mollets excentriques sur marche', group: 'pieds', joints: ['cheville'], loaded: false },
-  { id: 'pointes_une_jambe', name: 'Montées sur pointe, une jambe', group: 'pieds', joints: ['cheville'], loaded: false },
-  { id: 'equilibre', name: 'Équilibre sur une jambe', group: 'pieds', joints: [], loaded: false, timed: true },
-  { id: 'sautillements', name: 'Sautillements pieds joints', group: 'pieds', joints: ['cheville', 'genou'], loaded: false },
+  { id: 'mollets_excentriques', name: 'Mollets excentriques sur marche', group: 'pieds', joints: ['cheville', 'jambe'], loaded: false },
+  { id: 'pointes_une_jambe', name: 'Montées sur pointe, une jambe', group: 'pieds', joints: ['cheville', 'jambe'], loaded: false, side: true },
+  { id: 'equilibre', name: 'Équilibre sur une jambe', group: 'pieds', joints: [], loaded: false, timed: true, side: true },
+  { id: 'sautillements', name: 'Sautillements pieds joints', group: 'pieds', joints: ['cheville', 'genou', 'jambe', 'pied'], loaded: false },
   { id: 'marche_talons', name: 'Marche sur les talons', group: 'pieds', joints: [], loaded: false, timed: true },
   // Hanches et fessiers
-  { id: 'pont_une_jambe', name: 'Pont fessier une jambe', group: 'hanches', joints: [], loaded: false },
-  { id: 'clamshell', name: 'Coquillage (clamshell)', group: 'hanches', joints: [], loaded: false },
+  { id: 'pont_une_jambe', name: 'Pont fessier une jambe', group: 'hanches', joints: [], loaded: false, side: true },
+  { id: 'clamshell', name: 'Coquillage (clamshell)', group: 'hanches', joints: [], loaded: false, side: true },
   { id: 'marche_laterale', name: 'Marche latérale avec élastique', group: 'hanches', joints: [], loaded: false },
   // Jambes
   { id: 'squat_pdc', name: 'Squat poids du corps', group: 'jambes', joints: ['genou', 'hanche'], loaded: false },
-  { id: 'fentes_arriere', name: 'Fentes arrière', group: 'jambes', joints: ['genou', 'hanche'], loaded: false },
+  { id: 'fentes_arriere', name: 'Fentes arrière', group: 'jambes', joints: ['genou', 'hanche'], loaded: false, side: true },
   { id: 'squat', name: 'Squat barre', group: 'jambes', joints: ['genou', 'hanche', 'bas_du_dos'], loaded: true },
   { id: 'goblet_squat', name: 'Goblet squat', group: 'jambes', joints: ['genou', 'hanche'], loaded: true },
   { id: 'fentes', name: 'Fentes marchées', group: 'jambes', joints: ['genou', 'hanche', 'cheville'], loaded: true },
-  { id: 'split_squat', name: 'Split squat bulgare', group: 'jambes', joints: ['genou', 'hanche'], loaded: true },
-  { id: 'souleve_roumain', name: 'Soulevé de terre roumain', group: 'jambes', joints: ['hanche', 'bas_du_dos'], loaded: true },
+  { id: 'split_squat', name: 'Split squat bulgare', group: 'jambes', joints: ['genou', 'hanche'], loaded: true, side: true },
+  { id: 'souleve_roumain', name: 'Soulevé de terre roumain', group: 'jambes', joints: ['hanche', 'bas_du_dos', 'cuisse'], loaded: true },
   { id: 'hip_thrust', name: 'Hip thrust', group: 'jambes', joints: ['hanche'], loaded: true },
   { id: 'pont_fessier', name: 'Pont fessier', group: 'hanches', joints: [], loaded: false },
-  { id: 'leg_curl', name: 'Leg curl', group: 'jambes', joints: ['genou'], loaded: true },
-  { id: 'mollets', name: 'Mollets debout', group: 'jambes', joints: ['cheville'], loaded: true },
-  { id: 'step_up', name: 'Montées sur banc', group: 'jambes', joints: ['genou', 'cheville'], loaded: true },
+  { id: 'leg_curl', name: 'Leg curl', group: 'jambes', joints: ['genou', 'cuisse'], loaded: true },
+  { id: 'mollets', name: 'Mollets debout', group: 'jambes', joints: ['cheville', 'jambe'], loaded: true },
+  { id: 'step_up', name: 'Montées sur banc', group: 'jambes', joints: ['genou', 'cheville'], loaded: true, side: true },
   { id: 'chaise', name: 'Chaise isométrique', group: 'jambes', joints: ['genou'], loaded: false, timed: true },
-  { id: 'abduction', name: 'Abduction hanche élastique', group: 'hanches', joints: [], loaded: false },
+  { id: 'abduction', name: 'Abduction hanche élastique', group: 'hanches', joints: [], loaded: false, side: true },
   // Poussée
   { id: 'developpe_couche', name: 'Développé couché', group: 'poussee', joints: ['epaule', 'coude_poignet'], loaded: true },
   { id: 'pompes', name: 'Pompes', group: 'poussee', joints: ['epaule', 'coude_poignet'], loaded: false },
@@ -60,20 +63,32 @@ export const EXERCISES = [
   { id: 'rowing_inverse', name: 'Rowing inversé', group: 'tirage', joints: ['coude_poignet'], loaded: false },
   // Tronc
   { id: 'gainage', name: 'Gainage planche', group: 'tronc', joints: [], loaded: false, timed: true },
-  { id: 'gainage_lateral', name: 'Gainage latéral', group: 'tronc', joints: ['epaule'], loaded: false, timed: true },
+  { id: 'gainage_lateral', name: 'Gainage latéral', group: 'tronc', joints: ['epaule'], loaded: false, timed: true, side: true },
   { id: 'dead_bug', name: 'Dead bug', group: 'tronc', joints: [], loaded: false },
   { id: 'bird_dog', name: 'Bird dog', group: 'tronc', joints: [], loaded: false },
   { id: 'superman', name: 'Superman (lombaires)', group: 'tronc', joints: ['bas_du_dos'], loaded: false },
   { id: 'pallof', name: 'Pallof press', group: 'tronc', joints: [], loaded: true },
   { id: 'russian_twist', name: 'Russian twist', group: 'tronc', joints: ['bas_du_dos'], loaded: true },
   // Explosivité (sauts) : utile en course et au basket
-  { id: 'squat_saute', name: 'Squat sauté', group: 'jambes', joints: ['genou', 'cheville'], loaded: false },
-  { id: 'sauts_lateraux', name: 'Sauts latéraux une jambe', group: 'pieds', joints: ['cheville', 'genou'], loaded: false },
+  { id: 'squat_saute', name: 'Squat sauté', group: 'jambes', joints: ['genou', 'cheville', 'jambe', 'pied'], loaded: false },
+  { id: 'sauts_lateraux', name: 'Sauts latéraux une jambe', group: 'pieds', joints: ['cheville', 'genou', 'jambe', 'pied'], loaded: false, side: true },
   { id: 'fentes_sautees', name: 'Fentes sautées', group: 'jambes', joints: ['genou', 'hanche'], loaded: false },
-  { id: 'kettlebell_swing', name: 'Kettlebell swing', group: 'jambes', joints: ['bas_du_dos', 'hanche'], loaded: true },
+  { id: 'kettlebell_swing', name: 'Kettlebell swing', group: 'jambes', joints: ['bas_du_dos', 'hanche', 'cuisse'], loaded: true },
   // Ischios et adducteurs
-  { id: 'nordic', name: 'Nordic hamstring (ischios)', group: 'jambes', joints: ['genou'], loaded: false },
-  { id: 'copenhague', name: 'Planche de Copenhague (adducteurs)', group: 'hanches', joints: ['hanche'], loaded: false, timed: true },
+  { id: 'nordic', name: 'Nordic hamstring (ischios)', group: 'jambes', joints: ['genou', 'cuisse'], loaded: false },
+  { id: 'copenhague', name: 'Planche de Copenhague (adducteurs)', group: 'hanches', joints: ['hanche'], loaded: false, timed: true, side: true },
+  // Ciblés blessures du coureur (voir injuries.js)
+  { id: 'mollets_maintien', name: 'Maintien sur la pointe des pieds', group: 'pieds', joints: [], loaded: false, timed: true },
+  { id: 'mollets_flechis', name: 'Mollets genou fléchi (soléaire)', group: 'pieds', joints: ['cheville', 'jambe'], loaded: false, side: true },
+  { id: 'mollets_serviette', name: 'Mollets, serviette sous les orteils', group: 'pieds', joints: ['cheville', 'jambe'], loaded: false, side: true },
+  { id: 'pointes_mur', name: 'Relevés de pointes, dos au mur', group: 'pieds', joints: [], loaded: false },
+  { id: 'pied_court', name: 'Pied court (voûte plantaire)', group: 'pieds', joints: [], loaded: false },
+  { id: 'abduction_allongee', name: 'Levée de jambe sur le côté', group: 'hanches', joints: [], loaded: false, side: true },
+  { id: 'fessier_mur', name: 'Poussée de jambe contre un mur', group: 'hanches', joints: [], loaded: false, timed: true, side: true },
+  { id: 'bassin_marche', name: 'Bassin monté-descendu sur une marche', group: 'hanches', joints: [], loaded: false, side: true },
+  { id: 'descente_marche', name: 'Descente lente d\'une marche', group: 'jambes', joints: ['genou'], loaded: false, side: true },
+  { id: 'pont_long', name: 'Pont talons éloignés (ischios)', group: 'jambes', joints: [], loaded: false, timed: true },
+  { id: 'deadlift_une_jambe', name: 'Bascule avant sur une jambe', group: 'jambes', joints: ['hanche', 'cuisse'], loaded: false, side: true },
   // Élastiques
   { id: 'rowing_elastique', name: 'Rowing élastique', group: 'tirage', joints: [], loaded: false },
   { id: 'pompes_genoux', name: 'Pompes sur les genoux', group: 'poussee', joints: ['coude_poignet'], loaded: false },
@@ -140,4 +155,6 @@ export const STARTER_TEMPLATES = [
 export const LEGACY_STARTERS = { haut: 'Haut du corps', bas: 'Bas du corps', coureur: 'Full body coureur' };
 
 export const isTimed = (id) => Boolean(EXERCISE_BY_ID[id]?.timed);
+// À faire de chaque côté : répétitions doublées, ou un côté par série pour les exercices tenus.
+export const sideLabel = (id) => (!EXERCISE_BY_ID[id]?.side ? '' : isTimed(id) ? 'change de côté à chaque série' : 'par côté');
 export const repsLabel = (id, reps) => (isTimed(id) ? `${reps} s` : `${reps}`);

@@ -37,9 +37,9 @@ const PAGE = 8;
 const km = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 const ZONE_COLOR = { allegee: 'var(--color-data-categorical-blue)', equilibree: 'var(--color-data-categorical-green)', hausse: 'var(--color-data-categorical-orange)', inconnue: 'var(--color-text-secondary)' };
 const ZONE_TEXT = {
-  allegee: 'Tu en fais moins que d\'habitude : parfait pour récupérer, ou c\'est le moment de relancer.',
-  equilibree: 'Charge proche de ton habitude : tu peux enchaîner sereinement.',
-  hausse: 'Forte hausse par rapport à ton habitude : garde un jour facile pour éviter la blessure.',
+  allegee: 'Tu en fais moins que prévu : parfait pour récupérer, ou c\'est le moment de relancer.',
+  equilibree: 'Pile dans ce qui est prévu pour toi : tu peux enchaîner sereinement.',
+  hausse: 'Au-dessus de ce qui est prévu pour toi : garde un jour facile pour éviter la blessure.',
   inconnue: 'Note quelques semaines de séances pour voir ta tendance.',
 };
 
@@ -71,17 +71,17 @@ function History({ sessions, sports, onOpen }) {
   );
 }
 
-export function ProgressPage({ sessions, goals, features, profile, sports, section: initialSection, program, gear, saveGear, wallImage, saveProfile, saveProgram, prefs = {} }) {
+export function ProgressPage({ sessions, goals, features, profile, sports, section: initialSection, program, gear, saveGear, wallImage, saveProfile, saveProgram, prefs = {}, setPrefs, planning }) {
   const t = todayFn();
   const tabs = ['resume', features.objectifs && 'objectifs', 'trophees', 'seances'].filter(Boolean);
   const [section, setSection] = useState(initialSection === 'charge' ? 'seances' : tabs.includes(initialSection) ? initialSection : tabs[0]);
   const [edit, setEdit] = useState(null);
-  const f = formRatio(sessions, t);
   const race = features.objectifs ? upcomingGoals(goals, t)[0] : null;
   const vdot = profile?.paces?.vdot;
   const [bib, setBib] = useState(false);
   const [fuel, setFuel] = useState(false);
-  const guard = injuryGuard(sessions, t, { painLog: prefs.pain_log });
+  const guard = injuryGuard(sessions, t, { painLog: prefs.pain_log, program, profile, planning, settings: prefs.guard });
+  const f = formRatio(sessions, t, guard.target);
   const [allMedals, setAllMedals] = useState(false);
   const [recap, setRecap] = useState(null);
   const [story, setStory] = useState(null);
@@ -124,7 +124,7 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
           </Tile>
         )}
         <LevelTile sessions={sessions} profile={profile} saveProfile={saveProfile} program={program} saveProgram={saveProgram} today={t} />
-        <GuardTile guard={guard} log={prefs.pain_log} today={t} />
+        <GuardTile guard={guard} log={prefs.pain_log} today={t} settings={prefs.guard} onSettings={(g) => setPrefs({ guard: g })} />
         <PainTrends log={prefs.pain_log} today={t} />
       </TileGroup>
       </>)}

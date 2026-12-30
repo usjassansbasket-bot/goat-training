@@ -65,16 +65,20 @@ export function loadForRace(sessions, today, raceDate) {
   }));
 }
 
-// Forme : charge des 7 derniers jours comparée à la moyenne hebdomadaire des 28 jours d'avant.
-// < 80 % : semaine allégée ; 80–130 % : équilibrée ; > 130 % : forte hausse (risque de surcharge).
-export function formRatio(sessions, today) {
+// Forme : charge des 7 derniers jours comparée à la référence (plan visé, sinon habitude : voir target.js).
+// < 80 % : semaine allégée ; 80–130 % : équilibrée ; > 130 % : forte hausse.
+const FORM_LABEL = {
+  plan: { allegee: 'En dessous du plan', equilibree: 'Dans ton plan', hausse: 'Au-dessus du plan' },
+  autre: { allegee: 'Semaine allégée', equilibree: 'Charge équilibrée', hausse: 'Forte hausse' },
+};
+export function formRatio(sessions, today, target = null) {
   const sum = (from, to) =>
     sessions.filter((s) => s.date >= from && s.date <= to).reduce((a, s) => a + sessionLoad(s), 0);
   const acute = sum(addDays(today, -6), today);
-  const chronic = sum(addDays(today, -34), addDays(today, -7)) / 4;
-  if (chronic <= 0) return { acute, chronic: 0, ratio: null, zone: 'inconnue', label: 'Pas assez de recul' };
-  const ratio = acute / chronic;
+  const ref = target ? target.load || 0 : sum(addDays(today, -34), addDays(today, -7)) / 4;
+  if (ref <= 0) return { acute, chronic: 0, ratio: null, zone: 'inconnue', label: 'Pas assez de recul', of: '' };
+  const ratio = acute / ref;
   const zone = ratio < 0.8 ? 'allegee' : ratio <= 1.3 ? 'equilibree' : 'hausse';
-  const label = { allegee: 'Semaine allégée', equilibree: 'Charge équilibrée', hausse: 'Forte hausse' }[zone];
-  return { acute, chronic: Math.round(chronic), ratio, zone, label };
+  const isPlan = target?.source === 'plan' || target?.source === 'plan_a_venir';
+  return { acute, chronic: Math.round(ref), ratio, zone, label: FORM_LABEL[isPlan ? 'plan' : 'autre'][zone], of: isPlan ? 'de ton plan' : 'de ta semaine normale' };
 }

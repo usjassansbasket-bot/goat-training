@@ -106,7 +106,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
     fetchWeather(place).then((w) => { if (!off) setPrefs({ weather: { ...w, date: t } }); }).catch(() => {});
     return () => { off = true; };
   }, [prefs.weather_place?.lat, t]); // eslint-disable-line react-hooks/exhaustive-deps
-  const guard = useMemo(() => injuryGuard(sessions, t, { painLog: prefs.pain_log }), [sessions, t, prefs.pain_log]);
+  const guard = useMemo(() => injuryGuard(sessions, t, { painLog: prefs.pain_log, program: features.programme ? program : null, profile, planning, settings: prefs.guard }), [sessions, t, prefs.pain_log, features.programme, program, profile, planning, prefs.guard]);
   const cycle = cyclePhase(prefs.cycle, t);
   const ctx = { checkin, pains, weather, yesterdayHard: hardYesterday(sessions, t, profile), guard: guard.level, cycle };
   const adapted = main ? adaptItem(main, ctx) : null;
@@ -130,7 +130,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
   // Séance de renfo construite selon le matériel, les douleurs du jour et le thème prévu.
   const startRenfo = (w, extra = null) => {
     const r = buildRenfo({ focus: FOCUS[w?.template] ? w.template : focusRotation(sports)[0], equip: prefs?.renfo?.equip, level: profile?.level,
-      pains: prefs?.pains?.date === todayFn() ? prefs.pains.zones : {}, minutes: w?.duration_min || 25 });
+      pains: prefs?.pains?.date === todayFn() ? prefs.pains.zones : {}, minutes: w?.duration_min || 25, injuries: prefs?.renfo?.injuries });
     setLive({ name: r.name, exercises: r.exercises, extra });
   };
   const doItem = (it) => {
@@ -175,11 +175,11 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
     });
   }
   if (features.forme) {
-    const f = formRatio(sessions, t);
+    const f = formRatio(sessions, t, guard.target);
     const pct = f.ratio == null ? null : Math.round(Math.min(1, f.ratio / 1.5) * 100);
     cards.push({
       key: 'forme', bg: GRAD.forme, kicker: 'Ta forme', big: f.ratio == null ? 'À découvrir' : f.label,
-      text: f.ratio == null ? 'Note quelques semaines de séances pour voir ta tendance.' : `Charge des 7 derniers jours : ${Math.round(f.ratio * 100)} % de ton habitude.`,
+      text: f.ratio == null ? 'Note quelques semaines de séances pour voir ta tendance.' : `Charge des 7 derniers jours : ${Math.round(f.ratio * 100)} % ${f.of}.`,
       art: <div style={{ color: "#fff", marginTop: 12 }}><Ring value={pct == null ? 0 : pct / 100} size={124} color="#fff" track="rgba(255,255,255,.25)" label={pct == null ? '—' : `${Math.round(f.ratio * 100)} %`} /></div>,
     });
   }
@@ -280,7 +280,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
             <StatusPill color={{ vert: '#2fbf71', orange: '#f2c14e', rouge: '#ff5d6e' }[level]} icon={RotateCcw}
               label={{ vert: 'Feu vert', orange: 'Feu orange', rouge: 'Feu rouge' }[level]} hint="Refaire le point du matin" onClick={() => setPrefs({ checkin: null })} />
           )}
-          <GuardBanner guard={guard} log={prefs.pain_log} today={t} />
+          <GuardBanner guard={guard} log={prefs.pain_log} today={t} settings={prefs.guard} onSettings={(g) => setPrefs({ guard: g })} />
         </HStack>
       )}
 

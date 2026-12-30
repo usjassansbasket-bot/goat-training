@@ -10,7 +10,7 @@ import { splits, haversine } from './track.js';
 
 export const LEVEL_ORDER = ['vert', 'orange', 'rouge'];
 const worst = (...ls) => ls.filter(Boolean).reduce((a, b) => (LEVEL_ORDER.indexOf(b) > LEVEL_ORDER.indexOf(a) ? b : a), 'vert');
-const LEGS = ['genou', 'cheville', 'hanche', 'bas_du_dos'];
+const LEGS = ['genou', 'cheville', 'hanche', 'cuisse', 'jambe', 'pied', 'bas_du_dos'];
 const round5 = (m) => Math.max(10, Math.round(m / 5) * 5);
 
 // Check-in du matin. sleep et legs : 2 = bien, 1 = moyen, 0 = mauvais (jambes : douleur).
@@ -90,7 +90,7 @@ export function adaptItem(item, ctx = {}) {
     const strong = Object.keys(ctx.pains || {}).filter((k) => ctx.pains[k]);
     if (strong.length) {
       out.notes.push(`Renfo adapté : on évite ${strong.map((k) => PAIN_AREAS[k].toLowerCase()).join(', ')}.`);
-      out.template = strong.some((k) => k === 'genou' || k === 'cheville') ? 'hanches' : strong.includes('hanche') ? 'pieds' : undefined;
+      out.template = strong.some((k) => ['genou', 'cheville', 'jambe', 'pied'].includes(k)) ? 'hanches' : strong.includes('hanche') ? 'pieds' : undefined;
       out.changed = Boolean(out.template);
     }
     if (level === 'rouge') Object.assign(out, { duration: Math.min(item.duration, 15), details: 'Version courte et douce : gainage et mobilité.', changed: true });

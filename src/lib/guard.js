@@ -1,53 +1,80 @@
 // Garde-fou blessure, suivi des douleurs dans le temps, cycle menstruel et « pourquoi cette séance ».
-import { addDays, diffDays, startOfWeek } from './dates.js';
+import { addDays, diffDays, startOfWeek, formatDuration } from './dates.js';
 import { formRatio } from './load.js';
+import { weekTarget, SOURCE_LABEL } from './target.js';
 import { PAIN_AREAS } from './exercises.js';
 import { PHASES, WORKOUT_TYPES } from './program.js';
 import { PHASE_TEXT } from './pause.js';
 
 export const GUARD_ORDER = ['ok', 'orange', 'rouge'];
 const worst = (list) => list.reduce((a, c) => (GUARD_ORDER.indexOf(c.level) > GUARD_ORDER.indexOf(a) ? c.level : a), 'ok');
-const sumKm = (sessions, from, to) => sessions.filter((s) => s.sport === 'course' && s.date >= from && s.date <= to).reduce((a, s) => a + (Number(s.distance_km) || 0), 0);
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
-const pct = (r) => `${r >= 1 ? '+' : ''}${Math.round((r - 1) * 100)} %`;
+const isPlan = (t) => t.source === 'plan' || t.source === 'plan_a_venir';
+
+// Ressenti donné par l'athlète : il vaut une semaine.
+export const FEELS = { bien: 'Je me sens bien', moyen: 'Normal', fatigue: 'Fatigue' };
+export const activeFeel = (feel, today) => (feel?.date && feel.date <= today && diffDays(feel.date, today) < 7 && FEELS[feel.v] ? feel.v : null);
 
 /**
  * Contrôles anti-blessure. Chaque contrôle : { id, level: 'ok' | 'orange' | 'rouge', title, text }.
- * Seuls les contrôles qui ont assez de données sont renvoyés.
+ * On compare au plan visé (ou à la semaine normale) : le risque monte quand on le dépasse, pas quand on le suit.
+ * settings : { base_km, feel: { v, date } } ; ctx : { program, profile, planning }.
  */
-export function injuryGuard(sessions, today, { painLog = {} } = {}) {
+export function injuryGuard(sessions, today, { painLog = {}, program = null, profile = null, planning = null, settings = {} } = {}) {
   const checks = [];
+  const from = addDays(today, -6);
+  const target = weekTarget({ sessions, today, program, profile, planning, baseKm: settings?.base_km });
+  const ref = SOURCE_LABEL[target.source];
+  const week = sessions.filter((s) => s.date >= from && s.date <= today);
+  const runs = week.filter((s) => s.sport === 'course');
+  const trends = painTrends(painLog, today).filter((p) => p.days14 >= 3);
+  const hurts = trends.length > 0 || Object.entries(painLog || {}).some(([d, z]) => d >= from && d <= today && Object.values(z).includes('forte'));
+  const feel = activeFeel(settings?.feel, today);
+  // « Je me sens bien » baisse d'un cran les alertes de charge, jamais celles de douleur.
+  const ease = (level, risk) => (feel !== 'bien' || hurts ? { level, risk } : level === 'rouge' ? { level: 'orange', risk: Math.min(risk, 0.6) } : { level: 'ok', risk: Math.min(risk, 0.4) });
 
-  // 1. Volume de course : 7 derniers jours contre la moyenne des 4 semaines d'avant.
-  const km7 = sumKm(sessions, addDays(today, -6), today);
-  const avg4 = sumKm(sessions, addDays(today, -34), addDays(today, -7)) / 4;
-  if (avg4 >= 5) {
-    const r = km7 / avg4;
-    const lv = r > 1.5 && km7 - avg4 > 5 ? 'rouge' : r > 1.25 && km7 - avg4 > 4 ? 'orange' : 'ok';
-    checks.push({ id: 'volume', level: lv, risk: clamp01((r - 0.9) / 0.7), title: 'Kilomètres de la semaine',
-      text: lv === 'ok' ? `${Math.round(km7)} km, ${pct(r)} par rapport à ton habitude : ${r < 0.8 ? 'semaine plus calme, parfait pour récupérer' : 'progression saine'}.`
-        : `${Math.round(km7)} km, ${pct(r)} par rapport à ton habitude (${Math.round(avg4)} km). Au-delà de +25 %, le risque de blessure grimpe : garde les prochains jours faciles.` });
-  } else if (km7 > 15) {
-    checks.push({ id: 'volume', level: 'orange', risk: 0.55, title: 'Reprise rapide', text: `${Math.round(km7)} km en 7 jours après une période calme : augmente par petites marches.` });
+  // 1. Temps de course : 7 derniers jours contre le plan ou la semaine normale.
+  const min7 = Math.round(runs.reduce((a, s) => a + (Number(s.duration_min) || 0), 0));
+  if (target.run >= 20) {
+    const r = min7 / target.run;
+    const over = min7 - target.run;
+    const lv = r > 1.5 && over > 45 ? 'rouge' : r > 1.25 && over > 25 ? 'orange' : 'ok';
+    const what = `${formatDuration(min7) || '0 min'} de course en 7 jours, pour ${formatDuration(Math.round(target.run))} ${isPlan(target) ? 'prévues par' : 'dans'} ${ref}`;
+    checks.push({ id: 'volume', ...ease(lv, clamp01((r - 0.9) / 0.7)), title: isPlan(target) ? 'Course par rapport au plan' : 'Course de la semaine',
+      text: lv === 'ok' ? `${what} : ${r < 0.8 ? 'il te reste de la marge' : 'tu es dans les clous'}.` : `${what} : tu dépasses de ${Math.round((r - 1) * 100)} %. Garde les prochains jours faciles.` });
+  } else if (week.length || target.isShort) {
+    if (min7 > 0) checks.push({ id: 'volume', level: 'ok', risk: 0.2, title: 'Je fais connaissance', text: 'Pas encore assez de recul pour juger ta charge. Règle ta semaine normale, ou suis un programme : la comparaison devient juste tout de suite.' });
   }
 
-  // 2. Charge globale (tous sports) : ratio 7 jours / 4 semaines.
-  const f = formRatio(sessions, today);
-  if (f.ratio != null) {
-    const lv = f.ratio > 1.5 ? 'rouge' : f.ratio > 1.3 ? 'orange' : 'ok';
-    checks.push({ id: 'charge', level: lv, risk: clamp01((f.ratio - 0.85) / 0.75), title: 'Charge tous sports',
-      text: lv === 'ok' ? `${Math.round(f.ratio * 100)} % de ton habitude : équilibré.` : `${Math.round(f.ratio * 100)} % de ton habitude : forte hausse, prévois un jour de repos ou très facile.` });
+  // 2. Charge globale, tous sports (durée × effort).
+  const f = formRatio(sessions, today, target);
+  if (f.ratio != null && week.length) {
+    const over = f.acute - target.load;
+    const lv = f.ratio > 1.6 && over > 250 ? 'rouge' : f.ratio > 1.3 && over > 120 ? 'orange' : 'ok';
+    checks.push({ id: 'charge', ...ease(lv, clamp01((f.ratio - 0.9) / 0.8)), title: 'Charge tous sports',
+      text: `${Math.round(f.ratio * 100)} % ${f.of} (durée × effort ressenti)${lv === 'ok' ? '.' : ' : prévois un jour de repos ou très facile.'}` });
   }
 
-  // 3. Deux jours durs d'affilée (effort 8 ou plus, ou match).
-  const hard = new Set(sessions.filter((s) => s.date >= addDays(today, -6) && s.date <= today && (Number(s.effort) >= 8 || s.subtype === 'match')).map((s) => s.date));
+  // 3. Sortie la plus longue contre la plus longue des 30 jours d'avant (étude sur 5 205 coureurs, BJSM 2025).
+  const jump = longRunJump(sessions, runs, target);
+  if (jump) {
+    const { r, isPlanned } = jump;
+    const lv = r <= 1.1 || jump.over < 10 || isPlanned ? 'ok' : r > 2 && jump.over > 30 ? 'rouge' : 'orange';
+    checks.push({ id: 'longue', level: lv, risk: lv === 'ok' ? clamp01(r > 1.1 ? 0.3 : (r - 0.7) / 2) : clamp01(0.45 + (r - 1.1) / 2.5), title: 'Sortie la plus longue',
+      text: r <= 1.1 || jump.over < 10 ? `${jump.min} min, dans la continuité de tes sorties (${jump.before} min au plus sur 30 jours).`
+        : isPlanned ? `${jump.min} min contre ${jump.before} avant : c'est un cap, mais il est prévu par ton plan. Récupère bien.`
+          : `${jump.min} min contre ${jump.before} au plus sur les 30 jours d'avant. C'est ce saut sur une seule sortie qui est le plus lié aux blessures : reste sous +10 %.` });
+  }
+
+  // 4. Deux jours durs d'affilée (effort 8 ou plus, ou match).
+  const hard = new Set(week.filter((s) => Number(s.effort) >= 8 || s.subtype === 'match').map((s) => s.date));
   const back2back = [...hard].some((d) => hard.has(addDays(d, 1)));
-  if (sessions.some((s) => s.date >= addDays(today, -6))) {
+  if (week.length) {
     checks.push({ id: 'enchainement', level: back2back ? 'orange' : 'ok', risk: back2back ? 0.55 : 0.1, title: 'Séances dures',
       text: back2back ? 'Deux jours durs d\'affilée cette semaine : laisse au moins 48 h entre deux grosses séances.' : 'Tes séances dures sont bien espacées.' });
   }
 
-  // 4. Jours sans repos.
+  // 5. Jours sans repos.
   const active = new Set(sessions.map((s) => s.date));
   let streak = 0;
   for (let d = today; active.has(d) && streak < 30; d = addDays(d, -1)) streak++;
@@ -56,25 +83,17 @@ export function injuryGuard(sessions, today, { painLog = {} } = {}) {
       text: streak >= 10 ? `${streak} jours d'affilée sans repos : programme une vraie journée off.` : streak >= 3 ? `${streak} jours d'affilée d'activité : pense au repos dans les jours qui viennent.` : 'Tu prends des jours de repos : parfait.' });
   }
 
-  // 5. Sortie longue qui s'allonge trop vite.
-  const longest = (from, to) => Math.max(0, ...sessions.filter((s) => s.sport === 'course' && s.date >= from && s.date <= to).map((s) => Number(s.duration_min) || 0));
-  const l7 = longest(addDays(today, -6), today);
-  const l28 = longest(addDays(today, -34), addDays(today, -7));
-  if (l28 >= 30 && l7 > 0) {
-    const lv = l7 > l28 * 1.3 && l7 - l28 > 15 ? 'orange' : 'ok';
-    checks.push({ id: 'longue', level: lv, risk: clamp01((l7 / l28 - 0.9) / 0.6), title: 'Sortie la plus longue',
-      text: lv === 'ok' ? `${l7} min cette semaine, dans la continuité de tes sorties (${l28} min).` : `${l7} min contre ${l28} min avant : allonge la sortie longue de 10 à 15 min par semaine maximum.` });
-  }
+  // 6. Ressenti.
+  if (feel === 'fatigue') checks.push({ id: 'ressenti', level: 'orange', risk: 0.55, title: 'Fatigue ressentie', text: 'Ton ressenti compte autant que les chiffres : garde du facile et dors, même si tu es dans le plan.' });
 
-  // 6. Douleurs qui reviennent.
-  const trends = painTrends(painLog, today).filter((p) => p.days14 >= 3);
+  // 7. Douleurs qui reviennent.
   for (const p of trends) {
     checks.push({ id: `douleur-${p.zone}`, zone: p.zone, level: p.forte14 ? 'rouge' : 'orange', risk: p.forte14 ? 0.85 : 0.55, title: `${p.label} : douleur qui revient`,
       text: `Signalée ${p.days14} jours sur les 14 derniers. ${p.forte14 ? 'Douleur forte : stop course sur cette zone et avis médical si ça dure.' : 'Allège et suis le plan de reprise proposé.'}` });
   }
 
   const level = worst(checks);
-  // Score global 0–100 : surtout le pire contrôle, un peu la moyenne ; jamais en dessous du palier de couleur.
+  // Repère global 0–100 : surtout le pire contrôle, un peu la moyenne ; jamais en dessous du palier de couleur.
   let score = 0;
   if (checks.length) {
     const rs = checks.map((c) => c.risk ?? 0);
@@ -83,7 +102,17 @@ export function injuryGuard(sessions, today, { painLog = {} } = {}) {
     if (level === 'ok') score = Math.min(score, 0.45);
     if (level === 'orange') score = Math.min(score, 0.74);
   }
-  return { checks, level, score: Math.round(score * 100), alerts: checks.filter((c) => c.level !== 'ok') };
+  return { checks, level, score: Math.round(score * 100), alerts: checks.filter((c) => c.level !== 'ok'), target, feel, isFeelIgnored: feel === 'bien' && hurts };
+}
+
+// Plus longue sortie des 7 derniers jours, comparée à la plus longue des 30 jours qui la précèdent.
+function longRunJump(sessions, runs, target) {
+  const top = runs.reduce((a, s) => ((Number(s.duration_min) || 0) > (Number(a?.duration_min) || 0) ? s : a), null);
+  if (!top || target.isShort) return null;
+  const min = Math.round(Number(top.duration_min));
+  const before = Math.round(Math.max(0, ...sessions.filter((s) => s !== top && s.sport === 'course' && s.date >= addDays(top.date, -30) && s.date < top.date).map((s) => Number(s.duration_min) || 0)));
+  if (before < 20) return null;
+  return { min, before, r: min / before, over: min - before, isPlanned: target.longest > 0 && min <= target.longest * 1.1 };
 }
 
 // ---------- Douleurs dans le temps ----------
@@ -154,6 +183,33 @@ export const PAIN_PLAN = {
       { title: 'Reprendre', text: 'Volume normal quand une sortie de 40 min passe sans gêne le lendemain.' },
     ],
     consult: 'Douleur à l\'aine, la nuit, ou qui t\'oblige à boiter.',
+  },
+  cuisse: {
+    steps: [
+      { title: 'Calmer', text: '3 à 5 jours sans vitesse ni côtes. Marche et vélo doux si ça ne fait pas mal. Pas d\'étirement forcé.' },
+      { title: 'Renforcer', text: 'Ponts, d\'abord tenus puis sur une jambe, 3 fois par semaine.' },
+      { title: 'Retester', text: 'Footing court et plat quand marcher vite et monter les escaliers ne fait plus mal.' },
+      { title: 'Reprendre', text: 'Volume d\'abord, vitesse en dernier, sur 2 à 3 semaines.' },
+    ],
+    consult: 'Claquement, gros bleu, creux dans le muscle, ou fourmillements dans la jambe.',
+  },
+  jambe: {
+    steps: [
+      { title: 'Calmer', text: 'Pas de course tant que tu n\'as pas eu 2 jours de marche sans douleur. Vélo ou natation à la place.' },
+      { title: 'Renforcer', text: 'Montées sur pointe genou plié et relevés de pointes, 3 fois par semaine.' },
+      { title: 'Retester', text: 'Alterne marche et course sur sol souple, un jour sur deux.' },
+      { title: 'Reprendre', text: 'Rallonge avant d\'accélérer. Côtes et vitesse en dernier.' },
+    ],
+    consult: 'Point très précis sur l\'os, douleur la nuit ou au repos (fracture de fatigue possible), ou mollet gonflé, chaud et rouge (urgence).',
+  },
+  pied: {
+    steps: [
+      { title: 'Calmer', text: 'Raccourcis les sorties, évite pieds nus sur sol dur et les chaussures usées.' },
+      { title: 'Renforcer', text: 'Montées lentes sur pointe avec une serviette sous les orteils, un jour sur deux.' },
+      { title: 'Mobiliser', text: 'Étire la voûte et le mollet avant les premiers pas du matin.' },
+      { title: 'Reprendre', text: 'Footings courts et plats, puis rallonge si le lendemain matin reste calme.' },
+    ],
+    consult: 'Point précis sur l\'os, douleur la nuit, fourmillements, ou pas de mieux en 6 semaines.',
   },
   bas_du_dos: {
     steps: [

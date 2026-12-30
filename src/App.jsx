@@ -197,7 +197,7 @@ export function App() {
       features={features} sports={sportsOn} wallImage={wallImage} go={go} planning={planning} savePlanning={savePlanning} prefs={prefs} goals={goals} />;
     else if (current === 'progres') page = <ProgressPage key={section || 'p'} sessions={sessions} goals={goals} features={features} profile={profile} sports={sportsOn} section={section}
       program={features.programme ? program : null} gear={gear} saveGear={saveGear} wallImage={wallImage}
-      saveProfile={saveProfile} saveProgram={saveProgram} prefs={prefs} />;
+      saveProfile={saveProfile} saveProgram={saveProgram} prefs={prefs} setPrefs={setPrefs} planning={planning} />;
     else if (current === 'matos') page = <GearPage gear={gear} saveGear={saveGear} sessions={sessions} prefs={prefs} setPrefs={setPrefs} onBack={back} />;
     else if (current === 'programme') page = <ProgramPage program={program} saveProgram={saveProgram} profile={profile} sessions={sessions} goals={goals} features={features}
       onOpenProfile={openProfile} onOpenLearn={features.ressources ? openLearn : null} onBack={() => go('semaine')} onOpenWeek={() => go('semaine')}

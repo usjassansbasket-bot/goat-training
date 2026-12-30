@@ -1,20 +1,10 @@
 // Renfo : séances construites selon le sport, le matériel, les douleurs et la semaine.
 // Mobilité : routines courtes guidées (échauffement, retour au calme, réveil, soir).
 import { EXERCISE_BY_ID, PAIN_AREAS, isTimed } from './exercises.js';
+import { EQUIP, equipSet } from './equip.js';
+import { INJURIES, stageExercises } from './injuries.js';
 
-export const EQUIP = {
-  pdc: 'Poids du corps',
-  elastique: 'Élastiques',
-  halteres: 'Haltères / kettlebell',
-  salle: 'Salle de sport',
-};
-
-// En salle on a aussi haltères et élastiques sous la main.
-export function equipSet(equip = []) {
-  const set = new Set(['pdc', ...equip]);
-  if (set.has('salle')) { set.add('halteres'); set.add('elastique'); }
-  return set;
-}
+export { EQUIP, equipSet };
 
 // Chaque séance est une suite de « postes » ; pour chaque poste, les exercices possibles du plus chargé au plus simple.
 export const FOCUS = {
@@ -97,18 +87,28 @@ function prescription(ex, level) {
 
 /**
  * Une séance de renfo prête à faire.
- * { focus, equip: ['halteres'…], pains: { genou: 'legere'|'forte' }, level, minutes, swaps: { [slot]: n } }
+ * { focus, equip: ['halteres'…], pains: { genou: 'legere'|'forte' }, level, minutes, swaps: { [slot]: n }, injuries: { periostite: 'prevention' } }
+ * injuries : blessures suivies. Leurs 2 exercices clés ouvrent la séance, et une zone encore douloureuse est ménagée.
  */
-export function buildRenfo({ focus = 'force', equip = [], pains = {}, level = 'intermediaire', minutes = 25, swaps = {} }) {
+export function buildRenfo({ focus = 'force', equip = [], pains = {}, level = 'intermediaire', minutes = 25, swaps = {}, injuries = {} }) {
   const f = FOCUS[focus] || FOCUS.force;
   const have = equipSet(equip);
+  const followed = Object.entries(injuries || {}).filter(([id, stage]) => INJURIES[id]?.stages?.[stage]);
+  pains = { ...Object.fromEntries(followed.filter(([, stage]) => stage === 'calme').map(([id]) => [INJURIES[id].zone, 'legere'])), ...Object.fromEntries(Object.entries(pains).filter(([, v]) => v)) };
   const hurt = painfulJoints(pains);
   const strong = hurt.filter((k) => pains[k] === 'forte');
   const notes = [];
   const nSlots = minutes <= 15 ? 4 : minutes >= 35 ? 6 : 5;
   const used = new Set();
   const exercises = [];
-  f.slots.slice(0, nSlots).forEach((slot, i) => {
+  const key = followed.slice(0, 2).flatMap(([id, stage]) => stageExercises(id, stage, equip).slice(0, followed.length > 1 ? 1 : 2));
+  key.forEach((x, i) => {
+    if (used.has(x.exercise_id) || EXERCISE_BY_ID[x.exercise_id].joints.some((j) => strong.includes(j))) return;
+    used.add(x.exercise_id);
+    exercises.push({ ...x, slot: `b${i}`, isKey: true });
+  });
+  if (exercises.length) notes.push(`Avec les exercices clés pour : ${followed.slice(0, 2).map(([id]) => INJURIES[id].name.toLowerCase()).join(', ')}.`);
+  f.slots.slice(0, Math.max(3, nSlots - Math.max(0, exercises.length - 1))).forEach((slot, i) => {
     const doable = slot.map((id) => EXERCISE_BY_ID[id]).filter((ex) => ex && ex.equip.some((e) => have.has(e)) && !used.has(ex.id));
     const safe = doable.filter((ex) => !ex.joints.some((j) => strong.includes(j)));
     const gentle = safe.filter((ex) => !ex.joints.some((j) => hurt.includes(j)));
@@ -123,7 +123,7 @@ export function buildRenfo({ focus = 'force', equip = [], pains = {}, level = 'i
     used.add(pick.id);
     exercises.push({ slot: i, alternatives: options.length, exercise_id: pick.id, name: pick.name, group: pick.group, sets: prescription(pick, level) });
   });
-  if (hurt.length && !notes.length) notes.push(`Rien qui force sur : ${hurt.map((j) => PAIN_AREAS[j].toLowerCase()).join(', ')}.`);
+  if (hurt.length && !notes.some((n) => n.includes('douleur'))) notes.push(`Rien qui force sur : ${hurt.map((j) => PAIN_AREAS[j].toLowerCase()).join(', ')}.`);
   return { focus, name: f.label, why: f.why, minutes, exercises, notes };
 }
 

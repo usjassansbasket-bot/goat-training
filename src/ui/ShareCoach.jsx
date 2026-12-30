@@ -46,7 +46,7 @@ export function useCoachShare({ isReady, sessions, goals, profile, program, plan
     if (!isReady) return undefined;
     const id = setTimeout(() => run.current(), 3000);
     return () => clearTimeout(id);
-  }, [isReady, sessions, goals, profile, program, planning, prefs.pain_log, prefs.hr]);
+  }, [isReady, sessions, goals, profile, program, planning, prefs.pain_log, prefs.hr, prefs.guard]);
   useEffect(() => {
     const onShow = () => document.visibilityState === 'visible' && latest.current.sessions && run.current();
     document.addEventListener('visibilitychange', onShow);

@@ -7,7 +7,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { Slider } from '@astryxdesign/core/Slider';
 import { Icon } from '@astryxdesign/core/Icon';
 import { X, SkipForward, Pause, Play } from 'lucide-react';
-import { isTimed, EXERCISE_BY_ID, GROUPS } from '../lib/exercises.js';
+import { isTimed, sideLabel, EXERCISE_BY_ID, GROUPS } from '../lib/exercises.js';
 import { emptySession, normalizeSession } from '../lib/sessions.js';
 import * as store from '../lib/store.js';
 import { StartLights } from './Anim.jsx';
@@ -123,6 +123,7 @@ export function LiveSession({ name, exercises, templateId, extra = null, onClose
             <div key={`${phase}-${idx}`} className="ms-pop" style={{ fontSize: FIGURES[next.id] ? 'clamp(56px, 17vw, 96px)' : 'clamp(72px, 24vw, 120px)', fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums', margin: '10px 0' }}>
               {phase === 'rest' ? clock(left) : next.timed ? (phase === 'work' ? clock(left) : clock(next.reps)) : `× ${next.reps}`}
             </div>
+            {sideLabel(next.id) && phase !== 'rest' && <Text weight="semibold" color="inherit">{sideLabel(next.id)}</Text>}
             {next.kg > 0 && phase !== 'rest' && <Text color="inherit">{`${String(next.kg).replace('.', ',')} kg`}</Text>}
             <HStack gap={3} hAlign="center" wrap="wrap">
               {phase === 'ready' && <button type="button" style={btn(true)} onClick={() => setLights(true)}>Go</button>}

@@ -9,12 +9,13 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { DateInput } from '@astryxdesign/core/DateInput';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { Gauge, ShieldCheck, ShieldAlert, Activity, PauseCircle, PlayCircle, Flag, Sparkles, CupSoda, TrendingUp, TrendingDown, Footprints, ChevronRight, ChevronDown } from 'lucide-react';
+import { Gauge, ShieldCheck, ShieldAlert, Activity, PauseCircle, PlayCircle, Flag, Sparkles, CupSoda, TrendingUp, TrendingDown, Footprints, ChevronRight, ChevronDown, Minus, Plus } from 'lucide-react';
 import { Tile } from './Tile.jsx';
 import { Chips } from './Chips.jsx';
 import { RiskBody, RISK_COLOR, BodyShape, BODY_POINTS, Spot, VIEW_W, VIEW_H } from './Body.jsx';
 import { estimateLevel, refreshPaces, CONFIDENCE } from '../lib/level.js';
-import { PAIN_PLAN, TREND_LABEL, painTrends } from '../lib/guard.js';
+import { PAIN_PLAN, TREND_LABEL, painTrends, FEELS } from '../lib/guard.js';
+import { SOURCE_LABEL } from '../lib/target.js';
 import { PAUSE_REASONS, repriseSteps, cycleReview, nextCycle, programEnd, isCycleOver } from '../lib/pause.js';
 import { fuelPlan, fuelShopping, needsFuel, RECIPES, BRAND_EXAMPLES } from '../lib/fuel.js';
 
@@ -103,7 +104,7 @@ export function GuardList({ guard }) {
   );
 }
 
-const RISK_LABEL = (score) => (score >= 75 ? 'Risque élevé' : score >= 50 ? 'À surveiller' : score >= 25 ? 'Équilibré' : 'Bien reposé');
+const RISK_LABEL = (score) => (score >= 75 ? 'Risque élevé' : score >= 50 ? 'À surveiller' : score >= 25 ? 'Équilibré' : 'Tranquille');
 const painSpots = (log, today) => painTrends(log, today).filter((p) => p.days14 > 0)
   .map((p) => ({ zone: p.zone, color: p.forte14 ? '#ff4d5e' : '#ff9f43', pulse: p.trend === 'en_hausse' }));
 
@@ -120,9 +121,9 @@ export function GuardView({ guard, log, today, height = 260 }) {
       </div>
       <VStack gap={3} style={{ flex: 1, minWidth: 0 }}>
         <VStack gap={0}>
-          <span style={{ fontSize: 44, fontWeight: 800, lineHeight: 1, color: c, fontVariantNumeric: 'tabular-nums' }}>{guard.score}<span style={{ fontSize: 18, opacity: 0.7 }}> %</span></span>
+          <span style={{ fontSize: 44, fontWeight: 800, lineHeight: 1, color: c, fontVariantNumeric: 'tabular-nums' }}>{guard.score}<span style={{ fontSize: 18, opacity: 0.7 }}>/100</span></span>
           <Text weight="semibold">{RISK_LABEL(guard.score)}</Text>
-          <Text size="sm" color="secondary">Risque de blessure</Text>
+          <Text size="sm" color="secondary">Repère de risque</Text>
         </VStack>
         <VStack gap={1.5}>
           {guard.checks.map((k) => (
@@ -137,19 +138,47 @@ export function GuardView({ guard, log, today, height = 260 }) {
   );
 }
 
-function GuardDialog({ guard, log, today, onClose }) {
+const mainBase = (guard) => Math.round(guard.target.baseKm || (guard.target.run || 0) / guard.target.pace) || 10;
+
+// Réglages : le ressenti (valable une semaine) et la semaine normale, utilisée quand il n'y a pas de plan.
+export function GuardSettings({ guard, settings, today, onSettings }) {
+  const g = settings || {};
+  const base = g.base_km || null;
+  const set = (patch) => onSettings({ ...g, ...patch });
+  return (
+    <VStack gap={3}>
+      <Chips label="Comment tu te sens ?" value={guard.feel} onChange={(v) => set({ feel: v ? { v, date: today } : null })}
+        options={Object.entries(FEELS).map(([value, label]) => ({ value, label }))} />
+      {guard.isFeelIgnored && <Text size="sm" color="secondary">Tu as noté des douleurs : elles passent avant le ressenti, on reste prudent.</Text>}
+      <VStack gap={1}>
+        <Text weight="semibold">Ma semaine normale</Text>
+        <Text size="sm" color="secondary">{base ? 'Réglée par toi. Sans plan, c\'est à elle que l\'appli compare.' : 'Calculée toute seule. Règle-la si l\'appli te connaît mal : ce que tu cours d\'habitude, sans te fatiguer.'}</Text>
+      </VStack>
+      <HStack gap={2} vAlign="center" wrap="wrap">
+        <Button label="Moins" isIconOnly icon={<Icon icon={Minus} />} variant="secondary" onClick={() => set({ base_km: Math.max(5, (base || mainBase(guard)) - 5) })} />
+        <Text weight="bold" hasTabularNumbers>{`${base || mainBase(guard)} km`}</Text>
+        <Button label="Plus" isIconOnly icon={<Icon icon={Plus} />} variant="secondary" onClick={() => set({ base_km: Math.min(150, (base || mainBase(guard)) + 5) })} />
+        {base && <Button label="Automatique" size="sm" variant="ghost" onClick={() => set({ base_km: null })} />}
+      </HStack>
+    </VStack>
+  );
+}
+
+function GuardDialog({ guard, log, today, settings, onSettings, onClose }) {
   return (
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} purpose="info" width="min(30rem, 100vw)" maxHeight="92dvh">
-      <DialogHeader onOpenChange={(o) => !o && onClose()} title="Garde-fou blessure" subtitle="Le corps se remplit avec ta charge : vert, ça va ; rouge, lève le pied" />
+      <DialogHeader onOpenChange={(o) => !o && onClose()} title="Garde-fou blessure" subtitle={`Comparé à ${SOURCE_LABEL[guard.target.source] || 'ta semaine normale'}`} />
       <VStack gap={5} padding={4}>
         <GuardView guard={guard} log={log} today={today} height={280} />
+        {onSettings && <GuardSettings guard={guard} settings={settings} today={today} onSettings={onSettings} />}
         <GuardList guard={guard} />
+        <Text size="sm" color="secondary">C'est un repère pour t'aider à doser, pas une probabilité : aucune formule ne sait prédire une blessure. Suivre ton plan garde le corps au vert ; le dépasser le fait monter. Une douleur compte plus que tous les chiffres.</Text>
       </VStack>
     </Dialog>
   );
 }
 
-export function GuardTile({ guard, log, today }) {
+export function GuardTile({ guard, log, today, settings, onSettings }) {
   const [open, setOpen] = useState(false);
   if (!guard.checks.length) {
     return (
@@ -163,13 +192,13 @@ export function GuardTile({ guard, log, today }) {
   }
   return (
     <>
-      <Tile icon={guard.level === 'ok' ? ShieldCheck : ShieldAlert} title="Garde-fou blessure" color={LV[guard.level]} value={`${guard.score} %`} note={{ ok: 'Au vert', orange: 'À surveiller', rouge: 'Lève le pied' }[guard.level]} aside={<Pill color={LV[guard.level]}>{{ ok: 'Au vert', orange: 'À surveiller', rouge: 'Lève le pied' }[guard.level]}</Pill>}>
+      <Tile icon={guard.level === 'ok' ? ShieldCheck : ShieldAlert} title="Garde-fou blessure" color={LV[guard.level]} value={`${guard.score}/100`} note={{ ok: 'Au vert', orange: 'À surveiller', rouge: 'Lève le pied' }[guard.level]} aside={<Pill color={LV[guard.level]}>{{ ok: 'Au vert', orange: 'À surveiller', rouge: 'Lève le pied' }[guard.level]}</Pill>}>
         <VStack gap={3}>
           <GuardView guard={guard} log={log} today={today} />
-          <div><Button label="Comprendre" size="sm" variant="secondary" onClick={() => setOpen(true)} /></div>
+          <div><Button label="Comprendre et régler" size="sm" variant="secondary" onClick={() => setOpen(true)} /></div>
         </VStack>
       </Tile>
-      {open && <GuardDialog guard={guard} log={log} today={today} onClose={() => setOpen(false)} />}
+      {open && <GuardDialog guard={guard} log={log} today={today} settings={settings} onSettings={onSettings} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -186,15 +215,15 @@ export function StatusPill({ color, label, hint, icon, onClick }) {
   );
 }
 
-export function GuardBanner({ guard, log, today }) {
+export function GuardBanner({ guard, log, today, settings, onSettings }) {
   const [open, setOpen] = useState(false);
   if (!guard.alerts.length) return null;
   const a = guard.alerts.find((x) => x.level === 'rouge') || guard.alerts[0];
   const red = guard.level === 'rouge';
   return (
     <>
-      <StatusPill color={red ? '#ff5d6e' : '#f2a93b'} icon={ChevronRight} label={`Garde-fou ${guard.score} %`} hint={`${a.title} : voir le détail`} onClick={() => setOpen(true)} />
-      {open && <GuardDialog guard={guard} log={log} today={today} onClose={() => setOpen(false)} />}
+      <StatusPill color={red ? '#ff5d6e' : '#f2a93b'} icon={ChevronRight} label={`Garde-fou ${guard.score}/100`} hint={`${a.title} : voir le détail`} onClick={() => setOpen(true)} />
+      {open && <GuardDialog guard={guard} log={log} today={today} settings={settings} onSettings={onSettings} onClose={() => setOpen(false)} />}
     </>
   );
 }
