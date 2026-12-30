@@ -21,6 +21,34 @@ export const FOCUS = {
       ['pallof', 'dead_bug', 'gainage'],
     ],
   },
+  // Sans faiblesse particulière : hanches et tronc d'abord (essai Run RCT, BJSM 2024), puis une jambe à la fois, du genou au mollet.
+  prevention: {
+    label: 'Prévention coureur', short: 'Prévention',
+    why: 'Rien ne te fait mal ? Le tour complet des zones qui lâchent chez le coureur : hanches, gainage, genoux, mollets, ischios. 2 fois par semaine, toute l\'année.',
+    source: ['Hanches et gainage chez les coureurs débutants (essai 2024)', 'https://www.pubmed.gov/38261240/'],
+    slots: [
+      ['marche_laterale', 'abduction', 'abduction_allongee'],
+      ['descente_marche', 'fentes_arriere'],
+      ['gainage_lateral', 'gainage'],
+      ['mollets_flechis', 'pointes_une_jambe'],
+      ['pont_une_jambe', 'pont_long'],
+      ['dead_bug', 'bird_dog'],
+    ],
+  },
+  // Descente (freinage des cuisses), montée, appuis instables, mollets, tronc.
+  trail: {
+    label: 'Spécial trail', short: 'Trail',
+    why: 'Freiner en descente, pousser en montée, tenir sur un sol qui bouge. Descends lentement, en 3 à 4 secondes. Les premières fois, attends-toi à des courbatures : garde 2 jours avant une grosse sortie.',
+    source: ['Descentes et fatigue des cuisses (revue 2020)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7674385/'],
+    slots: [
+      ['descente_marche', 'fentes_arriere'],
+      ['step_up', 'split_squat', 'fentes', 'squat_pdc'],
+      ['sauts_lateraux', 'equilibre'],
+      ['mollets_excentriques', 'pointes_une_jambe', 'mollets_maintien'],
+      ['gainage_lateral', 'gainage'],
+      ['souleve_roumain', 'deadlift_une_jambe', 'pont_une_jambe'],
+    ],
+  },
   pieds: {
     label: 'Pieds, chevilles et mollets', short: 'Pieds', why: 'Tendons et chevilles solides : la base du coureur, contre tendinites et entorses.',
     slots: [

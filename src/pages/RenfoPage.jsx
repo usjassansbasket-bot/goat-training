@@ -7,6 +7,7 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
+import { Link } from '@astryxdesign/core/Link';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
@@ -123,7 +124,7 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
               <HStack gap={2} wrap="wrap">
                 <StoryButton label="Démarrer" onClick={startLive} />
                 <StoryButton isGhost label="C'est fait" onClick={logNoTimer} />
-                {current?.source === 'suggestion' && prog && <StoryButton isPlain label="+ Ajouter à ma semaine" onClick={() => addToWeek(current)} />}
+                {current?.source === 'suggestion' && prog && <StoryButton isPlain label="+ Ajouter à ma semaine" onClick={() => addToWeek({ ...current, focus, minutes })} />}
               </HStack>
             )}
           </VStack>
@@ -137,6 +138,7 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
               <Chips value={focus} onChange={(v) => { if (v) { setFocusPick(v); setSwaps({}); } }}
                 options={Object.entries(FOCUS).map(([value, f]) => ({ value, label: f.short, color: kindColor('muscu') }))} />
               <Text size="sm" color="secondary">{seance.why}</Text>
+              {FOCUS[focus].source && <Link href={FOCUS[focus].source[1]} isExternalLink>{FOCUS[focus].source[0]}</Link>}
               <Chips value={minutes} onChange={(v) => v && setMinutesPick(v)} options={[15, 25, 35].map((m) => ({ value: m, label: `${m} min` }))} />
             </Tile>
             <Tile icon={HeartPulse} title="Une douleur ?" note={Object.keys(pains).length ? `${spotNames(Object.keys(spots)).join(', ') || 'Notée aujourd\'hui'} · séance adaptée` : 'Trouve le muscle, la séance s\'adapte'}>
@@ -203,7 +205,7 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
       )}
 
       {part === 'blessures' && (
-        <InjuriesPart injuries={injuries} setInjuries={(v) => setSettings({ injuries: v })} equip={settings.equip} open={injury} setOpen={setInjury}
+        <InjuriesPart onFocus={(f) => { setFocusPick(f); setSwaps({}); setPart('renfo'); window.scrollTo({ top: 0 }); }} injuries={injuries} setInjuries={(v) => setSettings({ injuries: v })} equip={settings.equip} open={injury} setOpen={setInjury}
           onStart={(s) => setLive({ name: s.name, exercises: s.exercises })} onLog={logSession}
           renderExercise={(x) => <ExerciseRow key={`${x.slot}-${x.exercise_id}`} x={x} onOpen={() => setSheet({ id: x.exercise_id, name: x.name })} />} />
       )}

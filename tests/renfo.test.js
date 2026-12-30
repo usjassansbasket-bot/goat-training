@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildRenfo, planRenfoWeek, equipSet, focusRotation, routineSteps, routineSeconds, ROUTINES } from '../src/lib/renfo.js';
+import { FOCUS, buildRenfo, planRenfoWeek, equipSet, focusRotation, routineSteps, routineSeconds, ROUTINES } from '../src/lib/renfo.js';
 import { EXERCISE_BY_ID } from '../src/lib/exercises.js';
 
 const day = (date, items = [], extra = {}) => ({ date, items, events: [], ...extra });
@@ -65,5 +65,26 @@ describe('routines', () => {
     const steps = routineSteps(ROUTINES.retour);
     expect(steps.length).toBeGreaterThan(ROUTINES.retour.steps.length);
     expect(routineSeconds(ROUTINES.echauffement)).toBeGreaterThan(240);
+  });
+});
+
+describe('prévention et trail', () => {
+  it('complètes sans matériel, avec matériel, et selon la durée', () => {
+    for (const focus of ['prevention', 'trail']) {
+      for (const equip of [[], ['halteres'], ['elastique']]) {
+        for (const [minutes, n] of [[15, 4], [25, 5], [35, 6]]) {
+          const r = buildRenfo({ focus, equip, minutes });
+          expect(r.exercises.length, `${focus} ${equip} ${minutes}`).toBe(n);
+          expect(r.name).toBe(FOCUS[focus].label);
+        }
+      }
+    }
+  });
+  it('douleur forte au genou : rien qui charge le genou', () => {
+    for (const focus of ['prevention', 'trail']) {
+      const r = buildRenfo({ focus, pains: { genou: 'forte' } });
+      expect(r.exercises.length).toBeGreaterThan(2);
+      for (const id of ['descente_marche', 'step_up', 'sauts_lateraux', 'squat_pdc']) expect(r.exercises.map((e) => e.exercise_id)).not.toContain(id);
+    }
   });
 });

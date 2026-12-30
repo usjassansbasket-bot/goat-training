@@ -6,7 +6,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { Link } from '@astryxdesign/core/Link';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
-import { Dumbbell, Footprints, Info, TriangleAlert, BookOpen, SlidersHorizontal, HeartPulse, ShieldPlus, ChevronLeft, CirclePlay } from 'lucide-react';
+import { Dumbbell, Footprints, Info, TriangleAlert, BookOpen, SlidersHorizontal, HeartPulse, ShieldPlus, ChevronLeft, CirclePlay, Mountain } from 'lucide-react';
 import { StoryButton } from './Stories.jsx';
 import { Tile, TileGroup } from './Tile.jsx';
 import { Chips } from './Chips.jsx';
@@ -82,7 +82,7 @@ function InjurySheet({ id, followed, onFollow, equip, onStart, onLog, onBack, re
   );
 }
 
-export function InjuriesPart({ injuries = {}, setInjuries, equip, onStart, onLog, renderExercise, open, setOpen }) {
+export function InjuriesPart({ injuries = {}, setInjuries, equip, onStart, onLog, renderExercise, open, setOpen, onFocus }) {
   const follow = (id) => (stage) => {
     const next = { ...injuries };
     if (stage) next[id] = stage; else delete next[id];
@@ -104,6 +104,10 @@ export function InjuriesPart({ injuries = {}, setInjuries, equip, onStart, onLog
         <Text weight="semibold">Où as-tu mal, ou que veux-tu protéger ?</Text>
         <Text size="sm" color="secondary">Une séance adaptée à chaque blessure, de la douleur à la prévention.</Text>
       </VStack>
+      <TileGroup>
+        <Tile icon={ShieldPlus} title="Rien ne me fait mal" note="La séance de prévention du coureur" onOpen={() => onFocus('prevention')} />
+        <Tile icon={Mountain} title="Je prépare un trail" note="Descentes, montées et appuis" onOpen={() => onFocus('trail')} />
+      </TileGroup>
       {mine.length > 0 && <TileGroup>{mine.map(row)}</TileGroup>}
       <TileGroup>{all.filter(([id]) => !injuries[id]).map(row)}</TileGroup>
       <TileGroup>
