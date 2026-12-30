@@ -11,6 +11,7 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { CalendarDays, Gauge as GaugeIcon, Award, Sparkles, HeartPulse, ListChecks } from 'lucide-react';
 import { Medal } from '../ui/Anim.jsx';
+import { KineCard } from '../ui/Kine.jsx';
 import { LevelTile, GuardTile, PainTrends, FuelDialog, raceMinutes } from '../ui/Coach.jsx';
 import { injuryGuard } from '../lib/guard.js';
 import { Bib } from '../ui/Bib.jsx';
@@ -125,7 +126,7 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
         )}
         <LevelTile sessions={sessions} profile={profile} saveProfile={saveProfile} program={program} saveProgram={saveProgram} today={t} />
         <GuardTile guard={guard} log={prefs.pain_log} today={t} settings={prefs.guard} onSettings={(g) => setPrefs({ guard: g })} />
-        <PainTrends log={prefs.pain_log} today={t} />
+        <PainTrends log={prefs.pain_log} today={t} advice={<KineCard log={prefs.pain_log} today={t} kine={prefs.kine} onKine={(k) => setPrefs({ kine: k })} />} />
       </TileGroup>
       </>)}
 

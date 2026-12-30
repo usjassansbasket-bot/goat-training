@@ -6,10 +6,12 @@ import { Text } from '@astryxdesign/core/Text';
 import { Link } from '@astryxdesign/core/Link';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
-import { Dumbbell, Footprints, Info, TriangleAlert, BookOpen, SlidersHorizontal, HeartPulse, ShieldPlus, ChevronLeft } from 'lucide-react';
+import { Dumbbell, Footprints, Info, TriangleAlert, BookOpen, SlidersHorizontal, HeartPulse, ShieldPlus, ChevronLeft, CirclePlay } from 'lucide-react';
 import { StoryButton } from './Stories.jsx';
 import { Tile, TileGroup } from './Tile.jsx';
 import { Chips } from './Chips.jsx';
+import { BookKine } from './Kine.jsx';
+import { VIDEOS, videoUrl } from '../lib/kine.js';
 import { INJURIES, STAGES, PAIN_RULE, PREVALENCE_SOURCE, injurySession } from '../lib/injuries.js';
 
 const HERO = { borderRadius: 'var(--radius-container)', color: 'var(--color-on-accent, #fff)', background: 'radial-gradient(130% 100% at 100% 0%, #c9a4ff 0%, #8f52f0 45%, #46208f 100%)' };
@@ -59,12 +61,21 @@ function InjurySheet({ id, followed, onFollow, equip, onStart, onLog, onBack, re
         <Tile icon={Footprints} title={s ? 'Et la course ?' : 'Quoi faire'} note={inj.run[0]}>
           <VStack gap={2}>{inj.run.map((r) => <Text key={r}>{r}</Text>)}</VStack>
         </Tile>
+        <Tile icon={CirclePlay} title="En vidéo" note={VIDEOS[id].map(([, who]) => who.split(/[,(]/)[0].trim()).join(', ')}>
+          {VIDEOS[id].map(([title, who, min, yt]) => (
+            <VStack key={yt} gap={0}>
+              <Link href={videoUrl(yt)} isExternalLink>{title}</Link>
+              <Text size="sm" color="secondary">{`${who} · ${min} min · YouTube`}</Text>
+            </VStack>
+          ))}
+          <Text size="sm" color="secondary">Ces kinés ne sont pas liés à l'appli, et certains vendent un programme. Si un conseil diffère de ta fiche, demande au tien.</Text>
+        </Tile>
         <Tile icon={Info} title="Comprendre" note={inj.where}>
           <VStack gap={1}><Text weight="semibold">Où ça fait mal</Text><Text>{inj.where}</Text></VStack>
           <VStack gap={1}><Text weight="semibold">Pourquoi</Text><Text>{inj.why}</Text></VStack>
           {inj.note && <Text color="secondary">{inj.note}</Text>}
         </Tile>
-        <Tile icon={TriangleAlert} color={RED} title="Quand consulter" note={inj.consult}><Text>{inj.consult}</Text></Tile>
+        <Tile icon={TriangleAlert} color={RED} title="Quand consulter" note={inj.consult}><Text>{inj.consult}</Text>{!inj.isMedical && <HStack><BookKine label="Prendre rendez-vous avec un kiné" variant="secondary" /></HStack>}</Tile>
         <Tile icon={BookOpen} title="Études" note={inj.sources.map(([l]) => l).join(', ')}><Sources list={inj.sources} /></Tile>
       </TileGroup>
     </VStack>

@@ -28,6 +28,7 @@ import { GROUPS, repsLabel, sideLabel, isTimed } from '../lib/exercises.js';
 import { EQUIP, FOCUS, buildRenfo, planRenfoWeek, ROUTINES, routineSeconds, focusRotation } from '../lib/renfo.js';
 import { INJURIES, STAGES, injuriesFor } from '../lib/injuries.js';
 import { injuriesOfSpots, spotNames } from '../lib/muscles.js';
+import { KineCard } from '../ui/Kine.jsx';
 import { InjuriesPart } from '../ui/Injuries.jsx';
 import { weekDays } from '../lib/hybrid.js';
 import { addWorkout } from '../lib/program.js';
@@ -140,6 +141,7 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
             </Tile>
             <Tile icon={HeartPulse} title="Une douleur ?" note={Object.keys(pains).length ? `${spotNames(Object.keys(spots)).join(', ') || 'Notée aujourd\'hui'} · séance adaptée` : 'Trouve le muscle, la séance s\'adapte'}>
               <BodyMap value={spots} onChange={setSpots} hasOther={Object.keys(pains).length > 0} />
+              <KineCard log={prefs.pain_log} today={t} kine={prefs.kine} onKine={(k) => setPrefs?.({ kine: k })} />
               {alike.length > 0 && (
                 <VStack gap={2}>
                   <Text weight="semibold">Ça ressemble à quoi ?</Text>

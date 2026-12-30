@@ -32,6 +32,8 @@ import { sessionSteps } from '../lib/steps.js';
 import { Stories, StoryButton, StorySteps } from '../ui/Stories.jsx';
 import { FabMenu } from '../ui/FabMenu.jsx';
 import { Ring } from '../ui/Ring.jsx';
+import { KineCard } from '../ui/Kine.jsx';
+import { kineAdvice } from '../lib/kine.js';
 import { BodyMap } from '../ui/BodyMap.jsx';
 import { FinishLine } from '../ui/FinishLine.jsx';
 import { LiveSession } from '../ui/LiveSession.jsx';
@@ -97,6 +99,8 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
 
   // Adaptations du jour : check-in du matin, douleurs, météo, grosse séance la veille.
   const { pains, spots } = painsOf(prefs, t);
+  const kineTip = kineAdvice(prefs.pain_log, t, prefs.kine);
+  const needsKine = kineTip && !kineTip.isBooked;
   const checkin = prefs.checkin?.date === t ? prefs.checkin : null;
   const weather = manualWeather(prefs, t);
   useEffect(() => {
@@ -274,12 +278,13 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
           </VStack>
         </Card></div>
       )}
-      {(level || guard.alerts.length > 0) && (
+      {(level || needsKine || guard.alerts.length > 0) && (
         <HStack gap={2} wrap="wrap">
           {level && (
             <StatusPill color={{ vert: '#2fbf71', orange: '#f2c14e', rouge: '#ff5d6e' }[level]} icon={RotateCcw}
               label={{ vert: 'Feu vert', orange: 'Feu orange', rouge: 'Feu rouge' }[level]} hint="Refaire le point du matin" onClick={() => setPrefs({ checkin: null })} />
           )}
+          {needsKine && <StatusPill color="#ff5d6e" icon={HeartPulse} label="Vois un kiné" hint="Une douleur est forte ou dure : voir le conseil" onClick={() => setPain('kine')} />}
           <GuardBanner guard={guard} log={prefs.pain_log} today={t} settings={prefs.guard} onSettings={(g) => setPrefs({ guard: g })} />
         </HStack>
       )}
@@ -392,7 +397,9 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
         <Dialog isOpen onOpenChange={(o) => !o && setPain(false)} width="min(26rem, 100vw)" maxHeight="94dvh">
           <DialogHeader onOpenChange={(o) => !o && setPain(false)} title="Où as-tu mal ?" subtitle="Le renfo du jour s'adapte à ce que tu signales" />
           <VStack gap={4} padding={4}>
+            {pain === 'kine' && <KineCard log={prefs.pain_log} today={t} kine={prefs.kine} onKine={(k) => setPrefs({ kine: k })} />}
             <BodyMap value={spots} onChange={(m) => setPrefs(logSpots(prefs, t, m))} hasOther={Object.keys(pains).length > 0} />
+            {pain !== 'kine' && <KineCard log={prefs.pain_log} today={t} kine={prefs.kine} onKine={(k) => setPrefs({ kine: k })} />}
             <PainTrends log={prefs.pain_log} today={t} compact />
             <HStack hAlign="end"><Button label="C'est noté" variant="primary" onClick={() => setPain(false)} /></HStack>
           </VStack>

@@ -264,7 +264,7 @@ export function PainPlanDialog({ zone, label, onClose }) {
   );
 }
 
-export function PainTrends({ log, today, compact = false }) {
+export function PainTrends({ log, today, compact = false, advice = null }) {
   const trends = useMemo(() => painTrends(log, today), [log, today]);
   const [plan, setPlan] = useState(null);
   if (!trends.length) {
@@ -275,7 +275,7 @@ export function PainTrends({ log, today, compact = false }) {
     );
   }
   const color = { en_hausse: LV.rouge, stable: LV.orange, en_baisse: LV.ok, disparue: LV.ok };
-  if (!compact) return <PainBodyTile trends={trends} today={today} color={color} />;
+  if (!compact) return <PainBodyTile trends={trends} today={today} color={color} advice={advice} />;
   const body = (
     <VStack gap={4}>
       {trends.map((p) => (
@@ -302,7 +302,7 @@ export function PainTrends({ log, today, compact = false }) {
 }
 
 // Le bonhomme des douleurs : chaque zone colorée selon sa tendance, plus grosse si elle revient souvent.
-function PainBodyTile({ trends, today, color }) {
+function PainBodyTile({ trends, today, color, advice }) {
   const [sel, setSel] = useState(trends.find((p) => p.trend === 'en_hausse')?.zone || trends[0].zone);
   const [plan, setPlan] = useState(null);
   const p = trends.find((x) => x.zone === sel) || trends[0];
@@ -310,6 +310,7 @@ function PainBodyTile({ trends, today, color }) {
     <>
       <Tile icon={Activity} title="Mes douleurs" aside="en direct · 28 jours" note={trends.map((x) => x.label).join(', ')}>
         <VStack gap={4}>
+          {advice}
           <HStack gap={3} vAlign="center">
             <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} height={250} style={{ flexShrink: 0, overflow: 'visible', color: 'var(--color-text-primary)' }} role="group" aria-label="Carte de mes douleurs">
               <g opacity=".14"><BodyShape /></g>
