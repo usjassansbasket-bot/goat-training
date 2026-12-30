@@ -1,7 +1,7 @@
 // Onglet Renfo : le renfo et la mobilité font partie de l'entraînement.
 // Semaine de renfo placée selon tes séances clés, séance construite selon ton matériel et tes douleurs,
 // routines de mobilité guidées (avant / après séance, matin, soir).
-import { logPains } from '../lib/guard.js';
+import { logSpots, painsOf } from '../lib/guard.js';
 import { useMemo, useState } from 'react';
 import { VStack } from '@astryxdesign/core/VStack';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -27,6 +27,7 @@ import { kindColor } from '../ui/Hybrid.jsx';
 import { GROUPS, repsLabel, sideLabel, isTimed } from '../lib/exercises.js';
 import { EQUIP, FOCUS, buildRenfo, planRenfoWeek, ROUTINES, routineSeconds, focusRotation } from '../lib/renfo.js';
 import { INJURIES, STAGES, injuriesFor } from '../lib/injuries.js';
+import { injuriesOfSpots, spotNames } from '../lib/muscles.js';
 import { InjuriesPart } from '../ui/Injuries.jsx';
 import { weekDays } from '../lib/hybrid.js';
 import { addWorkout } from '../lib/program.js';
@@ -70,8 +71,9 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
 
   const settings = { equip: [], perWeek: 2, ...(prefs.renfo || {}) };
   const setSettings = (patch) => setPrefs?.({ renfo: { ...settings, ...patch } });
-  const pains = prefs.pains?.date === t ? prefs.pains.zones : {};
-  const setPains = (z) => setPrefs?.(logPains(prefs, t, z));
+  const { pains, spots } = painsOf(prefs, t);
+  const setSpots = (m) => setPrefs?.(logSpots(prefs, t, m));
+  const alike = Object.keys(spots).length ? injuriesOfSpots(spots).map((id) => ({ id, ...INJURIES[id] })) : injuriesFor(pains);
   const prog = features.programme ? program : null;
   const level = profile?.level || 'intermediaire';
 
@@ -81,7 +83,7 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
   const focus = focusPick || current?.focus || focusRotation(sports)[0];
   const minutes = minutesPick || current?.minutes || 25;
   const injuries = settings.injuries || {};
-  const seance = buildRenfo({ focus, equip: settings.equip, pains, level, minutes, swaps, injuries });
+  const seance = buildRenfo({ focus, equip: settings.equip, pains, level, minutes, swaps, injuries, spots });
   const openInjury = (id) => { setInjury(id); setPart('blessures'); window.scrollTo({ top: 0 }); };
 
   const choose = (p) => { setSel(p.date); setFocusPick(null); setMinutesPick(null); setSwaps({}); };
@@ -136,12 +138,12 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
               <Text size="sm" color="secondary">{seance.why}</Text>
               <Chips value={minutes} onChange={(v) => v && setMinutesPick(v)} options={[15, 25, 35].map((m) => ({ value: m, label: `${m} min` }))} />
             </Tile>
-            <Tile icon={HeartPulse} title="Une douleur ?" note={Object.keys(pains).length ? `${Object.keys(pains).length} zone${Object.keys(pains).length > 1 ? 's' : ''} aujourd'hui, séance adaptée` : 'Touche la zone, la séance s\'adapte'}>
-              <BodyMap value={pains} onChange={setPains} />
-              {injuriesFor(pains).length > 0 && (
+            <Tile icon={HeartPulse} title="Une douleur ?" note={Object.keys(pains).length ? `${spotNames(Object.keys(spots)).join(', ') || 'Notée aujourd\'hui'} · séance adaptée` : 'Trouve le muscle, la séance s\'adapte'}>
+              <BodyMap value={spots} onChange={setSpots} hasOther={Object.keys(pains).length > 0} />
+              {alike.length > 0 && (
                 <VStack gap={2}>
                   <Text weight="semibold">Ça ressemble à quoi ?</Text>
-                  <HStack gap={2} wrap="wrap">{injuriesFor(pains).map((x) => <Button key={x.id} label={x.name} size="sm" variant="secondary" onClick={() => openInjury(x.id)} />)}</HStack>
+                  <HStack gap={2} wrap="wrap">{alike.map((x) => <Button key={x.id} label={x.name} size="sm" variant="secondary" onClick={() => openInjury(x.id)} />)}</HStack>
                 </VStack>
               )}
             </Tile>

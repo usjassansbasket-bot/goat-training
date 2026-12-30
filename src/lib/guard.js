@@ -2,6 +2,7 @@
 import { addDays, diffDays, startOfWeek, formatDuration } from './dates.js';
 import { formRatio } from './load.js';
 import { weekTarget, SOURCE_LABEL } from './target.js';
+import { zonesOf, spotNames } from './muscles.js';
 import { PAIN_AREAS } from './exercises.js';
 import { PHASES, WORKOUT_TYPES } from './program.js';
 import { PHASE_TEXT } from './pause.js';
@@ -128,6 +129,16 @@ export function logPains(prefs, date, zones) {
   return { pains: { date, zones }, pain_log: log };
 }
 
+// Muscles signalés : les zones en découlent ; le détail est gardé dans le journal (clé _m).
+export function logSpots(prefs, date, spots) {
+  const clean = Object.fromEntries(Object.entries(spots || {}).filter(([, v]) => v));
+  const out = logPains(prefs, date, zonesOf(clean));
+  if (out.pain_log[date]) out.pain_log[date] = { ...out.pain_log[date], _m: clean };
+  return { ...out, pains: { ...out.pains, spots: clean } };
+}
+// Douleurs du jour : { pains: zones, spots: muscles }.
+export const painsOf = (prefs, date) => (prefs?.pains?.date === date ? { pains: prefs.pains.zones || {}, spots: prefs.pains.spots || {} } : { pains: {}, spots: {} });
+
 /**
  * Tendance par zone sur 28 jours : jours signalés, dont douleurs fortes, et sens (en hausse, stable, en baisse, disparue).
  */
@@ -147,6 +158,7 @@ export function painTrends(log, today) {
       days28: in28.length,
       days14: days.filter((d) => d >= addDays(today, -13)).length,
       forte14: days.filter((d) => d >= addDays(today, -13) && log[d][zone] === 'forte').length,
+      muscles: spotNames([...new Set(in28.flatMap((d) => Object.keys(log[d]._m || {})))].filter((m) => zonesOf({ [m]: 'legere' })[zone])),
       series: Array.from({ length: 28 }, (_, i) => { const d = addDays(today, i - 27); const v = log[d]?.[zone]; return v === 'forte' ? 2 : v ? 1 : 0; }),
     });
   }
@@ -210,6 +222,14 @@ export const PAIN_PLAN = {
       { title: 'Reprendre', text: 'Footings courts et plats, puis rallonge si le lendemain matin reste calme.' },
     ],
     consult: 'Point précis sur l\'os, douleur la nuit, fourmillements, ou pas de mieux en 6 semaines.',
+  },
+  tronc: {
+    steps: [
+      { title: 'Adapter', text: 'Course facile possible si elle ne réveille rien. Allège le gainage et le haut du corps.' },
+      { title: 'Renforcer', text: 'Dead bug et bird dog, lentement, sans douleur.' },
+      { title: 'Reprendre', text: 'Charges et rotations quand rire, tousser et se retourner ne font plus mal.' },
+    ],
+    consult: 'Douleur dans la poitrine à l\'effort ou qui serre : appelle le 15. Aussi si tu as du mal à respirer ou de la fièvre.',
   },
   bas_du_dos: {
     steps: [

@@ -9,6 +9,7 @@ export const BODY_POINTS = {
   epaule: [[64, 98], [136, 98]],
   coude_poignet: [[46, 170], [154, 170]],
   bas_du_dos: [[100, 192]],
+  tronc: [[100, 130]],
   hanche: [[78, 228], [122, 228]],
   cuisse: [[82, 274], [118, 274]],
   genou: [[81, 318], [119, 318]],

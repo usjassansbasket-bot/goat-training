@@ -284,6 +284,7 @@ export function PainTrends({ log, today, compact = false }) {
             <Text weight="semibold">{p.label}</Text>
             <Pill color={color[p.trend]}>{TREND_LABEL[p.trend]}</Pill>
           </HStack>
+          {p.muscles.length > 0 && <Text size="sm">{p.muscles.join(', ')}</Text>}
           <Strip series={p.series} />
           <Text size="sm" color="secondary">{`${p.days28} jour${p.days28 > 1 ? 's' : ''} sur 28 · dernière fois ${p.last === today ? 'aujourd\'hui' : formatShort(p.last)}`}</Text>
           {p.trend !== 'disparue' && <div><Button label="Voir le plan de reprise" size="sm" variant="secondary" onClick={() => setPlan(p)} /></div>}
@@ -342,6 +343,7 @@ function PainBodyTile({ trends, today, color }) {
               <Text weight="semibold">{p.label}</Text>
               <Pill color={color[p.trend]}>{TREND_LABEL[p.trend]}</Pill>
             </HStack>
+            {p.muscles.length > 0 && <Text size="sm">{p.muscles.join(', ')}</Text>}
             <Strip series={p.series} />
             <Text size="sm" color="secondary">{`${p.days28} jour${p.days28 > 1 ? 's' : ''} sur 28 · dernière fois ${p.last === today ? 'aujourd\'hui' : formatShort(p.last)}`}</Text>
             {p.trend !== 'disparue' && <div><Button label="Voir le plan de reprise" size="sm" variant="secondary" onClick={() => setPlan(p)} /></div>}

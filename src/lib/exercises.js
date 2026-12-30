@@ -17,6 +17,7 @@ export const PAIN_AREAS = {
   jambe: 'Tibia / mollet',
   pied: 'Pied',
   bas_du_dos: 'Bas du dos',
+  tronc: 'Ventre / haut du dos',
   epaule: 'Épaule',
   coude_poignet: 'Coude / poignet',
 };

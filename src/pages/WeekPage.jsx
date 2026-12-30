@@ -35,6 +35,7 @@ import { LiveSession } from '../ui/LiveSession.jsx';
 import { SessionForm } from '../ui/SessionForm.jsx';
 import { WorkoutDialog, sessionFromWorkout } from '../ui/Workout.jsx';
 import { buildRenfo, FOCUS, focusRotation } from '../lib/renfo.js';
+import { painsOf } from '../lib/guard.js';
 import { weekDays, balance, weekWarnings, KIND_ORDER } from '../lib/hybrid.js';
 import { updateWorkout, removeWorkout, addWorkout, PHASES, weekIndexOf } from '../lib/program.js';
 import { emptySession } from '../lib/sessions.js';
@@ -135,7 +136,7 @@ export function WeekPage({ program, saveProgram, profile, sessions, templates, f
   // Séance de renfo construite selon le matériel, les douleurs du jour et le thème prévu.
   const startRenfo = (w, extra = null) => {
     const r = buildRenfo({ focus: FOCUS[w?.template] ? w.template : focusRotation(sports)[0], equip: prefs?.renfo?.equip, level: profile?.level,
-      pains: prefs?.pains?.date === todayFn() ? prefs.pains.zones : {}, minutes: w?.duration_min || 25 });
+      ...painsOf(prefs, todayFn()), injuries: prefs?.renfo?.injuries, minutes: w?.duration_min || 25 });
     setLive({ name: r.name, exercises: r.exercises, extra });
   };
   const doItem = (it) => {

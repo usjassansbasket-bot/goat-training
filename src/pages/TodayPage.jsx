@@ -13,7 +13,7 @@ import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { Footprints, Dumbbell, Trophy, Bike, HeartPulse, UserRound, ChevronRight, Moon, Flag, CalendarDays, Upload, PlayCircle, Thermometer, Sunrise, Sparkles, Flame, Wind, Check, CalendarPlus, PauseCircle, ChevronDown, RotateCcw } from 'lucide-react';
 import { QuickRate } from '../ui/QuickRate.jsx';
 import { StatusPill, GuardBanner, PauseBanner, PauseDialog, CycleEndCard, FuelDialog, PainTrends, raceMinutes } from '../ui/Coach.jsx';
-import { injuryGuard, logPains, cyclePhase } from '../lib/guard.js';
+import { injuryGuard, logSpots, painsOf, cyclePhase } from '../lib/guard.js';
 import { pauseProgram, resumeProgram, isCycleOver, programEnd } from '../lib/pause.js';
 import { needsFuel } from '../lib/fuel.js';
 import { RunMode } from '../ui/RunMode.jsx';
@@ -96,7 +96,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
   const main = todayItems.find((x) => x.state !== 'faite' && !x.isRace) || todayItems[0];
 
   // Adaptations du jour : check-in du matin, douleurs, météo, grosse séance la veille.
-  const pains = prefs.pains?.date === t ? prefs.pains.zones : {};
+  const { pains, spots } = painsOf(prefs, t);
   const checkin = prefs.checkin?.date === t ? prefs.checkin : null;
   const weather = manualWeather(prefs, t);
   useEffect(() => {
@@ -130,7 +130,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
   // Séance de renfo construite selon le matériel, les douleurs du jour et le thème prévu.
   const startRenfo = (w, extra = null) => {
     const r = buildRenfo({ focus: FOCUS[w?.template] ? w.template : focusRotation(sports)[0], equip: prefs?.renfo?.equip, level: profile?.level,
-      pains: prefs?.pains?.date === todayFn() ? prefs.pains.zones : {}, minutes: w?.duration_min || 25, injuries: prefs?.renfo?.injuries });
+      ...painsOf(prefs, todayFn()), minutes: w?.duration_min || 25, injuries: prefs?.renfo?.injuries });
     setLive({ name: r.name, exercises: r.exercises, extra });
   };
   const doItem = (it) => {
@@ -392,7 +392,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
         <Dialog isOpen onOpenChange={(o) => !o && setPain(false)} width="min(26rem, 100vw)" maxHeight="94dvh">
           <DialogHeader onOpenChange={(o) => !o && setPain(false)} title="Où as-tu mal ?" subtitle="Le renfo du jour s'adapte à ce que tu signales" />
           <VStack gap={4} padding={4}>
-            <BodyMap value={pains} onChange={(z) => setPrefs(logPains(prefs, t, z))} />
+            <BodyMap value={spots} onChange={(m) => setPrefs(logSpots(prefs, t, m))} hasOther={Object.keys(pains).length > 0} />
             <PainTrends log={prefs.pain_log} today={t} compact />
             <HStack hAlign="end"><Button label="C'est noté" variant="primary" onClick={() => setPain(false)} /></HStack>
           </VStack>

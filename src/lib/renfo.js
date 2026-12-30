@@ -1,6 +1,8 @@
 // Renfo : séances construites selon le sport, le matériel, les douleurs et la semaine.
 // Mobilité : routines courtes guidées (échauffement, retour au calme, réveil, soir).
 import { EXERCISE_BY_ID, PAIN_AREAS, isTimed } from './exercises.js';
+import { FIGURES } from './figures.js';
+import { SPOTS, spotNames } from './muscles.js';
 import { EQUIP, equipSet } from './equip.js';
 import { INJURIES, stageExercises } from './injuries.js';
 
@@ -88,33 +90,38 @@ function prescription(ex, level) {
 /**
  * Une séance de renfo prête à faire.
  * { focus, equip: ['halteres'…], pains: { genou: 'legere'|'forte' }, level, minutes, swaps: { [slot]: n }, injuries: { periostite: 'prevention' } }
+ * spots : muscles douloureux du jour ({ soleaire: 'legere' }) ; les exercices qui les visent sont évités.
  * injuries : blessures suivies. Leurs 2 exercices clés ouvrent la séance, et une zone encore douloureuse est ménagée.
  */
-export function buildRenfo({ focus = 'force', equip = [], pains = {}, level = 'intermediaire', minutes = 25, swaps = {}, injuries = {} }) {
+export function buildRenfo({ focus = 'force', equip = [], pains = {}, level = 'intermediaire', minutes = 25, swaps = {}, injuries = {}, spots = {} }) {
   const f = FOCUS[focus] || FOCUS.force;
   const have = equipSet(equip);
   const followed = Object.entries(injuries || {}).filter(([id, stage]) => INJURIES[id]?.stages?.[stage]);
   pains = { ...Object.fromEntries(followed.filter(([, stage]) => stage === 'calme').map(([id]) => [INJURIES[id].zone, 'legere'])), ...Object.fromEntries(Object.entries(pains).filter(([, v]) => v)) };
   const hurt = painfulJoints(pains);
   const strong = hurt.filter((k) => pains[k] === 'forte');
+  const sore = Object.keys(spots).filter((id) => spots[id] && SPOTS[id]?.fig);
+  const works = (ex, level) => (FIGURES[ex.id]?.m || []).some((m) => sore.some((id) => SPOTS[id].fig === m && (!level || spots[id] === level)));
+  const tooMuch = (ex) => ex.joints.some((j) => strong.includes(j)) || works(ex, 'forte');
+  const strongNames = [...new Set([...spotNames(Object.keys(spots).filter((id) => spots[id] === 'forte')), ...(Object.values(spots).includes('forte') ? [] : strong.map((j) => PAIN_AREAS[j]))])].join(', ').toLowerCase();
   const notes = [];
   const nSlots = minutes <= 15 ? 4 : minutes >= 35 ? 6 : 5;
   const used = new Set();
   const exercises = [];
   const key = followed.slice(0, 2).flatMap(([id, stage]) => stageExercises(id, stage, equip).slice(0, followed.length > 1 ? 1 : 2));
   key.forEach((x, i) => {
-    if (used.has(x.exercise_id) || EXERCISE_BY_ID[x.exercise_id].joints.some((j) => strong.includes(j))) return;
+    if (used.has(x.exercise_id) || tooMuch(EXERCISE_BY_ID[x.exercise_id])) return;
     used.add(x.exercise_id);
     exercises.push({ ...x, slot: `b${i}`, isKey: true });
   });
   if (exercises.length) notes.push(`Avec les exercices clés pour : ${followed.slice(0, 2).map(([id]) => INJURIES[id].name.toLowerCase()).join(', ')}.`);
   f.slots.slice(0, Math.max(3, nSlots - Math.max(0, exercises.length - 1))).forEach((slot, i) => {
     const doable = slot.map((id) => EXERCISE_BY_ID[id]).filter((ex) => ex && ex.equip.some((e) => have.has(e)) && !used.has(ex.id));
-    const safe = doable.filter((ex) => !ex.joints.some((j) => strong.includes(j)));
-    const gentle = safe.filter((ex) => !ex.joints.some((j) => hurt.includes(j)));
+    const safe = doable.filter((ex) => !tooMuch(ex));
+    const gentle = safe.filter((ex) => !ex.joints.some((j) => hurt.includes(j)) && !works(ex));
     const options = gentle.length ? gentle : safe;
     if (doable.length && !options.length) {
-      notes.push(`${doable[0].name} retiré : douleur forte (${doable[0].joints.filter((j) => strong.includes(j)).map((j) => PAIN_AREAS[j].toLowerCase()).join(', ')}).`);
+      notes.push(`${doable[0].name} retiré : douleur forte (${strongNames}).`);
       return;
     }
     if (!options.length) return;
@@ -123,7 +130,7 @@ export function buildRenfo({ focus = 'force', equip = [], pains = {}, level = 'i
     used.add(pick.id);
     exercises.push({ slot: i, alternatives: options.length, exercise_id: pick.id, name: pick.name, group: pick.group, sets: prescription(pick, level) });
   });
-  if (hurt.length && !notes.some((n) => n.includes('douleur'))) notes.push(`Rien qui force sur : ${hurt.map((j) => PAIN_AREAS[j].toLowerCase()).join(', ')}.`);
+  if (hurt.length && !notes.some((n) => n.includes('douleur'))) notes.push(`Rien qui force sur : ${(spotNames(Object.keys(spots)).length ? spotNames(Object.keys(spots)) : hurt.map((j) => PAIN_AREAS[j])).join(', ').toLowerCase()}.`);
   return { focus, name: f.label, why: f.why, minutes, exercises, notes };
 }
 
