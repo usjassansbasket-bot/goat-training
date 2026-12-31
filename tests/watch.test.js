@@ -8,15 +8,27 @@ import { PRESETS, plannedInterval } from '../src/lib/intervals.js';
 describe('envoi montre', () => {
   it('traduit un fractionné en séance structurée intervals.icu', () => {
     const t = intervalToIcu(PRESETS[1], { vma: 240, facile: [330, 360] });
-    expect(t).toContain('- 20m 5:30-6:00/km Pace');
-    expect(t).toContain('10x\n- 0.4km 3:55-4:05/km Pace\n- Récup trot 90s 6:00-7:00/km Pace intensity=rest');
-    expect(t).toContain('Retour au calme\n- 10m');
+    expect(t).toContain('- Tranquille 20m intensity=warmup');
+    expect(t).toContain('10x\n- 0.4km 3:55-4:05/km Pace\n- Récup trot 90s intensity=rest');
+    expect(t).toContain('Retour au calme\n- Tranquille 10m intensity=cooldown');
   });
+  it('aucune allure visée à l’échauffement, en récup et au retour au calme', () => {
+    const paces = { facile: [330, 360], seuil: 270, '10k': 260 };
+    const texts = [...PRESETS.map((x) => intervalToIcu(x, paces)), ...PRESETS.map((x) => intervalToIcu(x)),
+      ...['seuil', 'fractionne', 'cotes'].map((subtype) => workoutToIcu({ subtype, duration_min: 55 }, paces))];
+    for (const t of texts) {
+      const soft = t.split('\n').filter((l) => /intensity=(warmup|rest|cooldown)/.test(l));
+      expect(soft.length).toBeGreaterThan(1);
+      for (const l of soft) expect(l).not.toMatch(/Pace|Z\d|\/km/);
+    }
+    expect(workoutToIcu({ subtype: 'seuil', duration_min: 55 }, paces)).toContain('- 30m 4:25-4:35/km Pace');
+  });
+
   it('30/30 en 2 séries, sans allures connues : zones', () => {
     const t = intervalToIcu(PRESETS[0]);
     expect(t.match(/10x/g).length).toBe(2);
     expect(t).toContain('- 30s Z5 Pace');
-    expect(t).toContain('Entre les séries\n- Récup trot 3m Z1 Pace');
+    expect(t).toContain('Entre les séries\n- Récup trot 3m intensity=rest');
   });
   it('séance du programme', () => {
     expect(workoutToIcu({ subtype: 'footing', duration_min: 45 })).toBe('Footing\n- 45m Z2 Pace');

@@ -18,12 +18,10 @@ function easy(paces) {
   return f ? `${mmss(Math.min(...f))}-${mmss(Math.max(...f))}/km Pace` : 'Z2 Pace';
 }
 const dur = (b) => (b.kind === 'dist' ? `${b.value / 1000}km` : b.value % 60 ? `${b.value}s` : `${b.value / 60}m`);
-// Récup : au plus lent de l'allure facile en trottinant, sans cible sinon (les zones demandent une allure seuil réglée dans intervals.icu).
-function rest(seconds, kind, paces) {
-  const slow = paces?.facile ? Math.max(...paces.facile) : null;
-  const pace = kind === 'trot' ? (slow ? `${mmss(slow)}-${mmss(slow + 60)}/km Pace` : 'Z1 Pace') : '';
-  return step(REST[kind] || 'Récup', secs(seconds), pace, 'intensity=rest');
-}
+// Échauffement, récup et retour au calme : jamais d'allure visée, juste la durée. La montre ne doit pas pousser à accélérer.
+const rest = (seconds, kind) => step(REST[kind] || 'Récup', secs(seconds), 'intensity=rest');
+const warmup = (min) => step('Tranquille', `${min}m`, 'intensity=warmup');
+const cooldown = (min) => step('Tranquille', `${min}m`, 'intensity=cooldown');
 const CUE = { cotes: 'En côte', ressenti: 'Au ressenti' };
 const step = (...parts) => `- ${parts.filter(Boolean).join(' ')}`;
 const secs = (s) => (s % 60 ? `${s}s` : `${s / 60}m`);
@@ -31,18 +29,18 @@ const REST = { trot: 'Récup trot', marche: 'Récup marche', statique: 'Récup' 
 
 export function intervalToIcu(w, paces = null) {
   const out = [];
-  if (w.warmup) out.push('Échauffement', step(`${w.warmup}m`, easy(paces), 'intensity=warmup'), '');
+  if (w.warmup) out.push('Échauffement', warmup(w.warmup), '');
   const sets = Math.max(1, Number(w.sets) || 1);
   for (let s = 0; s < sets; s++) {
     w.blocks.forEach((b, i) => {
       out.push(b.reps > 1 ? `${b.reps}x` : `Bloc ${i + 1}`);
       out.push(step(b.sec ? '' : CUE[b.pace], dur(b), target(paces, b.pace, b.sec)));
-      if (b.rest) out.push(rest(b.rest, b.restKind, paces));
+      if (b.rest) out.push(rest(b.rest, b.restKind));
       out.push('');
     });
-    if (s < sets - 1 && w.setRest) out.push('Entre les séries', rest(w.setRest, 'trot', paces), '');
+    if (s < sets - 1 && w.setRest) out.push('Entre les séries', rest(w.setRest, 'trot'), '');
   }
-  if (w.cooldown) out.push('Retour au calme', step(`${w.cooldown}m`, easy(paces), 'intensity=cooldown'));
+  if (w.cooldown) out.push('Retour au calme', cooldown(w.cooldown));
   return out.join('\n').trim();
 }
 
@@ -54,8 +52,8 @@ export function workoutToIcu(w, paces = null) {
   const warm = 15;
   const cool = 10;
   const main = Math.max(5, total - warm - cool);
-  return ['Échauffement', step(`${warm}m`, easy(paces), 'intensity=warmup'), '', 'Corps de séance', step(CUE[key], `${main}m`, target(paces, key)), '',
-    'Retour au calme', step(`${cool}m`, easy(paces), 'intensity=cooldown')].join('\n');
+  return ['Échauffement', warmup(warm), '', 'Corps de séance', step(CUE[key], `${main}m`, target(paces, key)), '',
+    'Retour au calme', cooldown(cool)].join('\n');
 }
 
 // Consignes libres placées au-dessus des étapes : on évite qu'intervals.icu les lise comme des étapes (listes « - … » ou « 1. … »).
