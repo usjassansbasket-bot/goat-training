@@ -16,10 +16,10 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { Switch } from '@astryxdesign/core/Switch';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
-import { Plus, Flag, History } from 'lucide-react';
+import { Plus, Flag, History, Milestone } from 'lucide-react';
 import { Tile, TileGroup } from '../ui/Tile.jsx';
 import * as store from '../lib/store.js';
-import { PRIORITIES, emptyGoal, validateGoal, normalizeGoal, goalStatus } from '../lib/goals.js';
+import { PRIORITIES, TERRAINS, programSteps, emptyGoal, validateGoal, normalizeGoal, goalStatus } from '../lib/goals.js';
 import { today, formatDay, addDays } from '../lib/dates.js';
 
 const err = (m) => (m ? { type: 'error', message: m } : undefined);
@@ -58,6 +58,12 @@ function GoalForm({ initial, onClose }) {
             </SegmentedControl>
             <Text type="supporting" color="secondary">{PRIORITIES[g.priority].hint}</Text>
           </VStack>
+          <VStack gap={1}>
+            <Text weight="semibold">Terrain</Text>
+            <SegmentedControl value={g.terrain || ''} onChange={(v) => set({ terrain: v })} layout="fill">
+              {Object.entries(TERRAINS).map(([k, l]) => <SegmentedControlItem key={k} value={k} label={l} />)}
+            </SegmentedControl>
+          </VStack>
           <DateInput label={isStage ? 'Première étape' : 'Date'} value={g.date} onChange={(v) => set({ date: v || '' })} status={err(errors.date)} weekStartsOn="mon" />
           <Switch label="Course à étapes (sur plusieurs jours)" value={isStage} onChange={(v) => set({ _stage: v, end_date: v ? g.end_date || addDays(g.date, 2) : '' })} />
           {isStage && <DateInput label="Dernière étape" value={g.end_date || undefined} onChange={(v) => set({ end_date: v || '' })} status={err(errors.end_date)} weekStartsOn="mon" />}
@@ -84,6 +90,7 @@ function GoalForm({ initial, onClose }) {
 function GoalRow({ g, t, onClick }) {
   const st = goalStatus(g, t);
   const details = [g.end_date ? `${formatDay(g.date)} → ${formatDay(g.end_date)}` : formatDay(g.date)];
+  if (TERRAINS[g.terrain]) details.push(TERRAINS[g.terrain]);
   if (g.distance_km) details.push(`${String(g.distance_km).replace('.', ',')} km`);
   if (g.elevation_m) details.push(`${g.elevation_m} m D+`);
   return (
@@ -95,11 +102,25 @@ function GoalRow({ g, t, onClick }) {
   );
 }
 
-export function GoalsPage({ goals, isEmbedded = false }) {
+function Steps({ steps }) {
+  const add = async () => { for (const s of steps) await store.save('goals', s); };
+  return (
+    <VStack gap={3}>
+      <List hasDividers edge="flush">
+        {steps.map((s) => <ListItem key={s.plan_step} itemKey={s.plan_step} label={s.name} description={`${formatDay(s.date)} · ${TERRAINS[s.terrain]}`} />)}
+      </List>
+      <Text type="supporting" color="secondary">Quand une course est choisie, touche l'étape pour changer son nom et sa date.</Text>
+      <Button label={steps.length > 1 ? `Ajouter ces ${steps.length} étapes` : 'Ajouter cette étape'} variant="primary" icon={<Icon icon={Plus} />} clickAction={add} />
+    </VStack>
+  );
+}
+
+export function GoalsPage({ goals, program = null, isEmbedded = false }) {
   const [editing, setEditing] = useState(null);
   const t = today();
   const sorted = [...goals].sort((a, b) => a.date.localeCompare(b.date));
   const active = sorted.filter((g) => goalStatus(g, t).code !== 'terminee');
+  const steps = programSteps(program, goals, t);
   const done = sorted.filter((g) => goalStatus(g, t).code === 'terminee').reverse();
 
   return (
@@ -108,8 +129,13 @@ export function GoalsPage({ goals, isEmbedded = false }) {
         {isEmbedded ? <Text weight="semibold" size="lg">Mes courses</Text> : <Heading level={1}>Objectifs</Heading>}
         <Button label="Ajouter" variant="primary" icon={<Icon icon={Plus} />} onClick={() => setEditing(emptyGoal(addDays(t, 60)))} />
       </HStack>
-      {goals.length === 0 && <EmptyState title="Aucun objectif" description="Ajoute tes courses : le compte à rebours et la préparation apparaîtront ici." />}
-      {goals.length > 0 && <TileGroup key={active.length ? 'a' : 'p'} defaultOpen={active.length ? 'À venir' : 'Passés'}>
+      {goals.length === 0 && !steps.length && <EmptyState title="Aucun objectif" description="Ajoute tes courses : le compte à rebours et la préparation apparaîtront ici." />}
+      {(goals.length > 0 || steps.length > 0) && <TileGroup key={steps.length ? 's' : active.length ? 'a' : 'p'} defaultOpen={steps.length ? 'Étapes de mon programme' : active.length ? 'À venir' : 'Passés'}>
+      {steps.length > 0 && (
+        <Tile icon={Milestone} title="Étapes de mon programme" aside={`${steps.length} à ajouter`}>
+          <Steps steps={steps} />
+        </Tile>
+      )}
       {active.length > 0 && (
         <Tile icon={Flag} title="À venir" aside={`${active.length}`}>
           <List hasDividers edge="flush">{active.map((g) => <GoalRow key={g.id} g={g} t={t} onClick={() => setEditing(g)} />)}</List>

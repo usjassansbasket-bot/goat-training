@@ -140,7 +140,7 @@ export function Bib({ goal, profile, program, sessions, today, wallImage, gear: 
           <VStack gap={2}>
             <Text weight="semibold">Plan de course</Text>
             <TextInput label="Temps visé" value={target} onChange={setTarget} placeholder="Ex. 44:30 ou 1:39:00"
-              description={pred ? `D'après ton niveau : ${formatTime(pred)}${goal.elevation_m > 300 ? ' (sans compter le dénivelé)' : ''}` : 'Indique le temps que tu vises.'} />
+              description={pred ? `D'après ton niveau : ${formatTime(pred)}${goal.elevation_m > 300 || goal.terrain === 'trail' ? ' (sans compter le dénivelé)' : ''}` : 'Indique le temps que tu vises.'} />
             <Selector label="Profil du parcours" value={routeId} onChange={setRouteId}
               options={[{ value: '', label: 'Plat (sans tracé)' }, ...traced.map((r) => ({ value: r.id, label: `${r.name} (${km(r.distance_km)} km)` }))]} />
             {saveGear && !route && (

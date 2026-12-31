@@ -152,7 +152,7 @@ export function cycleReview(program, sessions, today) {
 // Distance d'une course → type de programme.
 export function targetTypeFor(goal) {
   const d = Number(goal?.distance_km) || 0;
-  if (Number(goal?.elevation_m) >= 400) return 'trail';
+  if (Number(goal?.elevation_m) >= 400 || goal?.terrain === 'trail') return 'trail';
   if (!d) return 'forme';
   if (d <= 6) return '5k';
   if (d <= 12) return '10k';

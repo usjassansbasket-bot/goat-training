@@ -48,7 +48,7 @@ import { showToast } from '../ui/Toast.jsx';
 import { upsertPlan } from '../lib/planning.js';
 import { weekDays, otherSportName } from '../lib/hybrid.js';
 import { formRatio } from '../lib/load.js';
-import { upcomingGoals } from '../lib/goals.js';
+import { headlineGoal, stepLine } from '../lib/goals.js';
 import { emptySession, sortByDateDesc, sportLabel, subtypeLabel, weekSummary } from '../lib/sessions.js';
 import { today as todayFn, addDays, startOfWeek, formatDay, formatDuration, diffDays, startOfMonth, addMonths } from '../lib/dates.js';
 import { DAYS, predictTime, formatTime } from '../lib/profile.js';
@@ -146,7 +146,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
     return setLog(it.session);
   };
 
-  const race = features.objectifs ? upcomingGoals(goals, t)[0] : null;
+  const { race, step } = features.objectifs ? headlineGoal(goals, t) : {};
   const cards = [];
   if (main) {
     const done = main.state === 'faite';
@@ -188,10 +188,10 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
     });
   }
   if (race) {
-    const pred = profile?.paces?.vdot && race.distance_km && !race.elevation_m ? `objectif possible ${formatTime(predictTime(profile.paces.vdot, race.distance_km * 1000))}` : null;
+    const pred = profile?.paces?.vdot && race.distance_km && !race.elevation_m && race.terrain !== 'trail' ? `objectif possible ${formatTime(predictTime(profile.paces.vdot, race.distance_km * 1000))}` : null;
     cards.push({
       key: 'race', bg: GRAD.race, kicker: race.name, art: <Art kind="race" />, big: race.date === t ? 'Jour J !' : `J-${diffDays(t, race.date)}`,
-      text: [formatDay(race.date), race.distance_km && `${km(race.distance_km)} km`, race.elevation_m && `${race.elevation_m} m D+`, pred].filter(Boolean).join(' · '),
+      text: [formatDay(race.date), race.distance_km && `${km(race.distance_km)} km`, race.elevation_m && `${race.elevation_m} m D+`, pred, stepLine(step, t)].filter(Boolean).join(' · '),
       actions: [<StoryButton key="b" label="Mon dossard" onClick={() => setBib(true)} />, <StoryButton key="f" isGhost label="Ravitos" onClick={() => setFuel({ title: race.name, minutes: raceMinutes(race, profile), intensity: 'course' })} />, <StoryButton key="g" isGhost label="Mes progrès" onClick={() => go('progres')} />],
     });
   }

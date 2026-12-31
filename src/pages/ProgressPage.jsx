@@ -29,7 +29,7 @@ import { SessionForm } from '../ui/SessionForm.jsx';
 import { PlanningPage } from './PlanningPage.jsx';
 import { GoalsPage } from './GoalsPage.jsx';
 import { formRatio, sessionLoad } from '../lib/load.js';
-import { upcomingGoals } from '../lib/goals.js';
+import { headlineGoal, stepLine } from '../lib/goals.js';
 import { SPORTS, sortByDateDesc, sportLabel, subtypeLabel } from '../lib/sessions.js';
 import { today as todayFn, formatDay, formatDuration, diffDays } from '../lib/dates.js';
 import { predictTime, formatTime } from '../lib/profile.js';
@@ -77,7 +77,7 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
   const tabs = ['resume', features.objectifs && 'objectifs', 'trophees', 'seances'].filter(Boolean);
   const [section, setSection] = useState(initialSection === 'charge' ? 'seances' : tabs.includes(initialSection) ? initialSection : tabs[0]);
   const [edit, setEdit] = useState(null);
-  const race = features.objectifs ? upcomingGoals(goals, t)[0] : null;
+  const { race, step } = features.objectifs ? headlineGoal(goals, t) : {};
   const vdot = profile?.paces?.vdot;
   const [bib, setBib] = useState(false);
   const [fuel, setFuel] = useState(false);
@@ -107,7 +107,8 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
                 <Text color="inherit" style={{ opacity: 0.85 }}>{race.name}</Text>
                 <Text size="4xl" weight="bold" color="inherit">{race.date === t ? 'Jour J' : `J-${diffDays(t, race.date)}`}</Text>
                 <Text color="inherit" style={{ opacity: 0.9 }}>{[formatDay(race.date), race.distance_km && `${km(race.distance_km)} km`].filter(Boolean).join(' · ')}</Text>
-                {vdot && race.distance_km && !race.elevation_m && <Text color="inherit" weight="semibold">{`Chrono possible : ${formatTime(predictTime(vdot, race.distance_km * 1000))}`}</Text>}
+                {step && <Text color="inherit" weight="semibold">{stepLine(step, t)}</Text>}
+                {vdot && race.distance_km && !race.elevation_m && race.terrain !== 'trail' && <Text color="inherit" weight="semibold">{`Chrono possible : ${formatTime(predictTime(vdot, race.distance_km * 1000))}`}</Text>}
                 <HStack gap={2} wrap="wrap">
                   <button type="button" onClick={() => setBib(true)} style={{ marginTop: 6, minHeight: 40, padding: '0 14px', borderRadius: 12, border: 0, background: '#fff', color: '#8a1840', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>Mon dossard et mon plan</button>
                   <button type="button" onClick={() => setFuel(true)} style={{ marginTop: 6, minHeight: 40, padding: '0 14px', borderRadius: 12, border: 0, background: 'rgba(255,255,255,.22)', color: '#fff', font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>Mes ravitos</button>
@@ -178,7 +179,7 @@ export function ProgressPage({ sessions, goals, features, profile, sports, secti
       </>)}
 
       {section === 'seances' && features.stats && <PlanningPage sessions={sessions} goals={goals} isEmbedded />}
-      {section === 'objectifs' && <GoalsPage goals={goals} isEmbedded />}
+      {section === 'objectifs' && <GoalsPage goals={goals} program={program} isEmbedded />}
       {section === 'objectifs' && features.allures && (
         <TileGroup><Tile icon={GaugeIcon} title="Et si…" note="Simulateur de chrono">
           <Simulator initialVma={profile?.paces?.vma_kmh} />

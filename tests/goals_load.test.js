@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { goalStatus, validateGoal, upcomingGoals } from '../src/lib/goals.js';
+import { goalStatus, validateGoal, upcomingGoals, programSteps, headlineGoal, stepLine, normalizeGoal } from '../src/lib/goals.js';
 import { sessionLoad, loadByWeek, loadByDay, loadByMonth, prepWindow, loadForRace } from '../src/lib/load.js';
 import { diffDays } from '../src/lib/dates.js';
 
@@ -27,6 +27,33 @@ describe('objectifs', () => {
       { name: 'a', date: '2027-01-10', priority: 'A' },
     ];
     expect(upcomingGoals(goals, '2026-12-16').map((g) => g.name)).toEqual(['a', 'b']);
+  });
+
+  it('les courses d’étape du programme deviennent des objectifs B, une seule fois', () => {
+    const w = (date, details, subtype = 'competition') => ({ date, details, subtype });
+    const program = { target: { date: '2027-10-30' }, workouts: [
+      w('2027-06-20', 'Trail de 20 à 25 km. Première course en relief. En douceur.'), w('2027-03-21', '10 km. Une course test.'),
+      w('2027-05-16', 'Semi-marathon. Finis solide.'), w('2027-10-30', 'Course finale'), w('2027-03-20', 'Facile', 'footing'), w('2026-01-01', '5 km')] };
+    const steps = programSteps(program, [], '2026-12-31');
+    expect(steps.map((s) => [s.name, s.distance_km, s.terrain, s.priority])).toEqual([
+      ['10 km', 10, 'route', 'B'], ['Semi-marathon', 21.1, 'route', 'B'], ['Trail de 20 à 25 km', 25, 'trail', 'B']]);
+    expect(steps[2].note).toBe('Première course en relief. En douceur.');
+    for (const s of steps) expect(validateGoal(s)).toEqual({});
+    // Renommée et déplacée : l'étape n'est pas proposée de nouveau.
+    const moved = normalizeGoal({ ...steps[0], id: 'x', name: 'Ma course', date: '2027-04-04' });
+    expect(programSteps(program, [moved, steps[1], steps[2]], '2026-12-31')).toEqual([]);
+    expect(programSteps(null, [], '2026-12-31')).toEqual([]);
+  });
+
+  it('l’objectif principal reste devant, sauf dans les 2 semaines avant une étape', () => {
+    const A = { name: 'Finale', date: '2027-10-30', priority: 'A' };
+    const B = { name: '10 km', date: '2027-03-21', priority: 'B' };
+    expect(headlineGoal([A, B], '2027-03-01')).toEqual({ race: A, step: B });
+    expect(stepLine(B, '2027-03-01')).toBe('Prochaine étape : 10 km, J-20');
+    expect(headlineGoal([A, B], '2027-03-07')).toEqual({ race: B, step: null });
+    expect(headlineGoal([A, B], '2027-03-22')).toEqual({ race: A, step: null });
+    expect(headlineGoal([B], '2027-03-01')).toEqual({ race: B, step: null });
+    expect(headlineGoal([], '2027-03-01')).toEqual({ race: null, step: null });
   });
 });
 
