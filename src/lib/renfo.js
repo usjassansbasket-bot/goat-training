@@ -4,7 +4,7 @@ import { EXERCISE_BY_ID, PAIN_AREAS, isTimed } from './exercises.js';
 import { FIGURES } from './figures.js';
 import { SPOTS, spotNames } from './muscles.js';
 import { EQUIP, equipSet } from './equip.js';
-import { INJURIES, stageExercises } from './injuries.js';
+import { INJURIES, stageExercises, injurySession } from './injuries.js';
 
 export { EQUIP, equipSet };
 
@@ -107,6 +107,11 @@ export const FOCUS = {
       ['russian_twist', 'bird_dog'],
     ],
   },
+  // Deux blessures à la fois : la séance vient de leur fiche (étape, matériel, durée).
+  tibia_genou: {
+    label: 'Périostite + essuie-glace', short: 'Tibia + genou', injury: 'periostite+essuie_glace', slots: [],
+    why: 'Mollets et pieds pour le tibia, hanches pour le genou. L\'étape (« J\'ai mal », « Ça va mieux »…) se règle dans Blessures.',
+  },
   // Kettlebell : needs = matériel supposé présent quand on choisit la séance, même s'il n'est pas coché.
   kb_complet: {
     label: 'Kettlebell haut du corps', short: 'Kettlebell complet', isUpper: true, needs: 'halteres',
@@ -172,8 +177,12 @@ function prescription(ex, level) {
  * spots : muscles douloureux du jour ({ soleaire: 'legere' }) ; les exercices qui les visent sont évités.
  * injuries : blessures suivies. Leurs 2 exercices clés ouvrent la séance, et une zone encore douloureuse est ménagée.
  */
-export function buildRenfo({ focus = 'force', equip = [], pains = {}, level = 'intermediaire', minutes = 25, swaps = {}, injuries = {}, spots = {} }) {
+export function buildRenfo({ focus = 'force', equip = [], pains = {}, level = 'intermediaire', minutes = 25, swaps = {}, injuries = {}, spots = {}, injuryStages = {} }) {
   const f = FOCUS[focus] || FOCUS.force;
+  if (f.injury) {
+    const s = injurySession(f.injury, { ...injuryStages, ...injuries }, equip, { minutes, level, pains, swaps });
+    return { focus, name: f.label, why: f.why, minutes, exercises: s.exercises, notes: s.notes };
+  }
   const have = equipSet(f.needs ? [...equip, f.needs] : equip);
   const followed = Object.entries(injuries || {}).filter(([id, stage]) => INJURIES[id]?.stages?.[stage]);
   pains = { ...Object.fromEntries(followed.filter(([, stage]) => stage === 'calme').map(([id]) => [INJURIES[id].zone, 'legere'])), ...Object.fromEntries(Object.entries(pains).filter(([, v]) => v)) };

@@ -80,7 +80,7 @@ describe('envoi montre', () => {
   });
   it('débuter : course et marche en alternance', () => {
     const d = watchPayload({ subtype: 'footing', date: '2027-01-02', duration_min: 34, details: '5 min de marche, puis 8 × (1 min de course + 2 min de marche)' }).description;
-    expect(d).toContain('8x\n- Course 1m Z2 Pace\n- Marche 2m intensity=rest');
+    expect(d).toContain('8x\n- Course 1m\n- Marche 2m intensity=rest');
   });
   it('tous les fractionnés de tous les programmes gardent leurs répétitions', () => {
     const profile = buildProfile({ ...EMPTY_ANSWERS, experience: 'regulier', volume: '25-50', longue: '60-90', connaissances: 'bases', frequence: '5', jours: [0, 1, 3, 5, 6], objectif: 'chrono', mode: 'auto', reference: { kind: 'chrono', distance: '10k', time: '45:00' } });

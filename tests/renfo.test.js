@@ -109,3 +109,12 @@ describe('kettlebell haut du corps', () => {
     }
   });
 });
+
+describe('renfo tibia + genou dans un programme', () => {
+  const ids = (o) => buildRenfo({ focus: 'tibia_genou', minutes: 20, ...o }).exercises.map((e) => e.exercise_id);
+  it('suit l’étape de chaque blessure, doux tant que rien n’est réglé', () => {
+    expect(ids({}).slice(0, 2)).toEqual(['mollets_maintien', 'abduction_allongee']);
+    expect(ids({ injuryStages: { periostite: 'reprise', essuie_glace: 'reprise' } }).slice(0, 2)).toEqual(['mollets_flechis', 'bassin_marche']);
+    expect(ids({ injuryStages: { periostite: 'calme' }, injuries: { periostite: 'reprise' } })[0]).toBe('mollets_flechis');
+  });
+});

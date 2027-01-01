@@ -86,7 +86,7 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
   const focus = focusPick || current?.focus || focusRotation(sports)[0];
   const minutes = minutesPick || current?.minutes || 25;
   const injuries = settings.injuries || {};
-  const seance = buildRenfo({ focus, equip: settings.equip, pains, level, minutes, swaps, injuries, spots });
+  const seance = buildRenfo({ focus, equip: settings.equip, pains, level, minutes, swaps, injuries, spots, injuryStages: settings.injuryStages });
   const openInjury = (id) => { setInjury(id); setPart('blessures'); window.scrollTo({ top: 0 }); };
 
   const choose = (p) => { setSel(p.date); setFocusPick(null); setMinutesPick(null); setSwaps({}); };

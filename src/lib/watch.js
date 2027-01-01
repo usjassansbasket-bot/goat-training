@@ -115,14 +115,14 @@ export function parseDetails(details, subtype, duration, paces = null) {
   return w;
 }
 
-// Débuter : marche, puis course et marche en alternance (ou course continue), puis marche.
+// Débuter ou reprendre (sans allure visée sur les petits blocs : on court à l'aise) : marche, puis course et marche en alternance (ou course continue), puis marche.
 function runWalkToIcu(details, paces) {
   const text = String(details || '');
   const alt = text.match(/(\d+) × \((\d+) min de course \+ (\d+) min de marche\)/);
   const cont = text.match(/(\d+) min de course continue/);
   if (!alt && !cont) return null;
   const walk = Number(text.match(/(\d+) min de marche, puis/)?.[1]) || 5;
-  const body = alt ? [`${alt[1]}x`, step('Course', `${alt[2]}m`, easy(paces)), step('Marche', `${alt[3]}m`, 'intensity=rest')] : ['Course', step(`${cont[1]}m`, easy(paces))];
+  const body = alt ? [`${alt[1]}x`, step('Course', `${alt[2]}m`), step('Marche', `${alt[3]}m`, 'intensity=rest')] : ['Course', step(`${cont[1]}m`, easy(paces))];
   return ['Échauffement', step('Marche', `${walk}m`, 'intensity=warmup'), '', ...body, '', 'Retour au calme', step('Marche', '5m', 'intensity=cooldown')].join('\n');
 }
 

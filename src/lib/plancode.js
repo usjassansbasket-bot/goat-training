@@ -7,7 +7,7 @@ import { addDays, startOfWeek } from './dates.js';
 const PREFIX = 'GOAT1.';
 export const CODE_TYPES = ['footing', 'sortie_longue', 'seuil', 'cotes', 'competition', 'renfo', 'fractionne', 'rando'];
 // Ordre figé : les codes déjà envoyés s'appuient dessus.
-export const RENFO_CODES = ['hanches', 'pieds', 'force', 'prevention', 'trail', 'periostite'];
+export const RENFO_CODES = ['hanches', 'pieds', 'force', 'prevention', 'trail', 'periostite', 'tibia_genou'];
 const PHASE = { b: 'base', d: 'developpement', r: 'recup', a: 'affutage', c: 'course' };
 const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const isDate = (v) => /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v));

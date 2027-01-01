@@ -134,7 +134,7 @@ export function TodayPage({ sessions, goals, features, profile, program, templat
   // Séance de renfo construite selon le matériel, les douleurs du jour et le thème prévu.
   const startRenfo = (w, extra = null) => {
     const r = buildRenfo({ focus: FOCUS[w?.template] ? w.template : focusRotation(sports)[0], equip: prefs?.renfo?.equip, level: profile?.level,
-      ...painsOf(prefs, todayFn()), minutes: w?.duration_min || 25, injuries: prefs?.renfo?.injuries });
+      ...painsOf(prefs, todayFn()), minutes: w?.duration_min || 25, injuries: prefs?.renfo?.injuries, injuryStages: prefs?.renfo?.injuryStages });
     setLive({ name: r.name, exercises: r.exercises, extra });
   };
   const doItem = (it) => {
