@@ -466,6 +466,80 @@ function Body({ j, fig, pose, muscles, strength, gid, ghost }) {
   );
 }
 
+// ---------- aides à la lecture : flèche du mouvement et loupe ----------
+// Articulation suivie par la flèche, quand le plus grand déplacement n'est pas le plus parlant.
+const LEAD = {
+  squat_pdc: 'hip', squat: 'hip', goblet_squat: 'hip', fentes_arriere: 'hip', fentes: 'hip', split_squat: 'hip', descente_marche: 'hip', step_up: 'hip',
+  pont_fessier: 'hip', pont_une_jambe: 'hip', pont_long: 'hip', hip_thrust: 'hip', squat_saute: 'hip', clamshell: 'kneeN', bassin_marche: 'kneeN',
+  souleve_roumain: 'sh', deadlift_une_jambe: 'ankleF', pompes: 'sh', pompes_genoux: 'sh', dips: 'sh', tractions: 'sh', nordic: 'sh', rowing_inverse: 'sh',
+  pointes_mur: 'toeN', mollets_excentriques: 'ankleN', pointes_une_jambe: 'ankleN', mollets: 'ankleN', mollets_flechis: 'ankleN', mollets_serviette: 'ankleN', superman: 'handN',
+};
+// Exercices alternés ou tenus : une flèche tromperait.
+const NO_ARROW = new Set(['bird_dog', 'dead_bug', 'fentes_sautees', 'sauts_lateraux', 'marche_talons', 'kb_valise', 'equilibre', 'mollets_maintien', 'pied_court', 'gainage_lateral']);
+// Poussée sans bouger : la flèche montre le sens de l'effort.
+const PUSH = { fessier_mur: ['ankleN', [1, 0]] };
+// Petits mouvements : une loupe montre la zone de près.
+const ZOOM = {
+  mollets_excentriques: 'ankleN', pointes_une_jambe: 'ankleN', mollets: 'ankleN', mollets_maintien: 'ankleN', mollets_flechis: 'ankleN', mollets_serviette: 'ankleN',
+  pointes_mur: 'ankleN', pied_court: 'ankleN', bassin_marche: 'hip',
+};
+const LEADS = ['handN', 'kneeN', 'kneeF', 'ankleN', 'ankleF', 'hip', 'sh'];
+
+// Trajet de la flèche : de la position de départ à celle d'arrivée (ou l'inverse au retour).
+export function motionPath(id) {
+  const fig = FIGURES[id];
+  if (!fig || NO_ARROW.has(id)) return null;
+  const ref = makeRef(fig);
+  if (PUSH[id]) {
+    const [k, [x, y]] = PUSH[id];
+    const o = place(fig, { ...DEF, ...fig.poses[0] }, ref)[k];
+    return { joint: k, isPush: true, points: [0, 1, 2, 3, 4, 5, 6].map((n) => [o[0] + x * (n * 4 - 22), o[1] + y * n * 4]) };
+  }
+  if (fig.poses.length < 2 || fig.loop) return null;
+  const at = [0, 0.15, 0.22, 0.25, 0.28, 0.35, 0.5].map((x) => place(fig, poseAt(fig, x), ref));
+  const gap = (k) => Math.hypot(at[6][k][0] - at[0][k][0], at[6][k][1] - at[0][k][1]);
+  const joint = LEAD[id] || LEADS.reduce((a, k) => (gap(k) > gap(a) ? k : a));
+  if (gap(joint) < 3) return null;
+  return { joint, points: at.map((j) => j[joint]) };
+}
+
+function Arrow({ id, isBack, unit }) {
+  const path = motionPath(id);
+  if (!path) return null;
+  const a = path.points[0];
+  const b = path.points[6];
+  const u = norm(sub(b, a));
+  // À côté du corps, du côté le plus dégagé, et assez longue pour se voir.
+  const side = [-u[1], u[0]];
+  const isSquat = path.joint === 'hip' && Math.abs(FIGURES[id].poses[0].t) < 40;
+  let off = isSquat ? [-27 * unit, 0] : mul(side, (side[0] + side[1] * 0.2 >= 0 ? 1 : -1) * 15 * unit);
+  if (Math.max(a[1], b[1]) + off[1] > FLOOR - 3) off = mul(off, -1);
+  const extra = Math.max(0, 22 * unit - Math.hypot(b[0] - a[0], b[1] - a[1])) / 2;
+  let pts = path.points.map((p) => add(p, off));
+  pts = [add(pts[0], mul(u, -extra)), ...pts.slice(1, 6), add(pts[6], mul(u, extra))];
+  if (isBack && !path.isPush) pts.reverse();
+  const end = pts[6];
+  const d = norm(sub(end, pts[0]));
+  const h = 7 * unit;
+  const n = [-d[1], d[0]];
+  const base = sub(end, mul(d, h));
+  const line = `M${f1(pts[0][0])} ${f1(pts[0][1])}Q${f1(2 * pts[3][0] - (pts[0][0] + base[0]) / 2)} ${f1(2 * pts[3][1] - (pts[0][1] + base[1]) / 2)} ${f1(base[0])} ${f1(base[1])}`;
+  const head = [end, add(base, mul(n, h * 0.65)), sub(base, mul(n, h * 0.65))].map((p) => `${f1(p[0])},${f1(p[1])}`).join(' ');
+  return (
+    <g data-arrow="" opacity="0.95">
+      <path d={line} fill="none" stroke="#0b0f17" strokeWidth={6 * unit} strokeLinecap="round" opacity="0.55" />
+      <path d={line} fill="none" stroke="#4fd1ff" strokeWidth={3 * unit} strokeLinecap="round" />
+      <polygon points={head} fill="#4fd1ff" />
+    </g>
+  );
+}
+
+// Ce qu'il faut avoir sous la main, d'après le décor du dessin.
+export function thingsFor(id) {
+  const has = new Set((FIGURES[id]?.props || []).map((p) => p.k));
+  return [has.has('box') && 'une marche', has.has('bench') && 'une chaise stable', has.has('wall') && 'un mur'].filter(Boolean);
+}
+
 export function muscleList(fig) {
   return [...(fig?.m || []).map((k) => ({ key: k, primary: true })), ...(fig?.m2 || []).map((k) => ({ key: k, primary: false }))]
     .filter((x) => MUSCLES[x.key]);
@@ -474,13 +548,13 @@ export function muscleList(fig) {
 /**
  * id : identifiant d'exercice (ou d'étape de mobilité) ; animate : boucle animée ; still : pose montrée sans animation.
  */
-export function ExerciseFigure({ id, animate = true, size, bg = true, radius = 20, style, label, phase: fixed }) {
+export function ExerciseFigure({ id, animate = true, size, bg = true, radius = 20, style, label, phase: fixed, aids = false, speed = 1 }) {
   const fig = FIGURES[id];
   const gid = useId().replace(/:/g, '');
   const moving = fixed == null && animate && fig && fig.poses.length > 1 && !reduceMotion();
   const now = useClock(moving);
   if (!fig) return null;
-  const period = (fig.period || 2.6) * 1000 * (fig.loop ? fig.poses.length / 2 : 1);
+  const period = ((fig.period || 2.6) / speed) * 1000 * (fig.loop ? fig.poses.length / 2 : 1);
   const phase = fixed != null ? fixed : moving ? (now % period) / period : fig.still ?? 0.5;
   const ref = makeRef(fig);
   const pose = moving ? naturalPose(fig, phase) : poseAt(fig, phase);
@@ -495,6 +569,11 @@ export function ExerciseFigure({ id, animate = true, size, bg = true, radius = 2
   const fore = props.filter((p) => !['box', 'bench', 'wall', 'bar'].includes(p.k));
   // Ombre au sol sous les points d'appui.
   const contacts = Object.keys(JR).filter((k) => j[k][1] + JR[k] > FLOOR - 7).map((k) => j[k][0]);
+  const unit = ref.vb[3] / H;
+  const zoom = aids && ZOOM[id];
+  // Loupe centrée entre les deux positions, pour que le pied n'en sorte pas.
+  const near = zoom ? [j0, place(fig, poseAt(fig, 0.5), ref)].flatMap((q) => (zoom === 'hip' ? [q.hip] : [q.ankleN, q.toeN])) : [];
+  const mid = zoom ? [0, 1].map((n) => (Math.min(...near.map((q) => q[n])) + Math.max(...near.map((q) => q[n]))) / 2) : null;
   const shadow = contacts.length ? [Math.min(...contacts) - 10, Math.max(...contacts) + 10] : null;
   return (
     <svg viewBox={ref.vb.map((v) => v.toFixed(1)).join(' ')} width={size} height={size ? (size * H) / W : undefined} role="img" aria-label={label || fig.alt || 'Illustration du mouvement'}
@@ -524,12 +603,37 @@ export function ExerciseFigure({ id, animate = true, size, bg = true, radius = 2
       {bg && <rect x={ref.vb[0]} y={ref.vb[1]} width={ref.vb[2]} height={ref.vb[3]} fill={`url(#${gid}-bg)`} />}
       <line x1={ref.vb[0] + 8} y1={FLOOR} x2={ref.vb[0] + ref.vb[2] - 8} y2={FLOOR} stroke={`url(#${gid}-floor)`} strokeWidth="2" />
       {shadow && <ellipse cx={(shadow[0] + shadow[1]) / 2} cy={FLOOR + 1} rx={(shadow[1] - shadow[0]) / 2 + 6} ry="4.5" fill={`url(#${gid}-shadow)`} />}
+      <g id={`${gid}-scene`}>
       {back.map((pr, i) => <Prop key={`b${i}`} pr={pr} j={j} j0={j0} />)}
       {ghostJ && <Body j={ghostJ} fig={fig} pose={p0} muscles={[]} gid={gid} ghost />}
       {fore.filter((p) => p.at?.endsWith('F') || p.from?.endsWith('F')).map((pr, i) => <Prop key={`f${i}`} pr={pr} j={j} j0={j0} faint />)}
       <Body j={j} fig={fig} pose={pose} muscles={muscles} strength={strength} gid={gid} />
       {fore.filter((p) => !(p.at?.endsWith('F') || p.from?.endsWith('F'))).map((pr, i) => <Prop key={`n${i}`} pr={pr} j={j} j0={j0} />)}
+      </g>
+      {aids && <Arrow id={id} isBack={phase > 0.5} unit={unit} />}
+      {zoom && <Loupe gid={gid} at={mid} ref0={ref} unit={unit} isRight={j0.hip[0] < ref.vb[0] + ref.vb[2] / 2 - 2 || back.some((p) => p.k === 'wall' && j0[p.at][0] < j0.hip[0])} half={zoom === 'hip' ? 27 : 22} />}
     </svg>
+  );
+}
+
+// Loupe : la même scène, agrandie autour d'une articulation, dans un coin libre de l'image.
+function Loupe({ gid, at, ref0, unit, isRight, half }) {
+  const r = 40 * unit;
+  const cx = isRight ? ref0.vb[0] + ref0.vb[2] - r - 8 * unit : ref0.vb[0] + r + 8 * unit;
+  const cy = ref0.vb[1] + r + 8 * unit;
+  return (
+    <g data-loupe="">
+      <clipPath id={`${gid}-loupe`}><circle cx={cx} cy={cy} r={r} /></clipPath>
+      <circle cx={at[0]} cy={at[1]} r={half} fill="none" stroke="#4fd1ff" strokeWidth={1.4 * unit} strokeDasharray={`${3 * unit} ${3 * unit}`} opacity="0.7" />
+      <circle cx={cx} cy={cy} r={r} fill="#161c29" />
+      <g clipPath={`url(#${gid}-loupe)`}>
+        <g transform={`translate(${cx} ${cy}) scale(${(r / half).toFixed(3)}) translate(${f1(-at[0])} ${f1(-at[1])})`}>
+          <line x1={at[0] - 60} x2={at[0] + 60} y1={FLOOR} y2={FLOOR} stroke="#56617a" strokeWidth="1" />
+          <use href={`#${gid}-scene`} />
+        </g>
+      </g>
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="#4fd1ff" strokeWidth={2 * unit} />
+    </g>
   );
 }
 

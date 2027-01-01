@@ -34,6 +34,23 @@ export function beep(freq = 880, ms = 160) {
 export const buzz = (p) => navigator.vibrate?.(p);
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
+// Consignes une par une, pour lire sans quitter le mouvement des yeux.
+function Cues({ list }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (list.length < 2) return undefined;
+    const id = setInterval(() => setN((x) => (x + 1) % list.length), 6000);
+    return () => clearInterval(id);
+  }, [list]);
+  return (
+    <button type="button" onClick={() => setN((n + 1) % list.length)} aria-label={`Consigne ${n + 1} sur ${list.length} : ${list[n]}`}
+      style={{ border: 0, background: 'none', color: 'inherit', font: 'inherit', padding: 0, maxWidth: 340, minHeight: 64, cursor: 'pointer' }}>
+      <Text color="inherit" style={{ opacity: 0.9 }}>{list[n]}</Text>
+      <HStack gap={1} hAlign="center" style={{ marginTop: 6 }}>{list.map((x, i) => <span key={x} style={{ width: 6, height: 6, borderRadius: 6, background: '#fff', opacity: i === n ? 1 : 0.35 }} />)}</HStack>
+    </button>
+  );
+}
+
 const btn = (light) => ({
   minHeight: 56, padding: '0 26px', borderRadius: 18, border: light ? 0 : '1.5px solid rgba(255,255,255,.6)',
   background: light ? '#fff' : 'transparent', color: light ? '#3b1d79' : '#fff', font: 'inherit', fontWeight: 800, fontSize: 18, cursor: 'pointer',
@@ -42,7 +59,7 @@ const btn = (light) => ({
 export function LiveSession({ name, exercises, templateId, extra = null, onClose }) {
   const steps = useMemo(() => exercises.flatMap((x, i) => x.sets.map((s, k) => ({
     i, k, sets: x.sets.length, id: x.exercise_id, name: x.name || EXERCISE_BY_ID[x.exercise_id]?.name || 'Exercice',
-    group: GROUPS[EXERCISE_BY_ID[x.exercise_id]?.group] || '', reps: Number(s.reps) || 10, kg: Number(s.kg) || 0, timed: isTimed(x.exercise_id),
+    group: GROUPS[EXERCISE_BY_ID[x.exercise_id]?.group] || '', reps: Number(s.reps) || 10, kg: Number(s.kg) || 0, timed: isTimed(x.exercise_id), tip: x.tip,
   }))), [exercises]);
   const [idx, setIdx] = useState(0);
   const [phase, setPhase] = useState('ready'); // ready | work | rest | done
@@ -114,16 +131,17 @@ export function LiveSession({ name, exercises, templateId, extra = null, onClose
             <Text color="inherit" style={{ opacity: 0.8 }}>{phase === 'rest' ? 'Repos · ensuite' : `Exercice ${next.i + 1} / ${exercises.length} · série ${next.k + 1} / ${next.sets}`}</Text>
             {FIGURES[next.id] && (
               <div style={{ width: '100%', maxWidth: 320, borderRadius: 24, boxShadow: '0 14px 40px rgba(0,0,0,.35)' }}>
-                <ExerciseFigure key={next.id} id={next.id} radius={24} label={next.name} />
+                <ExerciseFigure key={next.id} id={next.id} radius={24} label={next.name} aids />
               </div>
             )}
             <Text size="3xl" weight="bold" color="inherit" style={{ lineHeight: 1.05 }}>{next.name}</Text>
             {FIGURES[next.id] ? <MuscleChips id={next.id} light /> : next.group && <Text color="inherit" style={{ opacity: 0.75 }}>{next.group}</Text>}
-            {FIGURES[next.id]?.how && phase !== 'rest' && <Text color="inherit" style={{ opacity: 0.85, maxWidth: 340 }}>{FIGURES[next.id].how[1] || FIGURES[next.id].how[0]}</Text>}
+            {FIGURES[next.id]?.how && phase !== 'rest' && <Cues key={next.id} list={FIGURES[next.id].how} />}
             <div key={`${phase}-${idx}`} className="ms-pop" style={{ fontSize: FIGURES[next.id] ? 'clamp(56px, 17vw, 96px)' : 'clamp(72px, 24vw, 120px)', fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums', margin: '10px 0' }}>
               {phase === 'rest' ? clock(left) : next.timed ? (phase === 'work' ? clock(left) : clock(next.reps)) : `× ${next.reps}`}
             </div>
             {sideLabel(next.id) && phase !== 'rest' && <Text weight="semibold" color="inherit">{sideLabel(next.id)}</Text>}
+            {next.tip && phase !== 'rest' && <Text size="sm" color="inherit" style={{ opacity: 0.85 }}>{next.tip}</Text>}
             {next.kg > 0 && phase !== 'rest' && <Text color="inherit">{`${String(next.kg).replace('.', ',')} kg`}</Text>}
             <HStack gap={3} hAlign="center" wrap="wrap">
               {phase === 'ready' && <button type="button" style={btn(true)} onClick={() => setLights(true)}>Go</button>}

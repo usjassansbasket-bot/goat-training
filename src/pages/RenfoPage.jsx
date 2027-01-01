@@ -30,7 +30,7 @@ import { EQUIP, FOCUS, buildRenfo, planRenfoWeek, ROUTINES, routineSeconds, focu
 import { INJURIES, STAGES, injuriesFor } from '../lib/injuries.js';
 import { injuriesOfSpots, spotNames } from '../lib/muscles.js';
 import { KineCard } from '../ui/Kine.jsx';
-import { InjuriesPart } from '../ui/Injuries.jsx';
+import { InjuriesPart, favoriteTiles } from '../ui/Injuries.jsx';
 import { weekDays } from '../lib/hybrid.js';
 import { addWorkout } from '../lib/program.js';
 import { emptySession } from '../lib/sessions.js';
@@ -50,6 +50,7 @@ function ExerciseRow({ x, onSwap, onOpen }) {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div><Text weight="semibold">{x.name}</Text></div>
           <div><Text size="sm" color="secondary">{`${x.sets.length} × ${repsLabel(x.exercise_id, x.sets[0].reps)}${isTimed(x.exercise_id) ? '' : ' répétitions'}${sideLabel(x.exercise_id) ? ` ${sideLabel(x.exercise_id)}` : ''} · ${GROUPS[x.group]}`}</Text></div>
+          {x.tip && <div><Text size="sm" color="accent">{x.tip}</Text></div>}
         </div>
       </button>
       {x.alternatives > 1 && <Button label={`Changer ${x.name}`} isIconOnly variant="ghost" size="sm" icon={<Icon icon={RefreshCw} />} tooltip="Un autre exercice" onClick={onSwap} />}
@@ -130,6 +131,7 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
           </VStack>
 
           <TileGroup>
+            {favoriteTiles(settings, openInjury)}
             <Tile icon={ShieldPlus} title="Mes blessures" note={Object.keys(injuries).length ? Object.entries(injuries).filter(([id]) => INJURIES[id]).map(([id, st]) => `${INJURIES[id].name} (${STAGES[st]?.label})`).join(', ') : 'Périostite, essuie-glace, genou… : un renfo pour chacune'} onOpen={() => { setPart('blessures'); setInjury(null); }} />
             <Tile icon={Dumbbell} title="Les exercices" note={seance.exercises.map((x) => x.name).join(', ')}>
               <VStack gap={0}>{seance.exercises.map((x) => <ExerciseRow key={`${x.slot}-${x.exercise_id}`} x={x} onSwap={() => swap(x.slot)} onOpen={() => setSheet({ id: x.exercise_id, name: x.name })} />)}</VStack>
@@ -207,9 +209,9 @@ export function RenfoPage({ sessions, goals, templates, prefs = {}, setPrefs, pr
       )}
 
       {part === 'blessures' && (
-        <InjuriesPart onFocus={(f) => { setFocusPick(f); setSwaps({}); setPart('renfo'); window.scrollTo({ top: 0 }); }} injuries={injuries} setInjuries={(v) => setSettings({ injuries: v })} equip={settings.equip} open={injury} setOpen={setInjury}
+        <InjuriesPart onFocus={(f) => { setFocusPick(f); setSwaps({}); setPart('renfo'); window.scrollTo({ top: 0 }); }} settings={settings} setSettings={setSettings} pains={pains} level={level} open={injury} setOpen={setInjury}
           onStart={(s) => setLive({ name: s.name, exercises: s.exercises })} onLog={logSession}
-          renderExercise={(x) => <ExerciseRow key={`${x.slot}-${x.exercise_id}`} x={x} onOpen={() => setSheet({ id: x.exercise_id, name: x.name })} />} />
+          renderExercise={(x, onSwap) => <ExerciseRow key={`${x.slot}-${x.exercise_id}`} x={x} onSwap={onSwap} onOpen={() => setSheet({ id: x.exercise_id, name: x.name, tip: x.tip })} />} />
       )}
 
       {part === 'mobilite' && (

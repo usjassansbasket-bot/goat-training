@@ -202,16 +202,126 @@ export function stageExercises(id, stage, equip = []) {
   }).filter(Boolean);
 }
 
-/** La séance d'une blessure : { name, exercises, minutes, week }. */
-export function injurySession(id, stage, equip = []) {
-  const inj = INJURIES[id];
-  if (!inj?.stages) return null;
-  const exercises = stageExercises(id, stage, equip);
+// ---------- Séance adaptée : durée, matériel, niveau, douleurs du jour ----------
+// Versions avec matériel (hors période douloureuse), puis remplaçants possibles.
+const WITH_GEAR = {
+  pont_fessier: ['hip_thrust'], abduction_allongee: ['marche_laterale', 'abduction'], squat_pdc: ['goblet_squat'],
+  deadlift_une_jambe: ['souleve_roumain'], pointes_une_jambe: ['mollets'], gainage: ['pallof'],
+};
+const SWAP = {
+  clamshell: ['fessier_mur', 'abduction_allongee'], fessier_mur: ['clamshell', 'abduction_allongee'], abduction_allongee: ['fessier_mur', 'clamshell'],
+  gainage: ['dead_bug', 'bird_dog'], gainage_lateral: ['gainage', 'bird_dog'], pont_fessier: ['pont_long'], pont_une_jambe: ['pont_fessier', 'pont_long'],
+  equilibre: ['pied_court'], pied_court: ['equilibre'], pointes_mur: ['marche_talons'], bassin_marche: ['clamshell', 'abduction_allongee', 'pont_une_jambe'],
+  descente_marche: ['pont_une_jambe'], sautillements: ['pointes_une_jambe', 'mollets_maintien'], pointes_une_jambe: ['mollets_maintien'], mollets_flechis: ['mollets_maintien'],
+};
+// Pour les séances plus longues, des compléments sans risque pour la zone.
+const EXTRA = {
+  calme: ['gainage', 'dead_bug', 'pont_fessier', 'bird_dog', 'clamshell'],
+  reprise: ['gainage_lateral', 'pont_une_jambe', 'dead_bug', 'clamshell', 'bird_dog', 'equilibre'],
+  prevention: ['split_squat', 'gainage', 'pont_une_jambe', 'equilibre', 'bassin_marche', 'dead_bug'],
+};
+const WEIGHT = ['mollets_flechis', 'pointes_une_jambe', 'pont_une_jambe', 'pont_fessier', 'step_up', 'split_squat', 'bassin_marche', 'descente_marche', 'deadlift_une_jambe'];
+const BAND = ['clamshell', 'pont_fessier', 'abduction_allongee'];
+// Mouvements à ne pas ajouter d'office : ils peuvent irriter la zone.
+const NOT_ADDED = { fessier: ['clamshell', 'abduction_allongee'] };
+const ORDER = Object.keys(STAGES);
+
+const isPair = (e) => Boolean(e.timed && e.side); // un côté par série : toujours un nombre pair
+const seconds = (x) => {
+  const e = EXERCISE_BY_ID[x.exercise_id];
   // Effort + 30 s de repos entre les séries ; les exercices par côté comptent double.
-  const sec = exercises.reduce((a, x) => {
-    const e = EXERCISE_BY_ID[x.exercise_id];
-    const one = e.timed ? x.sets[0].reps : x.sets[0].reps * 3.5 * (e.side ? 2 : 1);
-    return a + x.sets.length * (one + 30);
-  }, 0);
-  return { name: `${inj.name} · ${STAGES[stage].label}`, exercises, minutes: Math.max(5, Math.round(sec / 60)), week: inj.stages[stage].week };
+  return x.sets.length * ((e.timed ? x.sets[0].reps : x.sets[0].reps * 3.5 * (e.side ? 2 : 1)) + 30);
+};
+const total = (list) => list.reduce((a, x) => a + seconds(x), 0);
+
+/** « periostite+essuie_glace » → ['periostite', 'essuie_glace'] (ids inconnus ou à montrer au médecin en duo : ignorés). */
+export function injuryIds(key) {
+  const ids = [...new Set(String(key || '').split('+'))].filter((id) => INJURIES[id]);
+  return ids.length > 1 ? ids.filter((id) => !INJURIES[id].isMedical).slice(0, 2) : ids;
+}
+export const injuryName = (key) => injuryIds(key).map((id, i) => (i ? INJURIES[id].name.replace(/^Syndrome de l'/, '').toLowerCase() : INJURIES[id].name)).join(' + ');
+// Duos tout prêts : deux blessures travaillées dans la même séance.
+export const DUOS = ['periostite+essuie_glace'];
+
+/**
+ * La séance d'une blessure, ou de deux à la fois : { name, exercises, minutes, week, notes }.
+ * key : 'periostite' ou 'periostite+essuie_glace' ; stage : une étape, ou { [id]: étape }.
+ * opts : { minutes (durée voulue), level, pains: { genou: 'forte' }, swaps: { [slot]: n } }.
+ */
+export function injurySession(key, stage, equip = [], opts = {}) {
+  const ids = injuryIds(key);
+  if (!ids.length || ids.some((id) => !INJURIES[id].stages)) return null;
+  const { minutes = null, level = 'intermediaire', pains = {}, swaps = {} } = opts;
+  const have = equipSet(equip);
+  const notes = [];
+  const stageOf = Object.fromEntries(ids.map((id) => {
+    const wanted = typeof stage === 'string' ? stage : stage?.[id] || 'calme';
+    if (pains[INJURIES[id].zone] !== 'forte' || wanted === 'calme') return [id, wanted];
+    notes.push('Douleur forte notée aujourd\'hui : version douce.');
+    return [id, 'calme'];
+  }));
+  const zones = ids.map((id) => INJURIES[id].zone);
+  // Une zone qui fait mal n'est jamais chargée par les exercices prévus pour l'autre blessure.
+  const isBad = (e, own) => e.joints.some((j) => (j !== own && (pains[j] === 'forte' || ids.some((id) => INJURIES[id].zone === j && stageOf[id] === 'calme'))));
+  const unwanted = ids.flatMap((id) => NOT_ADDED[id] || []);
+  const canDo = (e) => e.equip.some((q) => have.has(q));
+
+  // Les exercices des deux blessures alternent, le plus utile d'abord.
+  const rows = [];
+  const lists = ids.map((id) => INJURIES[id].stages[stageOf[id]].ex.map(([x, n, reps]) => ({ base: [].concat(x), n, reps, zone: INJURIES[id].zone, stage: stageOf[id] })));
+  for (let i = 0; i < Math.max(...lists.map((l) => l.length)); i++) for (const l of lists) if (l[i]) rows.push(l[i]);
+
+  const make = (e, row, slot, alternatives) => {
+    const first = EXERCISE_BY_ID[row.base[row.base.length - 1]];
+    const reps = Boolean(first.timed) === Boolean(e.timed) ? row.reps : e.timed ? 30 : 12;
+    let n = level === 'debutant' && minutes ? Math.max(2, row.n - 1) : row.n;
+    if (isPair(e) && n % 2) n = Math.max(2, n - 1);
+    const gear = row.stage === 'calme' ? null : have.has('halteres') && WEIGHT.includes(e.id) ? 'Avec un haltère si c\'est facile' : have.has('elastique') && BAND.includes(e.id) ? 'Avec l\'élastique autour des cuisses' : null;
+    return { slot, alternatives, exercise_id: e.id, name: e.name, group: e.group, sets: Array.from({ length: n }, () => ({ reps, kg: 0 })), ...(gear ? { tip: gear } : {}) };
+  };
+  const used = new Set();
+  let exercises = [];
+  rows.forEach((row, slot) => {
+    const later = new Set(rows.slice(slot + 1).flatMap((r) => r.base));
+    const names = [...new Set([...(row.stage === 'calme' ? [] : row.base.flatMap((x) => WITH_GEAR[x] || [])), ...row.base, ...row.base.flatMap((x) => SWAP[x] || [])])];
+    const options = names.map((x) => EXERCISE_BY_ID[x]).filter((e) => canDo(e) && !used.has(e.id) && !isBad(e, row.zone) && (row.base.includes(e.id) || (!later.has(e.id) && !unwanted.includes(e.id))));
+    if (!options.length || row.base.some((x) => used.has(x))) return;
+    const e = options[(swaps[slot] || 0) % options.length];
+    used.add(e.id);
+    exercises.push(make(e, row, slot, options.length));
+  });
+
+  if (minutes) {
+    const target = minutes * 60;
+    const max = target * 1.08;
+    const cut = (x) => { const k = isPair(EXERCISE_BY_ID[x.exercise_id]) ? 2 : 1; return x.sets.length - k >= 2 ? k : 0; };
+    while (total(exercises) > max) {
+      const most = Math.max(...exercises.map((x) => (cut(x) ? x.sets.length : 0)));
+      if (most) {
+        const at = exercises.findLastIndex((x) => cut(x) && x.sets.length === most);
+        exercises = exercises.map((x, i) => (i === at ? { ...x, sets: x.sets.slice(cut(x)) } : x));
+      } else if (exercises.length > 2) exercises = exercises.slice(0, -1);
+      else break;
+    }
+    const soft = ORDER[Math.min(...ids.map((id) => ORDER.indexOf(stageOf[id])))];
+    for (const x of EXTRA[soft]) {
+      const e = EXERCISE_BY_ID[x];
+      if (total(exercises) >= target * 0.92 || exercises.length >= 8) break;
+      if (used.has(x) || unwanted.includes(x) || !canDo(e) || isBad(e, null) || (soft !== 'prevention' && e.joints.some((j) => zones.includes(j)))) continue;
+      const add = make(e, { base: [x], n: e.timed ? 2 : 3, reps: e.timed ? 30 : 10, stage: soft }, `c-${x}`, 1);
+      if (total([...exercises, add]) > max) continue;
+      used.add(x);
+      exercises.push(add);
+    }
+    for (let i = 0; i < exercises.length * 2 && total(exercises) < target * 0.92; i++) {
+      const x = exercises[i % exercises.length];
+      const k = isPair(EXERCISE_BY_ID[x.exercise_id]) ? 2 : 1;
+      const more = { ...x, sets: [...x.sets, ...x.sets.slice(0, k)] };
+      if (more.sets.length <= 4 && total(exercises.map((y) => (y === x ? more : y))) <= max) exercises = exercises.map((y) => (y === x ? more : y));
+    }
+  }
+  const main = ids.reduce((a, id) => (ORDER.indexOf(stageOf[id]) < ORDER.indexOf(stageOf[a]) ? id : a));
+  const same = new Set(Object.values(stageOf)).size === 1;
+  return { name: `${injuryName(key)}${same ? ` · ${STAGES[stageOf[ids[0]]].label}` : ''}`, exercises, notes: [...new Set(notes)],
+    minutes: Math.max(5, Math.round(total(exercises) / 60)), week: INJURIES[main].stages[stageOf[main]].week };
 }

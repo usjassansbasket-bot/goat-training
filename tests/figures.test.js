@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { FIGURES, MUSCLES } from '../src/lib/figures.js';
 import { EXERCISES } from '../src/lib/exercises.js';
 import { ROUTINES } from '../src/lib/renfo.js';
-import { ExerciseFigure } from '../src/ui/ExerciseFigure.jsx';
+import { ExerciseFigure, motionPath } from '../src/ui/ExerciseFigure.jsx';
 
 describe('visuels des exercices', () => {
   it('chaque exercice et chaque étape de mobilité a son visuel', () => {
@@ -27,5 +27,19 @@ describe('visuels des exercices', () => {
         expect(svg, id).not.toMatch(/NaN|Infinity/);
       }
     }
+  });
+});
+
+describe('aides à la lecture du mouvement', () => {
+  it('flèche et loupe se dessinent proprement, et un mouvement visible a sa flèche', () => {
+    globalThis.window ||= {};
+    for (const e of EXERCISES) for (const phase of [0, 0.5, 0.8]) {
+      const svg = renderToStaticMarkup(createElement(ExerciseFigure, { id: e.id, phase, aids: true }));
+      expect(svg, e.id).not.toMatch(/NaN|Infinity|undefined/);
+    }
+    for (const id of ['squat_pdc', 'pont_fessier', 'pointes_mur', 'clamshell', 'abduction_allongee', 'fessier_mur', 'mollets_flechis']) expect(motionPath(id), id).toBeTruthy();
+    for (const id of ['gainage', 'bird_dog', 'dead_bug']) expect(motionPath(id), id).toBeNull();
+    expect(renderToStaticMarkup(createElement(ExerciseFigure, { id: 'pied_court', phase: 0, aids: true }))).toContain('data-loupe');
+    expect(renderToStaticMarkup(createElement(ExerciseFigure, { id: 'pied_court', phase: 0 }))).not.toContain('data-loupe');
   });
 });

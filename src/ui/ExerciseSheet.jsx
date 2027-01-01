@@ -1,10 +1,13 @@
-// Fiche d'un exercice : le mouvement animé, les muscles travaillés, comment faire et l'erreur à éviter.
+// Fiche d'un exercice : le mouvement animé (ralenti, départ, arrivée), les muscles travaillés, comment faire et l'erreur à éviter.
+import { useState } from 'react';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { VStack } from '@astryxdesign/core/VStack';
 import { Text } from '@astryxdesign/core/Text';
-import { ExerciseFigure, muscleList } from './ExerciseFigure.jsx';
+import { ExerciseFigure, muscleList, thingsFor } from './ExerciseFigure.jsx';
 import { FIGURES, MUSCLES } from '../lib/figures.js';
-import { EXERCISE_BY_ID, GROUPS } from '../lib/exercises.js';
+import { HStack } from '@astryxdesign/core/HStack';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { EXERCISE_BY_ID, GROUPS, isTimed } from '../lib/exercises.js';
 
 export function MuscleChips({ id, light = false }) {
   const fig = FIGURES[id];
@@ -23,7 +26,27 @@ export function MuscleChips({ id, light = false }) {
   );
 }
 
-export function ExerciseSheet({ id, name, cue, onClose }) {
+// Le mouvement à son rythme, au ralenti, ou arrêté sur la position de départ ou d'arrivée.
+const VIEWS = { normal: {}, lent: { speed: 0.4 }, depart: { phase: 0 }, arrivee: { phase: 0.5 } };
+export function FigurePlayer({ id, label }) {
+  const [view, setView] = useState('normal');
+  const canStep = FIGURES[id].poses.length > 1 && !FIGURES[id].loop && !isTimed(id);
+  return (
+    <VStack gap={2}>
+      <ExerciseFigure id={id} label={label} aids {...VIEWS[view]} />
+      {canStep && (
+        <SegmentedControl value={view} onChange={setView} layout="fill" size="sm" label="Vitesse du mouvement">
+          <SegmentedControlItem value="normal" label="Normal" />
+          <SegmentedControlItem value="lent" label="Ralenti" />
+          <SegmentedControlItem value="depart" label="Départ" />
+          <SegmentedControlItem value="arrivee" label="Arrivée" />
+        </SegmentedControl>
+      )}
+    </VStack>
+  );
+}
+
+export function ExerciseSheet({ id, name, cue, tip, onClose }) {
   const fig = FIGURES[id];
   const ex = EXERCISE_BY_ID[id];
   const title = name || ex?.name || 'Exercice';
@@ -31,10 +54,10 @@ export function ExerciseSheet({ id, name, cue, onClose }) {
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} purpose="info" width="min(30rem, 100vw)" maxHeight="92dvh">
       <DialogHeader onOpenChange={(o) => !o && onClose()} title={title} subtitle={ex ? GROUPS[ex.group] : fig?.stretch ? 'Étirement' : 'Mobilité'} />
       <VStack gap={4} padding={4}>
-        {fig && <ExerciseFigure id={id} label={`Mouvement : ${title}`} />}
+        {fig && <FigurePlayer id={id} label={`Mouvement : ${title}`} />}
         {fig && (
           <VStack gap={2}>
-            <Text weight="semibold">{fig.stretch ? 'Zone étirée' : 'Muscles travaillés'}</Text>
+            <Text weight="semibold">{fig.stretch ? 'Où ça tire' : 'Où tu dois le sentir'}</Text>
             <MuscleChips id={id} />
           </VStack>
         )}
@@ -50,6 +73,9 @@ export function ExerciseSheet({ id, name, cue, onClose }) {
               ))}
             </div>
           </VStack>
+        )}
+        {ex && (thingsFor(id).length > 0 || tip) && (
+          <HStack gap={1} wrap="wrap"><Text weight="semibold">Il te faut :</Text><Text>{[...thingsFor(id), ...(tip ? [tip.toLowerCase()] : [])].join(', ')}</Text></HStack>
         )}
         {fig?.avoid && (
           <div style={{ padding: '10px 12px', borderRadius: 12, background: 'color-mix(in srgb, #ff4d5e 14%, transparent)', borderInlineStart: '3px solid #ff4d5e' }}>
